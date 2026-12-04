@@ -118,9 +118,13 @@ license: agpl-3.0
     - `consult_scripture_rag`
 - **Multi-Format Outputs**: High-legibility North Indian diamond chart, ASCII tables, Markdown, CSV, and JSON.
 - **Dual-Theme Design System & Responsive Navigation**:
-  - Full Light Mode and Dark Mode support with seamless toggle, system detection, and localStorage persistence.
-  - Light mode calibrated for high-contrast WCAG AA/AAA legibility across all 8 feature tabs.
-  - Responsive collapsible sidebar with desktop 56px slim icon mode and mobile slide-out navigation drawer.
+  - Full Light Mode (warm Nepali Patrika parchment) and Dark Mode support with system detection and localStorage persistence.
+  - 5 consolidated workspaces (**Today & Patro**, **Kundali & Cheena**, **Dasha & Gochar**, **Match & Doshas**, **Consult & Upaya**) with persistent `ActiveNativeBar` and side-by-side `D1–D60` dual-chart comparison.
+  - Responsive collapsible sidebar (`72px` slim icon mode on desktop, `BottomNav` + slide-out drawer on mobile) and complete `nakshatra.chart.v2` JSON export.
+- **Unified Engine & Modular AI Pipeline**:
+  - `JyotishEngine` (`nakshatra/engine.py`) shared by FastAPI and MCP, plus KP 249-sub-lord designations (`nakshatra/kp.py`).
+  - `ConsultationPipeline` (`nakshatra/ai/pipeline.py`) with multi-turn `chat_history` memory and plain-language consultations for non-astrologers.
+  - Offline BS `2000–2100` calendar validation (`nakshatra/data/bs_calendar_data.py`) and Nepali Patro Tithi/Sankranti events (`nakshatra/patro_events.py`).
 - **REST API**: FastAPI server with interactive Swagger UI at `/docs` and OpenAPI 3.0 spec.
 
 ---
