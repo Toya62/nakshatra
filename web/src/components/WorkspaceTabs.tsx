@@ -14,7 +14,7 @@ interface Props {
   ariaLabel?: string;
 }
 
-export const WorkspaceTabs: React.FC<Props> = ({
+export const WorkspaceTabs: React.FC<Props> = React.memo(({
   tabs,
   activeTab,
   onChange,
@@ -39,4 +39,6 @@ export const WorkspaceTabs: React.FC<Props> = ({
       })}
     </div>
   );
-};
+});
+
+WorkspaceTabs.displayName = "WorkspaceTabs";

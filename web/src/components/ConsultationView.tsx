@@ -176,6 +176,12 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
     scrollToBottom(false);
   }, [messages]);
 
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
   const handleStop = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();

@@ -1,15 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8004";
+const BACKEND_CANDIDATES = process.env.BACKEND_URL
+  ? [process.env.BACKEND_URL]
+  : ["http://127.0.0.1:8004", "http://127.0.0.1:8000"];
+
+async function fetchBackend(pathWithQuery: string, init: RequestInit): Promise<Response> {
+  let lastError: unknown;
+  for (const base of BACKEND_CANDIDATES) {
+    try {
+      return await fetch(`${base}/${pathWithQuery}`, { ...init, cache: "no-store" });
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("All backend candidates unreachable");
+}
 
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await context.params;
-  const target = `${BACKEND_URL}/${path.join("/")}${req.nextUrl.search}`;
   try {
-    const res = await fetch(target, { cache: "no-store" });
+    const res = await fetchBackend(`${path.join("/")}${req.nextUrl.search}`, {});
     const text = await res.text();
     return new NextResponse(text, {
       status: res.status,
@@ -35,14 +48,12 @@ export async function POST(
       { status: 403 }
     );
   }
-  const target = `${BACKEND_URL}/${joined}${req.nextUrl.search}`;
   try {
     const bodyText = await req.text();
-    const res = await fetch(target, {
+    const res = await fetchBackend(`${joined}${req.nextUrl.search}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: bodyText,
-      cache: "no-store",
     });
     if (res.headers.get("Content-Type")?.includes("text/event-stream") && res.body) {
       return new Response(res.body, {
@@ -50,7 +61,7 @@ export async function POST(
         headers: {
           "Content-Type": "text/event-stream",
           "Cache-Control": "no-cache, no-transform",
-          "Connection": "keep-alive",
+          Connection: "keep-alive",
         },
       });
     }
