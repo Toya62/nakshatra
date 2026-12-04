@@ -4,8 +4,8 @@ import React, { useState, useMemo, forwardRef } from "react";
 import { ChartData } from "@/lib/types";
 import { getVargaAscendant, getVargaMoon } from "@/lib/varga";
 import { useLanguage } from "@/context/LanguageContext";
-
 import { getGrahaDignity, type DignityInfo } from "@/lib/chart/dignity";
+import { getNorthIndianPillLayout } from "@/lib/chart/layout";
 
 interface Props {
   chart: ChartData;
@@ -511,11 +511,12 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   const n = planets.length;
                   if (n === 0) return null;
 
-                  // 1 to 3 planets: vertical neat stack with dynamic pill width (108px with degree, 72px without)
-                  if (n <= 3) {
-                    const stepY = 30;
-                    const pillH = 27;
+                  const layout = getNorthIndianPillLayout(ch.house, n);
+                  const { cols, pillW, pillH, stepY, colOffsetX } = layout;
+                  const halfW = pillW / 2;
 
+                  if (cols === 1) {
+                    // Single column vertical stack
                     return planets.map((p, pIdx) => {
                       const posY = (pIdx - (n - 1) / 2) * stepY;
                       const style = GRAHA_STYLES[p.key] || {
@@ -523,8 +524,6 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                       };
 
                       const hasDegree = !!p.degree;
-                      const pillW = hasDegree ? 108 : 72;
-                      const halfW = pillW / 2;
                       const hasRetro = !!p.isRetro;
                       const hasDignity = !!p.dignity?.symbol;
                       const badgeX = hasDegree ? 3 : halfW - 12;
@@ -569,11 +568,11 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                             {p.isAsc ? (lang === "ne" ? "ल" : "ASC") : `${style.glyph} ${lang === "ne" ? (t.planets.glyphs[p.name as keyof typeof t.planets.glyphs] || p.label) : p.label}`}
                           </text>
 
-                          {/* Retrograde & Dignity Markers */}
+                          {/* Retrograde & Dignity Markers — widened to 13px center-to-center */}
                           {hasRetro && hasDignity ? (
                             <g>
                               <text
-                                x={badgeX - 5}
+                                x={badgeX - 6.5}
                                 y="4"
                                 textAnchor="middle"
                                 fill="var(--amber)"
@@ -584,7 +583,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                                 ℞
                               </text>
                               <text
-                                x={badgeX + 5}
+                                x={badgeX + 6.5}
                                 y="4"
                                 textAnchor="middle"
                                 fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
@@ -638,21 +637,22 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                     });
                   }
 
-                  // 4+ planets: compact 2-column grid
+                  // 2-column grid for corner houses (n >= 4) or diamond houses (n >= 4)
                   const half = Math.ceil(n / 2);
-                  const stepY = 25;
-                  const pillW = 88;
-                  const pillH = 23;
-                  const halfW = pillW / 2;
 
                   return planets.map((p, pIdx) => {
                     const col = pIdx < half ? 0 : 1;
                     const row = pIdx < half ? pIdx : pIdx - half;
-                    const posX = col === 0 ? -44 : 44;
+                    const posX = col === 0 ? -colOffsetX : colOffsetX;
                     const posY = (row - (half - 1) / 2) * stepY;
                     const style = GRAHA_STYLES[p.key] || {
                       abbr: p.label, glyph: "•", name: p.name, color: "var(--text-high)", bg: "var(--bg-subtle)", border: "var(--border-subtle)"
                     };
+
+                    const hasDegree = !!p.degree;
+                    const hasRetro = !!p.isRetro;
+                    const hasDignity = !!p.dignity?.symbol;
+                    const badgeX = hasDegree ? 3 : halfW - 12;
 
                     return (
                       <g key={pIdx} transform={`translate(${posX}, ${posY})`}>
@@ -689,13 +689,37 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                         >
                           {p.isAsc ? (lang === "ne" ? "ल" : "ASC") : (lang === "ne" ? (t.planets.glyphs[p.name as keyof typeof t.planets.glyphs] || p.label) : p.label)}
                         </text>
-                        {p.isRetro ? (
-                          <text x="-2" y="3" textAnchor="middle" fill="var(--amber)" fontSize="9" fontWeight="800">
+                        {hasRetro && hasDignity ? (
+                          <g>
+                            <text
+                              x={badgeX - 6.5}
+                              y="3"
+                              textAnchor="middle"
+                              fill="var(--amber)"
+                              fontSize="9"
+                              fontWeight="800"
+                              fontFamily="'JetBrains Mono', monospace"
+                            >
+                              ℞
+                            </text>
+                            <text
+                              x={badgeX + 6.5}
+                              y="3"
+                              textAnchor="middle"
+                              fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
+                              fontSize="9"
+                              fontWeight="800"
+                            >
+                              {p.dignity.symbol}
+                            </text>
+                          </g>
+                        ) : hasRetro ? (
+                          <text x={badgeX} y="3" textAnchor="middle" fill="var(--amber)" fontSize="9" fontWeight="800">
                             ℞
                           </text>
-                        ) : p.dignity?.symbol ? (
+                        ) : hasDignity ? (
                           <text
-                            x="-2"
+                            x={badgeX}
                             y="3"
                             textAnchor="middle"
                             fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
@@ -715,7 +739,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                             fontWeight="600"
                             fontFamily="'JetBrains Mono', monospace"
                           >
-                            {p.degree}
+                            {num(p.degree)}
                           </text>
                         )}
                       </g>

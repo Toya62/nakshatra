@@ -4,8 +4,7 @@ export function isCornerHouse(house: number): boolean {
 
 export function getNorthIndianPillLayout(
   house: number,
-  count: number,
-  hasDegree: boolean
+  count: number
 ): { cols: 1 | 2; pillW: number; pillH: number; stepY: number; colOffsetX: number } {
   const isCorner = isCornerHouse(house);
 
