@@ -1,0 +1,109 @@
+"""Golden Accuracy Evaluation Suite (deterministic, zero live LLM calls).
+
+Verifies intent routing (EN, Devanagari NE, Romanized NE), Chart Contract
+completeness (D9, full Dashas, Shadbala, BAV/SAV), and output validation
+across both markdown and OpenUI modes.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from nakshatra.ai.chart_context import format_chart_contract
+from nakshatra.ai.corpus import CorpusChunk
+from nakshatra.ai.prompts import ConsultationIntent, classify_intent
+from nakshatra.ai.retrieval import SearchResult
+from nakshatra.ai.synthesize import LLMSynthesizer
+from nakshatra.core import BirthData, calculate_chart
+
+
+def _golden_chart() -> dict:
+    birth = BirthData(
+        year=1995,
+        month=5,
+        day=15,
+        hour=10,
+        minute=30,
+        second=0,
+        latitude=27.7172,
+        longitude=85.3240,
+        timezone="Asia/Kathmandu",
+    )
+    return calculate_chart(birth).model_dump()
+
+
+def _golden_refs() -> list[SearchResult]:
+    return [
+        SearchResult(
+            chunk=CorpusChunk(
+                id="bphs-golden-1",
+                work="Brihat Parashara Hora Shastra",
+                chapter="24",
+                verse="10",
+                text="Saturn and Jupiter dashas shape career stability and long-term dharma.",
+                source_file="corpus/bphs.txt",
+                char_start=0,
+                char_end=70,
+                tier="classical",
+            ),
+            score=0.95,
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("query", "expected_intent"),
+    [
+        ("When will my career improve?", ConsultationIntent.EVENT_PREDICTION),
+        ("mero bibaha kahile hunchha?", ConsultationIntent.EVENT_PREDICTION),
+        ("मेरो करियर र नोकरी कस्तो छ?", ConsultationIntent.CAREER_FINANCE),
+        ("स्वास्थ्य र रोग बारे जानकारी दिनुहोस्", ConsultationIntent.HEALTH_WELLNESS),
+        ("What are the remedies for Sade Sati?", ConsultationIntent.REMEDIAL),
+        ("What is Gajakesari Yoga?", ConsultationIntent.CONCEPTUAL),
+    ],
+)
+def test_golden_intent_routing_bilingual_and_romanized(query: str, expected_intent: ConsultationIntent):
+    assert classify_intent(query) == expected_intent
+
+
+def test_golden_chart_contract_has_depth_for_ai():
+    chart_dict = _golden_chart()
+    summary = format_chart_contract(chart_dict)
+    for required in (
+        "Lagna (Ascendant):",
+        "Navamsha (D9):",
+        "Dashamsha (D10):",
+        "Shadbala",
+        "Sarvashtakavarga",
+        "Bhinnashtakavarga",
+        "Full Mahadasha Timeline",
+    ):
+        assert required in summary
+
+
+def test_golden_openui_and_markdown_validation_parity(monkeypatch):
+    chart_dict = _golden_chart()
+    refs = _golden_refs()
+    synth = LLMSynthesizer(provider="openai", model="golden-mock", api_key="test")
+
+    # Find actual Sun sign/house from calculated chart
+    sun = next(p for p in chart_dict["planets"] if p["name"] == "Sun")
+    wrong_house = 1 if sun["house"] != 1 else 7
+
+    bad_md = f"Sun sits in house {wrong_house}, shaping career [99]."
+    monkeypatch.setattr(synth, "_complete", lambda *a, **kw: bad_md)
+    md_ans = synth.synthesize("Career?", refs, birth_context=chart_dict, ui_mode="markdown")
+    assert md_ans.validation is not None
+    assert md_ans.validation.valid is False
+    assert 99 in md_ans.validation.citations_dropped
+
+    bad_openui = (
+        f'root = VedicReading("Career", "Sun sits in house {wrong_house} [99].", "Lahiri", [s1])\n'
+        f's1 = SectionBlock("Placement", "Sun sits in house {wrong_house} [99].", [])'
+    )
+    monkeypatch.setattr(synth, "_complete", lambda *a, **kw: bad_openui)
+    ui_ans = synth.synthesize("Career?", refs, birth_context=chart_dict, ui_mode="openui")
+    assert ui_ans.validation is not None
+    assert ui_ans.validation.valid is False
+    assert 99 in ui_ans.validation.citations_dropped
+    assert "[99]" not in ui_ans.answer

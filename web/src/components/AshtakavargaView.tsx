@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { AshtakavargaData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
-import { Sparkles, Grid3X3, Layers } from "lucide-react";
+import { Grid3X3, Layers } from "lucide-react";
 
 interface Props {
   ashtakavarga?: AshtakavargaData | null;

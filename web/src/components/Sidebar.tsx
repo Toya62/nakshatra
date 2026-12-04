@@ -7,6 +7,8 @@ import {
   Calendar,
   Menu,
   X,
+  ShieldAlert,
+  MoonStar,
 } from "lucide-react";
 import { NakshatraLogo } from "@/components/NakshatraLogo";
 import { useLanguage } from "@/context/LanguageContext";
@@ -40,6 +42,8 @@ export type TabId =
   | "special-lagnas"
   | "chakra"
   | "rashi-fal"
+  | "doshas"
+  | "sapana-fal"
   | "consult";
 
 interface Props {
@@ -198,6 +202,35 @@ const TABS: {
     },
     hint: "Daily/Monthly/Yearly Moon-sign",
   },
+  {
+    id: "doshas",
+    label: "Dosha Center",
+    Icon: ShieldAlert,
+    accent: {
+      color: "#e11d48",
+      bg: "rgba(225, 29, 72, 0.10)",
+      border: "rgba(225, 29, 72, 0.25)",
+    },
+    hint: "Mangalik · Sade Sati · Kalsarpa",
+  },
+  {
+    id: "sapana-fal",
+    label: "Sapana Fal",
+    Icon: MoonStar,
+    accent: {
+      color: "#8b5cf6",
+      bg: "rgba(139, 92, 246, 0.10)",
+      border: "rgba(139, 92, 246, 0.25)",
+    },
+    hint: "Dream Interpretation",
+  },
+];
+
+const NAV_GROUPS: { groupKey: "groupKundali" | "groupToday" | "groupDashas" | "groupGuidance"; ids: TabId[] }[] = [
+  { groupKey: "groupKundali", ids: ["chart", "special-lagnas", "chakra", "varshaphal"] },
+  { groupKey: "groupToday", ids: ["calendar", "panchanga", "muhurtha", "rashi-fal", "transits"] },
+  { groupKey: "groupDashas", ids: ["dasha", "doshas", "kalsarp"] },
+  { groupKey: "groupGuidance", ids: ["compatibility", "remedies", "sapana-fal"] },
 ];
 
 const CONSULT = {
@@ -236,6 +269,8 @@ export const Sidebar: React.FC<Props> = ({
       case "special-lagnas": return t.nav.special_lagnas;
       case "chakra": return t.nav.chakra;
       case "rashi-fal": return t.nav.rashi_fal;
+      case "doshas": return t.nav.doshas;
+      case "sapana-fal": return t.nav.sapana_fal;
       case "consult": return t.nav.consult;
       default: return fallback;
     }
@@ -390,79 +425,102 @@ export const Sidebar: React.FC<Props> = ({
             gap: "var(--space-1)",
           }}
         >
-          {TABS.map(({ id, label, Icon, accent }) => {
-            const active = activeTab === id;
-            const displayLabel = getTabLabel(id, label);
-            return (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={active}
-                aria-label={slim ? displayLabel : undefined}
-                title={slim ? displayLabel : undefined}
-                onClick={() => handleTab(id)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "var(--space-3)",
-                  padding: slim ? "8px 0" : "7px 10px",
-                  justifyContent: slim ? "center" : "flex-start",
-                  width: "100%",
-                  borderRadius: "var(--radius-md)",
-                  border: "none",
-                  borderLeft: active ? "3px solid var(--gold-vivid)" : "3px solid transparent",
-                  background: active ? "linear-gradient(90deg, var(--gold-dim) 0%, transparent 100%)" : "transparent",
-                  color: active ? "var(--text-high)" : "var(--text-mid)",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.875rem",
-                  fontWeight: active ? 600 : 500,
-                  cursor: "pointer",
-                  transition: "all 0.18s ease",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  flexShrink: 0,
-                }}
-                onMouseEnter={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.background = "var(--bg-subtle)";
-                    e.currentTarget.style.color = "var(--text-high)";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.background = "transparent";
-                    e.currentTarget.style.color = "var(--text-mid)";
-                  }
-                }}
-              >
-                {/* 32x32px Jewel Icon Tile with Vedic Planetary Accent */}
+          {NAV_GROUPS.map((group) => (
+            <div key={group.groupKey} style={{ display: "flex", flexDirection: "column", gap: "2px", marginBottom: "var(--space-2)" }}>
+              {!slim ? (
                 <div
                   style={{
-                    width: "32px",
-                    height: "32px",
-                    borderRadius: "8px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                    background: active ? accent.bg : "var(--bg-subtle)",
-                    border: `1px solid ${active ? accent.border : "var(--border-subtle)"}`,
-                    color: active ? accent.color : "var(--text-mid)",
-                    boxShadow: active ? `0 0 10px ${accent.bg}` : "none",
-                    transition: "all 0.18s ease",
+                    fontSize: "10.5px",
+                    fontWeight: 700,
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                    color: "var(--text-low)",
+                    padding: "6px 10px 3px",
+                    userSelect: "none",
                   }}
-                  aria-hidden="true"
                 >
-                  <Icon size={20} style={{ color: active ? accent.color : "currentColor" }} />
+                  {t.nav[group.groupKey]}
                 </div>
-                {!slim && (
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", letterSpacing: "0.01em" }}>
-                    {displayLabel}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+              ) : (
+                <div style={{ height: "1px", background: "var(--border-subtle)", margin: "4px 10px" }} aria-hidden="true" />
+              )}
+              {group.ids.map((tabId) => {
+                const tab = TABS.find((item) => item.id === tabId);
+                if (!tab) return null;
+                const { id, label, Icon, accent } = tab;
+                const active = activeTab === id;
+                const displayLabel = getTabLabel(id, label);
+                return (
+                  <button
+                    key={id}
+                    role="tab"
+                    aria-selected={active}
+                    aria-label={slim ? displayLabel : undefined}
+                    title={slim ? displayLabel : undefined}
+                    onClick={() => handleTab(id)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-3)",
+                      padding: slim ? "8px 0" : "7px 10px",
+                      justifyContent: slim ? "center" : "flex-start",
+                      width: "100%",
+                      borderRadius: "var(--radius-md)",
+                      border: "none",
+                      borderLeft: active ? "3px solid var(--gold-vivid)" : "3px solid transparent",
+                      background: active ? "linear-gradient(90deg, var(--gold-dim) 0%, transparent 100%)" : "transparent",
+                      color: active ? "var(--text-high)" : "var(--text-mid)",
+                      fontFamily: "var(--font-sans)",
+                      fontSize: "0.875rem",
+                      fontWeight: active ? 600 : 500,
+                      cursor: "pointer",
+                      transition: "transform 160ms cubic-bezier(0.16, 1, 0.3, 1), background 0.18s ease, color 0.18s ease",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      flexShrink: 0,
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!active) {
+                        e.currentTarget.style.background = "var(--bg-subtle)";
+                        e.currentTarget.style.color = "var(--text-high)";
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!active) {
+                        e.currentTarget.style.background = "transparent";
+                        e.currentTarget.style.color = "var(--text-mid)";
+                      }
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: "32px",
+                        height: "32px",
+                        borderRadius: "8px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                        background: active ? accent.bg : "var(--bg-subtle)",
+                        border: `1px solid ${active ? accent.border : "var(--border-subtle)"}`,
+                        color: active ? accent.color : "var(--text-mid)",
+                        boxShadow: active ? `0 0 10px ${accent.bg}` : "none",
+                        transition: "background 0.18s ease, border-color 0.18s ease, color 0.18s ease",
+                      }}
+                      aria-hidden="true"
+                    >
+                      <Icon size={20} style={{ color: active ? accent.color : "currentColor" }} />
+                    </div>
+                    {!slim && (
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", letterSpacing: "0.01em" }}>
+                        {displayLabel}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
 
           {/* Divider before AI Consultation */}
           <div

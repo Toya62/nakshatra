@@ -1,12 +1,11 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { BirthDataInput, RAGAnswer, SearchReference, DomainPrediction, getBirthKey } from "@/lib/types";
+import { BirthDataInput, ChatMessage, RAGAnswer, SearchReference, DomainPrediction, getBirthKey } from "@/lib/types";
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
-import { BookOpen, Send, Sparkles, User, Bot, Quote, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown } from "lucide-react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
+import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
 interface Message {
   role: "user" | "assistant";
@@ -43,6 +42,7 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
   const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: initialText }]);
   const [input, setInput] = useState("");
   const [includeChart, setIncludeChart] = useState(Boolean(birth));
+  const [uiMode, setUiMode] = useState<"openui" | "markdown">("openui");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -206,6 +206,12 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
     userScrolledUpRef.current = false;
     setShowScrollBottom(false);
 
+    // Build chat history from previous messages (exclude initial welcome, last 10 exchanges)
+    const chatHistory = messages
+      .filter((m) => m.text && m.text !== initialText)
+      .slice(-10)
+      .map((m) => ({ role: m.role, content: m.text }));
+
     setMessages((prev) => [
       ...prev,
       { role: "user", text: q },
@@ -296,7 +302,9 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
         includeChart ? birth : undefined,
         4,
         controller.signal,
-        lang
+        lang,
+        uiMode,
+        chatHistory
       );
     } catch (e: unknown) {
       const err = e as Error;
@@ -366,6 +374,21 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
               <span>{lang === "ne" ? `कुण्डली सन्दर्भ: ${includeChart ? "सक्रिय" : "बन्द"}` : `Chart Context: ${includeChart ? "Active" : "Off"}`}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setUiMode(uiMode === "openui" ? "markdown" : "openui")}
+            className={`chip${uiMode === "openui" ? " active" : ""}`}
+            aria-pressed={uiMode === "openui"}
+            aria-label="Toggle OpenUI Interactive Cards"
+          >
+            <Layers size={13} color={uiMode === "openui" ? "var(--gold-vivid)" : "var(--text-mid)"} aria-hidden="true" />
+            <span>
+              {uiMode === "openui"
+                ? (lang === "ne" ? "इन्टरयाक्टिभ कार्ड: सक्रिय" : "Interactive UI: On")
+                : (lang === "ne" ? "सादा पाठ मोड" : "Text Mode")}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -385,12 +408,12 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
               visible without horizontal scrolling. */}
           <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", maxWidth: "100%", width: "100%", minWidth: 0 }}>
             {[
-              { id: "all", label: lang === "ne" ? "समग्र सारांश" : "Overview", icon: "🌌" },
-              { id: "career", label: lang === "ne" ? "करियर तथा पदप्रतिष्ठा" : "Career & Status", icon: "👑" },
-              { id: "relationship", label: lang === "ne" ? "विवाह तथा सम्बन्ध" : "Marriage & Love", icon: "💍" },
-              { id: "wealth", label: lang === "ne" ? "धन तथा आर्थिक स्थिति" : "Wealth & Dhana", icon: "💎" },
-              { id: "spiritual_dharma", label: lang === "ne" ? "आध्यात्म तथा धर्म" : "Spiritual Dharma", icon: "🪷" },
-              { id: "health", label: lang === "ne" ? "आरोग्य तथा आयु" : "Vitality & Ayur", icon: "🌿" },
+              { id: "all", label: lang === "ne" ? "समग्र सारांश" : "Overview", icon: <Compass size={13} aria-hidden="true" /> },
+              { id: "career", label: lang === "ne" ? "करियर तथा पदप्रतिष्ठा" : "Career & Status", icon: <Crown size={13} aria-hidden="true" /> },
+              { id: "relationship", label: lang === "ne" ? "विवाह तथा सम्बन्ध" : "Marriage & Love", icon: <Heart size={13} aria-hidden="true" /> },
+              { id: "wealth", label: lang === "ne" ? "धन तथा आर्थिक स्थिति" : "Wealth & Dhana", icon: <Gem size={13} aria-hidden="true" /> },
+              { id: "spiritual_dharma", label: lang === "ne" ? "आध्यात्म तथा धर्म" : "Spiritual Dharma", icon: <Sun size={13} aria-hidden="true" /> },
+              { id: "health", label: lang === "ne" ? "आरोग्य तथा आयु" : "Vitality & Ayur", icon: <Activity size={13} aria-hidden="true" /> },
             ].map((d) => {
               const isActive = selectedDomain === (d.id === "all" ? null : d.id);
               const pred = predictions && d.id !== "all" ? predictions[d.id] : null;
@@ -638,9 +661,13 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
                 ) : (
                   <div className="markdown-chat-body">
                     {m.text ? (
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {m.text}
-                      </ReactMarkdown>
+                      <OpenUIMessageRenderer
+                        text={m.text}
+                        isStreaming={Boolean(m.isStreaming)}
+                        onFollowUp={(followUp) => {
+                          if (!loading) handleSend(followUp);
+                        }}
+                      />
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
                         <div className="skeleton" style={{ height: "14px", width: "70%" }} />
@@ -735,35 +762,6 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
                   </div>
                 )}
 
-                {/* Inline Citations Accordion */}
-                {m.citations && m.citations.length > 0 && (
-                  <div style={{ marginTop: "var(--space-3)", paddingTop: "var(--space-2)", borderTop: "1px solid var(--border-subtle)" }}>
-                    <div style={{ fontSize: "var(--type-label)", color: "var(--gold-bright)", fontWeight: 600, display: "flex", alignItems: "center", gap: "var(--space-1)", marginBottom: "var(--space-2)" }}>
-                      <Quote size={12} aria-hidden="true" /> Classical Shloka Citations ({m.citations.length})
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-                      {m.citations.map((c, cIdx) => (
-                        <div
-                          key={cIdx}
-                          style={{
-                            background: "var(--bg-subtle)",
-                            border: "1px solid var(--gold-border)",
-                            borderRadius: "var(--radius-sm)",
-                            padding: "var(--space-2) var(--space-3)",
-                            fontSize: "var(--type-label)",
-                          }}
-                        >
-                          <div style={{ fontWeight: 600, color: "var(--cyan-vivid)", marginBottom: "2px" }}>
-                            [{cIdx + 1}] {c.work} {c.chapter ? `Ch.${c.chapter}` : ""} {c.verse ? `v.${c.verse}` : ""}
-                          </div>
-                          <div style={{ color: "var(--text-mid)", fontSize: "var(--type-micro)", fontStyle: "italic" }}>
-                            "{c.text}"
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
 
               {isUser && (

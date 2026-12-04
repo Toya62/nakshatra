@@ -6,7 +6,7 @@ import { NorthIndianChart } from "@/components/NorthIndianChart";
 import { SouthIndianChart } from "@/components/SouthIndianChart";
 import { exportPngToFile, exportSvgToFile } from "@/lib/chartExport";
 import { useLanguage } from "@/context/LanguageContext";
-import { Download, Layers, Sparkles, Check, Image as ImageIcon } from "lucide-react";
+import { Download, Layers, Check, Image as ImageIcon, Printer } from "lucide-react";
 
 interface Props {
   chart: ChartData;
@@ -156,6 +156,24 @@ export const KundaliView: React.FC<Props> = ({
           >
             <Download size={12} color="var(--cyan-vivid)" />
             {exporting === "svg" ? "Saving..." : "SVG"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="btn-ghost no-print"
+            style={{
+              fontSize: "var(--type-micro)",
+              padding: "4px 8px",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+              borderRadius: "var(--radius-sm)",
+            }}
+            title={t.cheena.printBtn}
+          >
+            <Printer size={12} color="var(--gold-vivid)" />
+            {lang === "ne" ? "चिना PDF" : "Cheena PDF"}
           </button>
         </div>
       </div>

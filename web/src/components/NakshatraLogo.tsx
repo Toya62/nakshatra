@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 
 interface Props {
   size?: number;
@@ -9,20 +9,25 @@ interface Props {
 }
 
 /**
- * NakshatraLogo — Sacred Vedic 8-Pointed Ashtadala Celestial Emblem
- * Dual-theme aware vector emblem featuring:
- * 1. 12-Rashi celestial coordinate outer ring with 12 cardinal ticks
- * 2. 8-Pointed Star of Lakshmi / Navagraha Yantra (interlocking Ashtakona)
- * 3. Central Surya bindu core with radiating cosmic cardinal rays
+ * NakshatraLogo — Kundali Surya-Bindu & Navagraha Orbit Emblem
+ * Dual-theme aware vector mark with React.useId()-scoped SVG defs
+ * so multiple simultaneous mounts (Navbar + Sidebar) never collide.
  */
 export const NakshatraLogo: React.FC<Props> = ({ size = 38, className, style }) => {
+  const uid = useId().replace(/:/g, "");
+  const bronzeId = `nk-bronze-${uid}`;
+  const beadId = `nk-bead-${uid}`;
+  const sunMaskId = `nk-sun-${uid}`;
+  const orbitMaskId = `nk-orbit-${uid}`;
+  const compact = size <= 24;
+
   return (
     <div
       className={className}
       style={{
         width: `${size}px`,
         height: `${size}px`,
-        borderRadius: "10px",
+        borderRadius: `${Math.max(6, Math.round(size * 0.24))}px`,
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
@@ -37,7 +42,7 @@ export const NakshatraLogo: React.FC<Props> = ({ size = 38, className, style }) 
       aria-hidden="true"
     >
       <svg
-        viewBox="0 0 40 40"
+        viewBox="0 0 256 256"
         width={size - 4}
         height={size - 4}
         fill="none"
@@ -45,115 +50,88 @@ export const NakshatraLogo: React.FC<Props> = ({ size = 38, className, style }) 
         style={{ display: "block" }}
       >
         <defs>
-          {/* Dual-theme celestial gold gradients */}
-          <linearGradient id="nakshatra-gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ffd875" />
-            <stop offset="50%" stopColor="#dfb15b" />
-            <stop offset="100%" stopColor="#9a6e1a" />
+          <linearGradient id={bronzeId} x1="32" y1="32" x2="224" y2="224" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="var(--gold-primary, #9A5B13)" />
+            <stop offset="50%" stopColor="#D4A36A" />
+            <stop offset="100%" stopColor="var(--gold-primary, #7D4810)" />
           </linearGradient>
-
-          <linearGradient id="nakshatra-core-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-            <stop offset="40%" stopColor="#ffd875" />
-            <stop offset="100%" stopColor="#b45309" />
-          </linearGradient>
-
-          <radialGradient id="nakshatra-ambient-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#dfb15b" stopOpacity="0.32" />
-            <stop offset="70%" stopColor="#b45309" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+          <radialGradient id={beadId} cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#F0C98A" />
+            <stop offset="55%" stopColor="var(--gold-primary, #A86B24)" />
+            <stop offset="100%" stopColor="#6B3D0B" />
           </radialGradient>
+          <mask id={sunMaskId}>
+            <rect width="256" height="256" fill="white" />
+            <ellipse
+              cx="128"
+              cy="128"
+              rx="80"
+              ry="33"
+              transform="rotate(-34 128 128)"
+              stroke="black"
+              strokeWidth="10"
+              strokeDasharray="190 400"
+              strokeDashoffset="-15"
+            />
+          </mask>
+          <mask id={orbitMaskId}>
+            <rect width="256" height="256" fill="white" />
+            <path d="M 85 88 L 155 88 L 145 125 L 85 125 Z" fill="black" />
+          </mask>
         </defs>
 
-        {/* Ambient radial center glow */}
-        <circle cx="20" cy="20" r="18" fill="url(#nakshatra-ambient-glow)" />
-
-        {/* Outer 12-Rashi Zodiac Coordinate Ring */}
-        <circle
-          cx="20"
-          cy="20"
-          r="17"
-          stroke="url(#nakshatra-gold-grad)"
-          strokeWidth="1.2"
-          strokeOpacity="0.75"
-        />
-        <circle
-          cx="20"
-          cy="20"
-          r="14.5"
-          stroke="url(#nakshatra-gold-grad)"
-          strokeWidth="0.75"
-          strokeDasharray="1.2 2.6"
-          strokeOpacity="0.6"
-        />
-
-        {/* 12 Rashi Ticks around perimeter */}
-        {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => {
-          const isCardinal = deg % 90 === 0;
-          return (
-            <line
-              key={deg}
-              x1="20"
-              y1={isCardinal ? "3.2" : "4.4"}
-              x2="20"
-              y2={isCardinal ? "6.8" : "5.8"}
-              stroke="url(#nakshatra-gold-grad)"
-              strokeWidth={isCardinal ? "1.4" : "0.8"}
-              strokeLinecap="round"
-              transform={`rotate(${deg} 20 20)`}
-              strokeOpacity={isCardinal ? "0.9" : "0.5"}
-            />
-          );
-        })}
-
-        {/* Sacred Ashtakona (8-pointed interlocking Yantra stars) */}
-        {/* Square 1: cardinal */}
+        {/* Outer Kundali square + optional inner hairline */}
         <rect
-          x="10"
-          y="10"
-          width="20"
-          height="20"
-          rx="1"
-          stroke="url(#nakshatra-gold-grad)"
-          strokeWidth="1.3"
-          strokeOpacity="0.85"
+          x="32"
+          y="32"
+          width="192"
+          height="192"
+          stroke={`url(#${bronzeId})`}
+          strokeWidth={compact ? 5 : 3.4}
         />
-        {/* Square 2: 45 degree rotation */}
-        <rect
-          x="10"
-          y="10"
-          width="20"
-          height="20"
-          rx="1"
-          transform="rotate(45 20 20)"
-          stroke="url(#nakshatra-gold-grad)"
-          strokeWidth="1.3"
-          strokeOpacity="0.85"
-        />
+        {!compact && (
+          <rect x="40" y="40" width="176" height="176" stroke={`url(#${bronzeId})`} strokeWidth="2.2" />
+        )}
 
-        {/* Inner Diamond Sanctum */}
-        <polygon
-          points="20,11.5 28.5,20 20,28.5 11.5,20"
-          stroke="url(#nakshatra-gold-grad)"
-          strokeWidth="0.9"
-          strokeOpacity="0.6"
-          fill="none"
-        />
+        {/* Corner Bindu dots */}
+        <circle cx="32" cy="32" r="4.8" fill={`url(#${bronzeId})`} />
+        <circle cx="224" cy="32" r="4.8" fill={`url(#${bronzeId})`} />
+        <circle cx="32" cy="224" r="4.8" fill={`url(#${bronzeId})`} />
+        <circle cx="224" cy="224" r="4.8" fill={`url(#${bronzeId})`} />
 
-        {/* Cardinal Cross Axis Rays */}
-        <line x1="20" y1="9" x2="20" y2="31" stroke="url(#nakshatra-gold-grad)" strokeWidth="0.8" strokeOpacity="0.5" />
-        <line x1="9" y1="20" x2="31" y2="20" stroke="url(#nakshatra-gold-grad)" strokeWidth="0.8" strokeOpacity="0.5" />
+        {/* Corner diagonal ticks */}
+        {!compact && (
+          <>
+            <line x1="40" y1="40" x2="66" y2="66" stroke={`url(#${bronzeId})`} strokeWidth="2.6" strokeLinecap="round" />
+            <line x1="216" y1="40" x2="190" y2="66" stroke={`url(#${bronzeId})`} strokeWidth="2.6" strokeLinecap="round" />
+            <line x1="216" y1="216" x2="190" y2="190" stroke={`url(#${bronzeId})`} strokeWidth="2.6" strokeLinecap="round" />
+            <line x1="40" y1="216" x2="66" y2="190" stroke={`url(#${bronzeId})`} strokeWidth="2.6" strokeLinecap="round" />
+          </>
+        )}
 
-        {/* Central Navagraha Surya Bindu Core */}
-        <circle
-          cx="20"
-          cy="20"
-          r="4.2"
-          fill="url(#nakshatra-core-grad)"
-          stroke="url(#nakshatra-gold-grad)"
-          strokeWidth="1.2"
+        {/* Surya-Bindu (☉) */}
+        <g mask={`url(#${sunMaskId})`}>
+          <circle cx="128" cy="128" r="32" stroke={`url(#${bronzeId})`} strokeWidth={compact ? 12 : 9.5} />
+          {!compact && (
+            <circle cx="128" cy="128" r="21" stroke={`url(#${bronzeId})`} strokeWidth="1.8" opacity="0.65" />
+          )}
+        </g>
+        <circle cx="128" cy="128" r={compact ? 9 : 7.5} fill={`url(#${bronzeId})`} />
+
+        {/* Tilted Navagraha orbit + 3 planet beads */}
+        <ellipse
+          cx="128"
+          cy="128"
+          rx="80"
+          ry="33"
+          transform="rotate(-34 128 128)"
+          stroke={`url(#${bronzeId})`}
+          strokeWidth={compact ? 4.2 : 3.2}
+          mask={`url(#${orbitMaskId})`}
         />
-        <circle cx="20" cy="20" r="1.6" fill="#ffffff" />
+        <circle cx="158.7" cy="77.7" r={compact ? 8.5 : 7.5} fill={`url(#${beadId})`} />
+        {!compact && <circle cx="196.2" cy="87.5" r="7.5" fill={`url(#${beadId})`} />}
+        <circle cx="81.5" cy="180.4" r={compact ? 8.5 : 7.5} fill={`url(#${beadId})`} />
       </svg>
     </div>
   );

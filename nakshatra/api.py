@@ -16,9 +16,10 @@ import tempfile
 from calendar import monthrange
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Query, Request
@@ -59,6 +60,8 @@ from nakshatra.core import (
     HouseSystem,
     calculate_chart,
 )
+from nakshatra.dasha_systems import calculate_tribhagi_dasha, calculate_yogini_dasha
+from nakshatra.doshas import analyze_all_doshas
 from nakshatra.geocoding import (
     PlaceResult,
     TimezoneOffsetInfo,
@@ -84,6 +87,7 @@ from nakshatra.rashi_fal import (
     calculate_rashi_fal,
 )
 from nakshatra.rate_limit import RateLimitMiddleware
+from nakshatra.sapana_fal import search_sapana_fal
 from nakshatra.transits import (
     TransitReport,
     TransitWindowReport,
@@ -418,6 +422,13 @@ class RAGIngestResponse(BaseModel):
     meta: dict = Field(default_factory=dict)
 
 
+class ChatMessage(BaseModel):
+    """A single message in the conversation history."""
+
+    role: Literal["user", "assistant"] = Field(..., description="Message role")
+    content: str = Field(..., min_length=1, description="Message content")
+
+
 class RAGAskRequest(BaseModel):
     """Consultation question request."""
 
@@ -428,11 +439,19 @@ class RAGAskRequest(BaseModel):
     birth_context: dict[str, Any] | None = Field(
         None, description="Optional precalculated chart dictionary"
     )
+    # Multi-turn conversation history (last 10 exchanges max, oldest first).
+    # Each message has role ("user" | "assistant") and content.
+    chat_history: list[ChatMessage] = Field(
+        default_factory=list, description="Previous conversation messages"
+    )
     # Task 13 step 8: only "en"/"ne" are accepted. Anything else is a
     # validation error, surfaced as 400 by the handler below instead of
     # silently falling back to English.
     language: Literal["en", "ne"] = Field(
         "en", description="Consultation response language ('en' or 'ne')"
+    )
+    ui_mode: Literal["markdown", "openui"] = Field(
+        "markdown", description="Response format: 'markdown' or 'openui'"
     )
 
 
@@ -1192,6 +1211,89 @@ async def kalsarp_endpoint(request: KalsarpRequest) -> KalsarpResponse:
         raise HTTPException(status_code=500, detail=f"Kalsarp calculation error: {str(e)}")
 
 
+@app.get("/sapana-fal", tags=["Utilities"])
+async def sapana_fal_endpoint(
+    q: str | None = Query(None, description="Search keyword in English or Nepali"),
+    category: str | None = Query(None, description="Category or polarity filter"),
+) -> dict[str, Any]:
+    """
+    Classical Vedic / Nepali Sapana Fal (Dream Interpretation) lookup.
+    """
+    entries = search_sapana_fal(query=q, category=category)
+    return {
+        "success": True,
+        "data": entries,
+        "meta": {"count": len(entries), "query": q or "", "category": category or "all"},
+    }
+
+
+@app.post("/doshas", tags=["Doshas"])
+async def doshas_endpoint(request: ChartRequest) -> dict[str, Any]:
+    """
+    Unified Dosha Analyzer: Mangalik (Kuja + cancellations), Sade Sati / Dhaiya, and Kalsarpa.
+    """
+    try:
+        chart = _build_chart(request)
+        report = analyze_all_doshas(chart)
+        return {
+            "success": True,
+            "data": report,
+            "meta": {
+                "ayanamsa": chart.ayanamsa.value,
+                "house_system": chart.house_system.value,
+            },
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Dosha calculation error: {str(e)}")
+
+
+@app.post("/dashas/extended", tags=["Dashas"])
+async def extended_dashas_endpoint(request: ChartRequest) -> dict[str, Any]:
+    """
+    Extended Vedic Dasha systems: Yogini (36-year) and Tribhagi (80-year / 40-year).
+    """
+    try:
+        chart = _build_chart(request)
+        moon = next((p for p in chart.planets if p.name == "Moon"), None)
+        if moon is None:
+            raise HTTPException(status_code=500, detail="Moon position unavailable")
+        tz = ZoneInfo(request.timezone)
+        birth_utc = datetime(
+            request.year,
+            request.month,
+            request.day,
+            request.hour,
+            request.minute,
+            request.second,
+            tzinfo=tz,
+        ).astimezone(timezone.utc)
+        return {
+            "success": True,
+            "data": {
+                "yogini": calculate_yogini_dasha(moon.longitude, birth_utc),
+                "tribhagi_balanced": calculate_tribhagi_dasha(
+                    moon.longitude, birth_utc, mode="balanced"
+                ),
+                "tribhagi_unbalanced": calculate_tribhagi_dasha(
+                    moon.longitude, birth_utc, mode="unbalanced"
+                ),
+            },
+            "meta": {
+                "ayanamsa": chart.ayanamsa.value,
+                "moon_longitude": round(moon.longitude, 4),
+                "moon_nakshatra": moon.nakshatra,
+            },
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Extended dashas error: {str(e)}")
+
+
 @app.post("/special-lagnas", response_model=SpecialLagnasResponse, tags=["Special Lagnas"])
 async def special_lagnas_endpoint(request: SpecialLagnasRequest) -> SpecialLagnasResponse:
     """
@@ -1574,6 +1676,8 @@ async def rag_ask(
             top_k=request.top_k,
             birth_context=birth_context,
             language=request.language,
+            ui_mode=request.ui_mode,
+            chat_history=[m.model_dump() for m in request.chat_history],
         )
         meta: dict[str, Any] = {
             "index_dir": request.index_dir,
@@ -1630,6 +1734,8 @@ async def rag_ask_stream(
                 top_k=request.top_k,
                 birth_context=birth_context,
                 language=request.language,
+                ui_mode=request.ui_mode,
+                chat_history=[m.model_dump() for m in request.chat_history],
             )
             ref_data = [
                 {

@@ -21,10 +21,13 @@ import { SpecialLagnasView } from "@/components/SpecialLagnasView";
 import { ChakraView } from "@/components/ChakraView";
 import { RashiFalView } from "@/components/RashiFalView";
 import { AshtakavargaView } from "@/components/AshtakavargaView";
+import { DoshasView } from "@/components/DoshasView";
+import { SapanaFalView } from "@/components/SapanaFalView";
+import { CheenaPrintView } from "@/components/CheenaPrintView";
+import { BottomNav } from "@/components/BottomNav";
 import { BirthDataInput, ChartData, getBirthKey } from "@/lib/types";
 import { fetchChart, checkApiHealth } from "@/lib/api";
-import { Sparkles, Layers } from "lucide-react";
-import { DEFAULT_AYANAMSA, DEFAULT_HOUSE_SYSTEM } from "@/config/defaults";
+import { Sparkles } from "lucide-react";
 import { getRandomBirthData, NEUTRAL_SSR_BIRTH_DATA, isPersonalDob } from "@/lib/randomBirth";
 import { VARGA_NAMES } from "@/lib/varga";
 
@@ -400,6 +403,19 @@ export default function Home() {
           <RashiFalView birth={chartData ? birthData : undefined} />
         )}
 
+        {/* ═══ Unified Dosha Center ════════════════════════════════════════════════════════════════ */}
+        {activeTab === "doshas" && (
+          <DoshasView
+            birth={chartData ? birthData : undefined}
+            onOpenKalsarp={() => handleTabChange("kalsarp")}
+          />
+        )}
+
+        {/* ═══ Sapana Fal (Dream Interpretation) ════════════════════════════════════════════════ */}
+        {activeTab === "sapana-fal" && (
+          <SapanaFalView />
+        )}
+
         {/* ═══ AI Consultation ═══════════════════════════════════════════════════════════════════════════════════════ */}
         {activeTab === "consult" && (
           <ConsultationView
@@ -407,7 +423,17 @@ export default function Home() {
             birth={chartData ? birthData : undefined}
           />
         )}
+
+        {/* Print-only Cheena / Janma Patrika */}
+        {chartData && <CheenaPrintView chart={chartData} birth={birthData} />}
       </main>
+
+      {/* ── Mobile Bottom Navigation ── */}
+      <BottomNav
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        onOpenMore={() => setMobileMenuOpen(true)}
+      />
 
       {/* ── Legal Modal ── */}
       {legalModalOpen && (
@@ -492,6 +518,7 @@ export default function Home() {
 
       {/* ── Footer ── */}
       <footer
+        className="no-print"
         style={{
           gridColumn: "1 / -1",
           padding: "16px var(--space-6)",

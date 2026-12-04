@@ -1,6 +1,7 @@
 import {
   BirthDataInput,
   BikramSambatDate,
+  ChatMessage,
   ChartData,
   CompatibilityReport,
   DevanagariNomenclature,
@@ -184,7 +185,9 @@ export async function askConsultation(
   question: string,
   birth?: BirthDataInput,
   topK: number = 4,
-  language: string = "en"
+  language: string = "en",
+  uiMode: "markdown" | "openui" = "markdown",
+  chatHistory?: ChatMessage[]
 ): Promise<{ answer: RAGAnswer; references: SearchReference[] }> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -192,6 +195,7 @@ export async function askConsultation(
     top_k: topK,
     index_dir: "index",
     language,
+    ui_mode: uiMode,
   };
 
   if (birth) {
@@ -206,6 +210,10 @@ export async function askConsultation(
       longitude: birth.longitude,
       timezone: birth.timezone,
     };
+  }
+
+  if (chatHistory && chatHistory.length > 0) {
+    body.chat_history = chatHistory;
   }
 
   const res = await fetch(`${baseUrl}/rag/ask`, {
@@ -239,7 +247,9 @@ export async function askConsultationStream(
   birth?: BirthDataInput,
   topK: number = 4,
   signal?: AbortSignal,
-  language: string = "en"
+  language: string = "en",
+  uiMode: "markdown" | "openui" = "markdown",
+  chatHistory?: ChatMessage[]
 ): Promise<void> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -247,6 +257,7 @@ export async function askConsultationStream(
     top_k: topK,
     index_dir: "index",
     language,
+    ui_mode: uiMode,
   };
 
   if (birth) {
@@ -261,6 +272,10 @@ export async function askConsultationStream(
       longitude: birth.longitude,
       timezone: birth.timezone,
     };
+  }
+
+  if (chatHistory && chatHistory.length > 0) {
+    body.chat_history = chatHistory;
   }
 
   const res = await fetch(`${baseUrl}/rag/ask/stream`, {
@@ -676,4 +691,145 @@ export async function fetchRashiFal(
   }
   const json = await res.json();
   return json.data;
+}
+
+export interface ExtendedDashaPeriod {
+  yogini?: string;
+  lord: string;
+  start: string;
+  end: string;
+  duration_years: number;
+  level: number;
+  subs?: ExtendedDashaPeriod[];
+}
+
+export interface ExtendedDashaSystem {
+  system: "Yogini" | "Tribhagi";
+  mode?: "balanced" | "unbalanced";
+  total_cycle_years: number;
+  starting_yogini?: string;
+  current_md?: ExtendedDashaPeriod | null;
+  current_ad?: ExtendedDashaPeriod | null;
+  mahadashas: ExtendedDashaPeriod[];
+}
+
+export interface ExtendedDashasReport {
+  yogini: ExtendedDashaSystem;
+  tribhagi_balanced: ExtendedDashaSystem;
+  tribhagi_unbalanced: ExtendedDashaSystem;
+}
+
+export async function fetchExtendedDashas(
+  input: BirthDataInput
+): Promise<ExtendedDashasReport> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/dashas/extended`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      year: input.year,
+      month: input.month,
+      day: input.day,
+      hour: input.hour,
+      minute: input.minute,
+      second: input.second || 0,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      timezone: input.timezone,
+      place_name: input.place_name,
+      ayanamsa: input.ayanamsa || "jhora_lahiri",
+      house_system: input.house_system || "WholeSign",
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch extended dashas: ${res.statusText}`);
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+export interface DoshaCenterReport {
+  mangalik: {
+    is_manglik: boolean;
+    severity: string;
+    score: number;
+    afflicted_houses_lagna: number[];
+    afflicted_houses_moon: number[];
+    afflicted_houses_venus: number[];
+    cancellations: string[];
+    is_cancelled: boolean;
+  };
+  sade_sati: {
+    natal_moon_sign: string;
+    transit_saturn_sign: string;
+    sade_sati_active: boolean;
+    dhaiya_active: boolean;
+    phase: string;
+    house_from_moon: number;
+  };
+  kalsarp: {
+    has_kalsarp: boolean;
+    classification?: string;
+    kalsarp_type?: string | null;
+    rahu_house?: number;
+    ketu_house?: number;
+    description?: string;
+  };
+}
+
+export async function fetchDoshas(
+  input: BirthDataInput
+): Promise<DoshaCenterReport> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/doshas`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      year: input.year,
+      month: input.month,
+      day: input.day,
+      hour: input.hour,
+      minute: input.minute,
+      second: input.second || 0,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      timezone: input.timezone,
+      place_name: input.place_name,
+      ayanamsa: input.ayanamsa || "jhora_lahiri",
+      house_system: input.house_system || "WholeSign",
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch dosha analysis: ${res.statusText}`);
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+export interface SapanaEntry {
+  id: string;
+  category: string;
+  polarity: "auspicious" | "cautionary" | "mixed";
+  title_en: string;
+  title_ne: string;
+  keywords: string[];
+  meaning_en: string;
+  meaning_ne: string;
+  source: string;
+}
+
+export async function fetchSapanaFal(
+  query: string = "",
+  category: string = "all"
+): Promise<SapanaEntry[]> {
+  const baseUrl = getApiBaseUrl();
+  const params = new URLSearchParams();
+  if (query.trim()) params.set("q", query.trim());
+  if (category && category !== "all") params.set("category", category);
+  const res = await fetch(`${baseUrl}/sapana-fal?${params.toString()}`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch Sapana Fal: ${res.statusText}`);
+  }
+  const json = await res.json();
+  return json.data || [];
 }
