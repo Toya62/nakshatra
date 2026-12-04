@@ -19,7 +19,7 @@ test("isCornerHouse identifies corner houses correctly", () => {
 });
 
 test("getNorthIndianPillLayout - corner house with 4 planets uses 2-column compact pills", () => {
-  const layout = getNorthIndianPillLayout(2, 4, true);
+  const layout = getNorthIndianPillLayout(2, 4);
   assert.equal(layout.cols, 2);
   assert.equal(layout.pillW, 66);
   assert.equal(layout.colOffsetX, 35);
@@ -27,20 +27,20 @@ test("getNorthIndianPillLayout - corner house with 4 planets uses 2-column compa
 });
 
 test("getNorthIndianPillLayout - diamond house with 4 planets uses wider pills", () => {
-  const layout = getNorthIndianPillLayout(1, 4, true);
+  const layout = getNorthIndianPillLayout(1, 4);
   assert.equal(layout.cols, 2);
   assert.equal(layout.pillW, 82);
   assert.equal(layout.colOffsetX, 44);
 });
 
 test("getNorthIndianPillLayout - corner house with 3 planets uses single column", () => {
-  const layout = getNorthIndianPillLayout(3, 3, true);
+  const layout = getNorthIndianPillLayout(3, 3);
   assert.equal(layout.cols, 1);
   assert.equal(layout.pillW, 82);
 });
 
 test("getNorthIndianPillLayout - diamond house with 3 planets uses single column", () => {
-  const layout = getNorthIndianPillLayout(4, 3, true);
+  const layout = getNorthIndianPillLayout(4, 3);
   assert.equal(layout.cols, 1);
   assert.equal(layout.pillW, 96);
 });
