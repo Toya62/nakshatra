@@ -23,6 +23,11 @@ html[lang="ne"] {
   line-height: 1.5;
 }
 
+[lang="ne"] body {
+  font-family: var(--font-devanagari), var(--font-sans);
+  line-height: 1.62;
+}
+
 :root {
 
   --type-display: 2.35rem;  /* 37.6px - wordmark only */
@@ -443,6 +448,11 @@ html.theme-transitioning *::after {
 .data-mono {
   font-family: var(--font-mono);
   font-size: var(--type-data);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1137,7 +1147,7 @@ button:focus-visible {
   border-radius: 8px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   color: var(--text-mid);
 }
 
@@ -1180,7 +1190,7 @@ button:focus-visible {
   border: 1px solid var(--border-subtle);
   background: var(--bg-subtle);
   color: var(--text-high);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -1210,7 +1220,7 @@ button:focus-visible {
   border: none;
   border-bottom: 2px solid transparent;
   color: var(--text-mid);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;

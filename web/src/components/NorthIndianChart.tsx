@@ -405,7 +405,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
         {/* 3. Center Ashtalakshmi / Yantra Astrolabe Emblem */}
         <g transform={`translate(${cx}, ${cy})`} pointerEvents="none">
           <circle r="30" fill="none" stroke="var(--gold-border)" strokeWidth="1" strokeDasharray="3 3" />
-          <rect x="-24" y="-24" width="48" height="48" rx="8" fill="var(--chart-center-bg)" stroke="var(--chart-center-stroke)" strokeWidth="1.4" />
+          <rect x="-30" y="-24" width="60" height="48" rx="8" fill="var(--chart-center-bg)" stroke="var(--chart-center-stroke)" strokeWidth="1.4" />
           <rect x="-24" y="-24" width="48" height="48" rx="8" fill="none" stroke="var(--cyan-border)" strokeWidth="1" transform="rotate(45)" />
           <text
             y="-4"
@@ -413,7 +413,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
             fill="var(--gold-bright)"
             fontSize="12.5"
             fontWeight="700"
-            fontFamily="'Cinzel', serif"
+            fontFamily="var(--font-serif)"
             letterSpacing="1"
           >
             {vKey}
@@ -422,9 +422,9 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
             y="10"
             textAnchor="middle"
             fill="var(--text-mid)"
-            fontSize="7.5"
+            fontSize="9.5"
             fontWeight="600"
-            fontFamily="'Outfit', sans-serif"
+            fontFamily="var(--font-sans)"
             letterSpacing="1"
           >
             {vKey === "D1" ? "RASI" : vKey === "D9" ? "NAVAMSA" : "VARGA"}
@@ -471,7 +471,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   fill={isHovered ? "var(--gold-bright)" : "var(--chart-badge-text)"}
                   fontSize="15"
                   fontWeight="800"
-                  fontFamily="'Cinzel', 'Outfit', serif"
+                  fontFamily="var(--font-serif)"
                 >
                   {num(data.signNum)}
                 </text>
@@ -497,7 +497,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                     fill="var(--gold-bright)"
                     fontSize="12"
                     fontWeight="800"
-                    fontFamily="'Outfit', sans-serif"
+                    fontFamily="var(--font-sans)"
                     letterSpacing="1.8"
                   >
                     {lang === "ne" ? "लग्न" : "LAGNA"}
@@ -563,7 +563,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                             fill={style.color}
                             fontSize="13"
                             fontWeight="700"
-                            fontFamily="'Outfit', sans-serif"
+                            fontFamily="var(--font-sans)"
                           >
                             {p.isAsc ? (lang === "ne" ? "ल" : "ASC") : `${style.glyph} ${lang === "ne" ? (t.planets.glyphs[p.name as keyof typeof t.planets.glyphs] || p.label) : p.label}`}
                           </text>
@@ -578,7 +578,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                                 fill="var(--amber)"
                                 fontSize="10"
                                 fontWeight="800"
-                                fontFamily="'JetBrains Mono', monospace"
+                                fontFamily="var(--font-mono)"
                               >
                                 ℞
                               </text>
@@ -601,7 +601,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                               fill="var(--amber)"
                               fontSize="10.5"
                               fontWeight="800"
-                              fontFamily="'JetBrains Mono', monospace"
+                              fontFamily="var(--font-mono)"
                             >
                               ℞
                             </text>
@@ -627,7 +627,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                               fill="var(--text-mid)"
                               fontSize="11"
                               fontWeight="600"
-                              fontFamily="'JetBrains Mono', monospace"
+                              fontFamily="var(--font-mono)"
                             >
                               {num(p.degree)}
                             </text>
@@ -685,7 +685,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                           fill={style.color}
                           fontSize="10.5"
                           fontWeight="700"
-                          fontFamily="'Outfit', sans-serif"
+                          fontFamily="var(--font-sans)"
                         >
                           {p.isAsc ? (lang === "ne" ? "ल" : "ASC") : (lang === "ne" ? (t.planets.glyphs[p.name as keyof typeof t.planets.glyphs] || p.label) : p.label)}
                         </text>
@@ -698,7 +698,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                               fill="var(--amber)"
                               fontSize="9"
                               fontWeight="800"
-                              fontFamily="'JetBrains Mono', monospace"
+                              fontFamily="var(--font-mono)"
                             >
                               ℞
                             </text>
@@ -737,7 +737,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                             fill="var(--text-mid)"
                             fontSize="9.5"
                             fontWeight="600"
-                            fontFamily="'JetBrains Mono', monospace"
+                            fontFamily="var(--font-mono)"
                           >
                             {num(p.degree)}
                           </text>

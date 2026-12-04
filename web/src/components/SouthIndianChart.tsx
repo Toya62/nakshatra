@@ -308,7 +308,7 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                 x={x + 8}
                 y={y + 16}
                 fill={isLagna ? "var(--gold-vivid)" : "var(--text-high)"}
-                fontSize="11"
+                fontSize="12"
                 fontWeight={700}
                 fontFamily="var(--font-sans), sans-serif"
               >
@@ -320,7 +320,7 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                 y={y + 16}
                 textAnchor="end"
                 fill={isLagna ? "var(--gold-vivid)" : "var(--text-mid)"}
-                fontSize="10"
+                fontSize="11"
                 fontFamily="var(--font-mono), monospace"
                 fontWeight={600}
               >
@@ -381,7 +381,7 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                             x={4}
                             y={pillH - 3.5}
                             fill={style.color}
-                            fontSize={isTwoCol ? "8.5" : "9.5"}
+                            fontSize={isTwoCol ? "8.5" : "10.5"}
                             fontWeight={700}
                             fontFamily="var(--font-sans), sans-serif"
                           >
@@ -410,7 +410,7 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                               y={pillH - 3.5}
                               textAnchor="end"
                               fill="var(--text-mid)"
-                              fontSize="8"
+                              fontSize="9.5"
                               fontFamily="var(--font-mono), monospace"
                             >
                               {num(p.degree)}
