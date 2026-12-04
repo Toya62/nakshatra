@@ -7,6 +7,7 @@ small, testable seam separate from core RAG synthesis.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Literal
 
 from nakshatra.ai.retrieval import SearchResult
@@ -76,11 +77,93 @@ def _q(val: Any) -> str:
     return json.dumps(text, ensure_ascii=False)
 
 
+_STRING_LITERAL_RE = re.compile(r'"((?:\\.|[^"\\])*)"')
+
+
+def strip_openui_fences(text: str) -> str:
+    """Strip optional ```openui ... ``` markdown code fences."""
+    trimmed = (text or "").strip()
+    fence = re.match(r"^```(?:openui|openui-lang)?\s*\n([\s\S]*?)(?:\n```)?$", trimmed)
+    if fence:
+        return fence.group(1).strip()
+    return trimmed
+
+
+def is_valid_openui_program(text: str) -> bool:
+    """Check that text is a syntactically plausible OpenUI Lang program rooted at VedicReading."""
+    cleaned = strip_openui_fences(text)
+    if not re.search(r"^\s*root\s*=\s*VedicReading\s*\(", cleaned, re.MULTILINE):
+        return False
+    no_strings = _STRING_LITERAL_RE.sub('""', cleaned)
+    depth = 0
+    for ch in no_strings:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0
+
+
+def extract_openui_text(program: str) -> str | None:
+    """Extract human-readable text from OpenUI string literals for validation.
+
+    Returns None if the program is malformed or contains no extractable text.
+    """
+    cleaned = strip_openui_fences(program)
+    if not is_valid_openui_program(cleaned):
+        return None
+    parts: list[str] = []
+    for match in _STRING_LITERAL_RE.finditer(cleaned):
+        raw_literal = f'"{match.group(1)}"'
+        try:
+            decoded = json.loads(raw_literal)
+        except json.JSONDecodeError:
+            decoded = match.group(1).replace('\\"', '"').replace("\\n", "\n")
+        val = str(decoded).strip()
+        if not val:
+            continue
+        if val[-1] not in ".!?।":
+            val = f"{val}."
+        parts.append(val)
+    if not parts:
+        return None
+    return "\n".join(parts)
+
+
+def strip_dropped_citations_from_openui(program: str, dropped_numbers: list[int]) -> str:
+    """Remove dropped [n] citation markers only inside OpenUI string literals."""
+    if not dropped_numbers:
+        return program
+    dropped = set(dropped_numbers)
+
+    def _clean_literal(match: re.Match[str]) -> str:
+        raw_literal = f'"{match.group(1)}"'
+        try:
+            val = json.loads(raw_literal)
+        except json.JSONDecodeError:
+            val = match.group(1)
+        if not isinstance(val, str):
+            return match.group(0)
+        updated = re.sub(
+            r"\[(\d+)\]",
+            lambda m: "" if int(m.group(1)) in dropped else m.group(0),
+            val,
+        )
+        updated = re.sub(r"[ \t]+([.,!?;:])", r"\1", updated)
+        updated = re.sub(r" {2,}", " ", updated).strip()
+        return json.dumps(updated, ensure_ascii=False)
+
+    return _STRING_LITERAL_RE.sub(_clean_literal, program)
+
+
 def build_openui_fallback(
     question: str,
     results: list[SearchResult],
     birth_context: dict[str, Any] | None = None,
     language: str = "en",
+    notice: str | None = None,
 ) -> str:
     """Deterministically build a valid OpenUI Lang program from retrieved context."""
     is_ne = (language or "en").lower().strip() in ("ne", "nepali", "nep")
@@ -94,6 +177,8 @@ def build_openui_fallback(
             if is_ne
             else "No relevant scriptural references were found in the indexed corpus for this query."
         )
+        if notice:
+            summary = f"[{notice}] {summary}"
         return f"root = VedicReading({_q(title)}, {_q(summary)}, null, [])"
 
     summary = (
@@ -101,6 +186,8 @@ def build_openui_fallback(
         if is_ne
         else f"Grounded synthesis for '{question}' using {len(results)} classical scriptural references."
     )
+    if notice:
+        summary = f"[{notice}] {summary}"
     lineage = "निरयण लाहिरी · Swiss Ephemeris" if is_ne else "Sidereal Lahiri · Swiss Ephemeris"
 
     # Optional natal chart section if birth_context is available

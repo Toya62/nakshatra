@@ -22,7 +22,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from nakshatra.ai.openui import UiMode, build_openui_fallback, get_openui_instructions
+from nakshatra.ai.openui import (
+    UiMode,
+    build_openui_fallback,
+    extract_openui_text,
+    get_openui_instructions,
+    strip_dropped_citations_from_openui,
+    strip_openui_fences,
+)
 from nakshatra.ai.retrieval import SearchResult
 from nakshatra.ai.validate import ValidationResult, validate_answer
 
@@ -1859,13 +1866,22 @@ class LLMSynthesizer(BaseSynthesizer):
             except TypeError:
                 text = self._complete(prompt)
             if ui_mode == "openui":
-                return Answer(
-                    question=question,
-                    answer=text.strip(),
-                    citations=extract_citations(text, results),
-                    model=self.model,
-                    validation=None,
-                )
+                stripped = strip_openui_fences(text)
+                extracted = extract_openui_text(stripped)
+                if extracted is not None:
+                    validation = validate_answer(extracted, birth_context, results)
+                    cleaned_program = strip_dropped_citations_from_openui(
+                        stripped, validation.citations_dropped
+                    )
+                    validation.cleaned_answer = cleaned_program
+                    return Answer(
+                        question=question,
+                        answer=cleaned_program,
+                        citations=extract_citations(cleaned_program, results),
+                        model=self.model,
+                        validation=validation,
+                    )
+                # Malformed OpenUI output: do not return unvalidated; validate via markdown path.
             clean_answer = _strip_trailing_references(text)
             # Task 13 step 1: validate the LLM answer against the chart
             # context it was given; drop unsupported/out-of-range citations
@@ -1880,9 +1896,6 @@ class LLMSynthesizer(BaseSynthesizer):
             )
         except Exception as e:
             fb = FallbackSynthesizer()
-            ans = fb.synthesize(question, results, birth_context, language=language, ui_mode=ui_mode)
-            if ui_mode == "openui":
-                return ans
             notice_prefix = (
                 "9router"
                 if (self._base_url and "20128" in self._base_url)
@@ -1892,6 +1905,20 @@ class LLMSynthesizer(BaseSynthesizer):
                     else ("OpenAI" if self.provider == "openai" else "Gemini")
                 )
             )
+            if ui_mode == "openui":
+                notice_str = (
+                    f"{notice_prefix} service temporarily unavailable ({e}). "
+                    "Retrieved classical scriptural citations."
+                )
+                return fb.synthesize(
+                    question,
+                    results,
+                    birth_context,
+                    language=language,
+                    ui_mode="openui",
+                    notice=notice_str,
+                )
+            ans = fb.synthesize(question, results, birth_context, language=language, ui_mode=ui_mode)
             ans.answer = (
                 f"*[Notice: {notice_prefix} service temporarily unavailable ({e}). "
                 "Retrieved classical scriptural citations:]*\n\n" + ans.answer
@@ -2092,8 +2119,17 @@ class LLMSynthesizer(BaseSynthesizer):
                 return
             fb = FallbackSynthesizer()
             if ui_mode == "openui":
+                notice_str = (
+                    f"{notice_prefix} service temporarily unavailable ({e}). "
+                    "Retrieved classical scriptural citations."
+                )
                 yield fb.synthesize(
-                    question, results, birth_context, language=language, ui_mode="openui"
+                    question,
+                    results,
+                    birth_context,
+                    language=language,
+                    ui_mode="openui",
+                    notice=notice_str,
                 ).answer
                 return
             yield f"*[Notice: {notice_prefix} service temporarily unavailable ({e}). Retrieved classical scriptural citations:]*\n\n"
@@ -2244,10 +2280,15 @@ class FallbackSynthesizer(BaseSynthesizer):
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
         ui_mode: UiMode = "markdown",
+        notice: str | None = None,
     ) -> Answer:
         if ui_mode == "openui":
             openui_text = build_openui_fallback(
-                question, results, birth_context=birth_context, language=language
+                question,
+                results,
+                birth_context=birth_context,
+                language=language,
+                notice=notice,
             )
             return Answer(
                 question=question,
