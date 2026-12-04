@@ -77,7 +77,11 @@ export const PanchangaView: React.FC<Props> = ({
         <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
             <Calendar size={13} color="var(--text-mid)" aria-hidden="true" />
+            <label htmlFor="panchanga-date-input" className="sr-only">
+              Panchanga calculation date
+            </label>
             <input
+              id="panchanga-date-input"
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
@@ -87,7 +91,11 @@ export const PanchangaView: React.FC<Props> = ({
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
             <Clock size={13} color="var(--text-mid)" aria-hidden="true" />
+            <label htmlFor="panchanga-time-input" className="sr-only">
+              Panchanga calculation time
+            </label>
             <input
+              id="panchanga-time-input"
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}

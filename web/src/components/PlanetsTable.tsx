@@ -1,8 +1,15 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { ChartData } from "@/lib/types";
 import { getVargaPositions, VARGA_SHORT_NAMES } from "@/lib/varga";
+import {
+  fetchDoshas,
+  fetchExtendedDashas,
+  fetchSpecialLagnas,
+  fetchVarshaphal,
+} from "@/lib/api";
+import { buildFormattedChartExport } from "@/lib/exportChartJson";
 import { Download, Table } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -25,6 +32,7 @@ function planetColor(name: string, isAsc: boolean): string {
 
 export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
   const { t, lang, num } = useLanguage();
+  const [exporting, setExporting] = useState(false);
   const vKey = varga.toUpperCase();
 
   // Rows follow the selected divisional: sign/house from the backend varga
@@ -45,14 +53,34 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
     [chart, vKey],
   );
 
-  const handleDownloadJSON = () => {
-    const blob = new Blob([JSON.stringify(chart, null, 2)], { type: "application/json" });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement("a");
-    a.href = url;
-    a.download = "nakshatra_chart.json";
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleDownloadJSON = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const birth = chart.birth;
+      const [extRes, doshasRes, lagnasRes, varshaRes] = await Promise.allSettled([
+        fetchExtendedDashas(birth),
+        fetchDoshas(birth),
+        fetchSpecialLagnas(birth),
+        fetchVarshaphal(birth),
+      ]);
+      const payload = buildFormattedChartExport(chart, {
+        extendedDashas: extRes.status === "fulfilled" ? extRes.value : null,
+        doshas: doshasRes.status === "fulfilled" ? doshasRes.value : null,
+        specialLagnas: lagnasRes.status === "fulfilled" ? lagnasRes.value : null,
+        varshaphal: varshaRes.status === "fulfilled" ? varshaRes.value : null,
+      });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const dateSlug = `${birth.year}-${String(birth.month).padStart(2, "0")}-${String(birth.day).padStart(2, "0")}`;
+      a.download = `nakshatra_chart_${dateSlug}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -78,12 +106,13 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
         </h4>
         <button
           onClick={handleDownloadJSON}
+          disabled={exporting}
           className="btn-ghost"
           style={{ fontSize: "var(--type-label)", padding: "5px 10px" }}
-          title="Download chart as JSON"
+          title="Download complete formatted chart as JSON"
         >
           <Download size={13} aria-hidden="true" />
-          JSON
+          {exporting ? (lang === "ne" ? "निर्यात..." : "Exporting...") : "JSON"}
         </button>
       </div>
 

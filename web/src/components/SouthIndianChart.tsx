@@ -4,53 +4,13 @@ import React, { useState, useMemo, forwardRef } from "react";
 import { ChartData } from "@/lib/types";
 import { getVargaAscendant, getVargaMoon } from "@/lib/varga";
 import { useLanguage } from "@/context/LanguageContext";
+import { getGrahaDignity, type DignityInfo } from "@/lib/chart/dignity";
+import { getSouthIndianCellLayout } from "@/lib/chart/layout";
 
 interface Props {
   chart: ChartData;
   varga?: string;
   size?: number;
-}
-
-interface DignityInfo {
-  isExalted: boolean;
-  isDebilitated: boolean;
-  isOwnSign: boolean;
-  symbol: string;
-  label: string;
-}
-
-function getGrahaDignity(planetName: string, signNum: number): DignityInfo {
-  const norm = planetName.toLowerCase();
-  if (norm.includes("sun")) {
-    if (signNum === 1) return { isExalted: true, isDebilitated: false, isOwnSign: false, symbol: "↑", label: "Exalted" };
-    if (signNum === 7) return { isExalted: false, isDebilitated: true, isOwnSign: false, symbol: "↓", label: "Debilitated" };
-    if (signNum === 5) return { isExalted: false, isDebilitated: false, isOwnSign: true, symbol: "★", label: "Own Sign" };
-  } else if (norm.includes("moon")) {
-    if (signNum === 2) return { isExalted: true, isDebilitated: false, isOwnSign: false, symbol: "↑", label: "Exalted" };
-    if (signNum === 8) return { isExalted: false, isDebilitated: true, isOwnSign: false, symbol: "↓", label: "Debilitated" };
-    if (signNum === 4) return { isExalted: false, isDebilitated: false, isOwnSign: true, symbol: "★", label: "Own Sign" };
-  } else if (norm.includes("mars")) {
-    if (signNum === 10) return { isExalted: true, isDebilitated: false, isOwnSign: false, symbol: "↑", label: "Exalted" };
-    if (signNum === 4) return { isExalted: false, isDebilitated: true, isOwnSign: false, symbol: "↓", label: "Debilitated" };
-    if (signNum === 1 || signNum === 8) return { isExalted: false, isDebilitated: false, isOwnSign: true, symbol: "★", label: "Own Sign" };
-  } else if (norm.includes("mercury")) {
-    if (signNum === 6) return { isExalted: true, isDebilitated: false, isOwnSign: true, symbol: "↑", label: "Exalted" };
-    if (signNum === 12) return { isExalted: false, isDebilitated: true, isOwnSign: false, symbol: "↓", label: "Debilitated" };
-    if (signNum === 3) return { isExalted: false, isDebilitated: false, isOwnSign: true, symbol: "★", label: "Own Sign" };
-  } else if (norm.includes("jupiter")) {
-    if (signNum === 4) return { isExalted: true, isDebilitated: false, isOwnSign: false, symbol: "↑", label: "Exalted" };
-    if (signNum === 10) return { isExalted: false, isDebilitated: true, isOwnSign: false, symbol: "↓", label: "Debilitated" };
-    if (signNum === 9 || signNum === 12) return { isExalted: false, isDebilitated: false, isOwnSign: true, symbol: "★", label: "Own Sign" };
-  } else if (norm.includes("venus")) {
-    if (signNum === 12) return { isExalted: true, isDebilitated: false, isOwnSign: false, symbol: "↑", label: "Exalted" };
-    if (signNum === 6) return { isExalted: false, isDebilitated: true, isOwnSign: false, symbol: "↓", label: "Debilitated" };
-    if (signNum === 2 || signNum === 7) return { isExalted: false, isDebilitated: false, isOwnSign: true, symbol: "★", label: "Own Sign" };
-  } else if (norm.includes("saturn")) {
-    if (signNum === 7) return { isExalted: true, isDebilitated: false, isOwnSign: false, symbol: "↑", label: "Exalted" };
-    if (signNum === 1) return { isExalted: false, isDebilitated: true, isOwnSign: false, symbol: "↓", label: "Debilitated" };
-    if (signNum === 10 || signNum === 11) return { isExalted: false, isDebilitated: false, isOwnSign: true, symbol: "★", label: "Own Sign" };
-  }
-  return { isExalted: false, isDebilitated: false, isOwnSign: false, symbol: "", label: "" };
 }
 
 interface GrahaStyle {
@@ -261,28 +221,28 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           height: "auto",
           maxWidth: `${size}px`,
           aspectRatio: "1/1",
-          background: "#0c1222",
+          background: "var(--chart-bg)",
           borderRadius: "var(--radius-lg)",
-          border: "1px solid rgba(148, 163, 184, 0.2)",
-          boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.4)",
+          border: "1px solid var(--chart-border)",
+          boxShadow: "var(--chart-drop-shadow)",
           userSelect: "none",
         }}
       >
         <defs>
           <linearGradient id="southKendraGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#c5a059" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#c5a059" stopOpacity="0.04" />
+            <stop offset="0%" stopColor="var(--gold-primary)" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="var(--gold-primary)" stopOpacity="0.04" />
           </linearGradient>
           <linearGradient id="southTrikonaGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.12" />
-            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.03" />
+            <stop offset="0%" stopColor="var(--cyan-vivid)" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="var(--cyan-vivid)" stopOpacity="0.03" />
           </linearGradient>
           <linearGradient id="southDusthanaGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="var(--rose)" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="var(--rose)" stopOpacity="0.02" />
           </linearGradient>
           <pattern id="southLagnaHatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-            <line x1="0" y1="0" x2="0" y2="8" stroke="#fde047" strokeWidth="1.5" strokeOpacity="0.4" />
+            <line x1="0" y1="0" x2="0" y2="8" stroke="var(--gold-vivid)" strokeWidth="1.5" strokeOpacity="0.4" />
           </pattern>
         </defs>
 
@@ -297,9 +257,9 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           const planets = signPlanets[signNum] || [];
           const meta = ZODIAC_METADATA[signNum];
 
-          let fill = "#0f172a";
-          if (isHovered) fill = "rgba(197, 160, 89, 0.22)";
-          else if (isLagna) fill = "rgba(253, 224, 71, 0.12)";
+          let fill = "var(--chart-bg)";
+          if (isHovered) fill = "var(--gold-dim)";
+          else if (isLagna) fill = "rgba(var(--gold-vivid), 0.12)";
           else if (isKendra) fill = "url(#southKendraGrad)";
           else if (isTrikona) fill = "url(#southTrikonaGrad)";
           else if (isDusthana) fill = "url(#southDusthanaGrad)";
@@ -307,9 +267,18 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           return (
             <g
               key={signNum}
+              role="button"
+              tabIndex={0}
+              aria-label={isLagna ? (lang === "ne" ? "लग्न राशि" : "Lagna sign") : (lang === "ne" ? `${meta.sanskrit} राशि` : `${meta.english} sign`)}
               onClick={() => setHoveredHouse(isHovered ? null : houseNum)}
               onMouseEnter={() => setHoveredHouse(houseNum)}
               onMouseLeave={() => setHoveredHouse(null)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setHoveredHouse(isHovered ? null : houseNum);
+                }
+              }}
               style={{ cursor: "pointer", transition: "all 0.15s ease" }}
             >
               {/* Box background */}
@@ -319,7 +288,7 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                 width={cellSize}
                 height={cellSize}
                 fill={fill}
-                stroke={isHovered ? "#d8b26e" : isLagna ? "#fde047" : "rgba(148, 163, 184, 0.22)"}
+                stroke={isHovered ? "var(--gold-vivid)" : isLagna ? "var(--gold-vivid)" : "var(--border-subtle)"}
                 strokeWidth={isHovered || isLagna ? 1.8 : 1}
               />
 
@@ -328,7 +297,7 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                 <polygon
                   points={`${x},${y} ${x + 36},${y} ${x},${y + 36}`}
                   fill="url(#southLagnaHatch)"
-                  stroke="#fde047"
+                  stroke="var(--gold-vivid)"
                   strokeWidth="1"
                   strokeOpacity="0.6"
                 />
@@ -338,8 +307,8 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
               <text
                 x={x + 8}
                 y={y + 16}
-                fill={isLagna ? "#fde047" : "rgba(248, 250, 252, 0.85)"}
-                fontSize="11"
+                fill={isLagna ? "var(--gold-vivid)" : "var(--text-high)"}
+                fontSize="12"
                 fontWeight={700}
                 fontFamily="var(--font-sans), sans-serif"
               >
@@ -350,8 +319,8 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                 x={x + cellSize - 8}
                 y={y + 16}
                 textAnchor="end"
-                fill={isLagna ? "#fde047" : "rgba(148, 163, 184, 0.7)"}
-                fontSize="10"
+                fill={isLagna ? "var(--gold-vivid)" : "var(--text-mid)"}
+                fontSize="11"
                 fontFamily="var(--font-mono), monospace"
                 fontWeight={600}
               >
@@ -362,82 +331,97 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
               <text
                 x={x + 8}
                 y={y + 27}
-                fill="rgba(148, 163, 184, 0.6)"
-                fontSize="8.5"
+                fill="var(--text-low)"
+                fontSize="10"
                 fontFamily="var(--font-sans), sans-serif"
               >
                 {meta.sanskrit} · {num(signNum)}
               </text>
 
-              {/* Planet Badges inside Sign Box */}
-              <g transform={`translate(${x + 6}, ${y + 34})`}>
-                {planets.map((p, idx) => {
-                  const style = GRAHA_STYLES[p.key] || {
-                    abbr: p.key,
-                    glyph: "●",
-                    name: p.name,
-                    color: "#f8fafc",
-                    bg: "rgba(255, 255, 255, 0.1)",
-                    border: "rgba(255, 255, 255, 0.2)",
-                  };
+              {/* Planet Badges inside Sign Box — 2-column wrapping for stelliums */}
+              {planets.length > 0 && (() => {
+                const layout = getSouthIndianCellLayout(planets.length, cellSize);
+                const { pillW, pillH, stepY, startY, colGap } = layout;
+                const isTwoCol = layout.cols === 2;
+                const halfCount = Math.ceil(planets.length / 2);
 
-                  const badgeY = idx * 18;
-                  if (badgeY > cellSize - 40) return null; // Prevent box overflow
+                return (
+                  <g transform={`translate(${x + 6}, ${y + startY})`}>
+                    {planets.map((p, idx) => {
+                      const col = isTwoCol && idx >= halfCount ? 1 : 0;
+                      const row = isTwoCol && idx >= halfCount ? idx - halfCount : idx;
+                      const posX = col * (pillW + colGap);
+                      const posY = row * stepY;
 
-                  return (
-                    <g key={p.key + idx} transform={`translate(0, ${badgeY})`}>
-                      {/* Badge pill */}
-                      <rect
-                        x={0}
-                        y={0}
-                        width={cellSize - 12}
-                        height={16}
-                        rx={3}
-                        fill={style.bg}
-                        stroke={style.border}
-                        strokeWidth="0.8"
-                      />
+                      const style = GRAHA_STYLES[p.key] || {
+                        abbr: p.key,
+                        glyph: "●",
+                        name: p.name,
+                        color: "var(--text-high)",
+                        bg: "var(--chart-pill-bg)",
+                        border: "var(--chart-pill-border)",
+                      };
 
-                      {/* Glyph & Abbreviation */}
-                      <text
-                        x={5}
-                        y={11.5}
-                        fill={style.color}
-                        fontSize="9"
-                        fontWeight={700}
-                        fontFamily="var(--font-sans), sans-serif"
-                      >
-                        {style.glyph} {p.label}
-                      </text>
+                      return (
+                        <g key={p.key + idx} transform={`translate(${posX}, ${posY})`}>
+                          {/* Badge pill */}
+                          <rect
+                            x={0}
+                            y={0}
+                            width={pillW}
+                            height={pillH}
+                            rx={3}
+                            fill={style.bg}
+                            stroke={style.border}
+                            strokeWidth="0.8"
+                          />
 
-                      {/* Dignity & Retrograde */}
-                      <text
-                        x={46}
-                        y={11.5}
-                        fill={p.dignity.isExalted ? "#10b981" : p.dignity.isDebilitated ? "#f43f5e" : "#f59e0b"}
-                        fontSize="9"
-                        fontWeight={700}
-                      >
-                        {p.dignity.symbol} {p.isRetro ? "(R)" : ""}
-                      </text>
+                          {/* Glyph & Abbreviation */}
+                          <text
+                            x={4}
+                            y={pillH - 3.5}
+                            fill={style.color}
+                            fontSize={isTwoCol ? "8.5" : "10.5"}
+                            fontWeight={700}
+                            fontFamily="var(--font-sans), sans-serif"
+                          >
+                            {isTwoCol ? p.label : `${style.glyph} ${p.label}`}
+                          </text>
 
-                      {/* Degrees */}
-                      {p.degree && (
-                        <text
-                          x={cellSize - 18}
-                          y={11.5}
-                          textAnchor="end"
-                          fill="rgba(248, 250, 252, 0.75)"
-                          fontSize="8.5"
-                          fontFamily="var(--font-mono), monospace"
-                        >
-                          {num(p.degree)}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
-              </g>
+                          {/* Dignity & Retrograde */}
+                          {(p.dignity.symbol || p.isRetro) && (
+                            <text
+                              x={!isTwoCol && p.degree ? pillW - 34 : pillW - 4}
+                              y={pillH - 3.5}
+                              textAnchor="end"
+                              fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--amber)"}
+                              fontSize="8"
+                              fontWeight={700}
+                              fontFamily="var(--font-sans), sans-serif"
+                            >
+                              {p.dignity.symbol}{p.isRetro ? "℞" : ""}
+                            </text>
+                          )}
+
+                          {/* Degrees (1-column mode where horizontal space fits cleanly) */}
+                          {!isTwoCol && p.degree && (
+                            <text
+                              x={pillW - 4}
+                              y={pillH - 3.5}
+                              textAnchor="end"
+                              fill="var(--text-mid)"
+                              fontSize="9.5"
+                              fontFamily="var(--font-mono), monospace"
+                            >
+                              {num(p.degree)}
+                            </text>
+                          )}
+                        </g>
+                      );
+                    })}
+                  </g>
+                );
+              })()}
             </g>
           );
         })}
@@ -449,24 +433,26 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
             y={0}
             width={cellSize * 2}
             height={cellSize * 2}
-            fill="#090d16"
-            stroke="rgba(197, 160, 89, 0.35)"
+            fill="var(--bg-void)"
+            stroke="var(--gold-border)"
             strokeWidth="1.5"
           />
 
           {/* Sacred geometry geometric watermark */}
-          <circle cx={cellSize} cy={cellSize} r={75} fill="none" stroke="rgba(197, 160, 89, 0.08)" strokeWidth="1" />
+          <circle cx={cellSize} cy={cellSize} r={75} fill="none" stroke="var(--gold-border)" strokeWidth="1" strokeOpacity="0.2" />
           <polygon
             points={`${cellSize},${cellSize - 70} ${cellSize + 60},${cellSize + 35} ${cellSize - 60},${cellSize + 35}`}
             fill="none"
-            stroke="rgba(197, 160, 89, 0.08)"
+            stroke="var(--gold-border)"
             strokeWidth="1"
+            strokeOpacity="0.2"
           />
           <polygon
             points={`${cellSize},${cellSize + 70} ${cellSize + 60},${cellSize - 35} ${cellSize - 60},${cellSize - 35}`}
             fill="none"
-            stroke="rgba(56, 189, 248, 0.08)"
+            stroke="var(--cyan-border)"
             strokeWidth="1"
+            strokeOpacity="0.2"
           />
 
           {/* Center Content */}
@@ -474,7 +460,7 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
             x={cellSize}
             y={48}
             textAnchor="middle"
-            fill="#f0d59e"
+            fill="var(--gold-bright)"
             fontSize="18"
             fontWeight={700}
             fontFamily="var(--font-serif), Georgia, serif"
@@ -487,7 +473,7 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
             x={cellSize}
             y={70}
             textAnchor="middle"
-            fill="#38bdf8"
+            fill="var(--cyan-vivid)"
             fontSize="10"
             fontWeight={600}
             fontFamily="var(--font-sans), sans-serif"
@@ -501,34 +487,34 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
             y1={86}
             x2={cellSize * 2 - 50}
             y2={86}
-            stroke="rgba(148, 163, 184, 0.2)"
+            stroke="var(--border-subtle)"
             strokeWidth="1"
           />
 
           {/* Key Ephemeris Details in Center */}
           <g transform={`translate(${cellSize}, 110)`} textAnchor="middle">
-            <text fill="rgba(148, 163, 184, 0.8)" fontSize="10" fontFamily="var(--font-sans)">
+            <text fill="var(--text-mid)" fontSize="10" fontFamily="var(--font-sans)">
               {lang === "ne" ? "लग्न" : "Lagna"}:{" "}
-              <tspan fill="#fde047" fontWeight={700} fontFamily="var(--font-mono)">
+              <tspan fill="var(--gold-vivid)" fontWeight={700} fontFamily="var(--font-mono)">
                 {vargaAsc.sign} {num(vargaAsc.degreeInSign.toFixed(1))}°
               </tspan>
             </text>
 
-            <text y={24} fill="rgba(148, 163, 184, 0.8)" fontSize="10" fontFamily="var(--font-sans)">
+            <text y={24} fill="var(--text-mid)" fontSize="10" fontFamily="var(--font-sans)">
               {lang === "ne" ? "नक्षत्र" : "Nakshatra"}:{" "}
-              <tspan fill="#f8fafc" fontWeight={600}>
+              <tspan fill="var(--text-high)" fontWeight={600}>
                 {vargaAsc.nakshatra} (P{num(vargaAsc.pada)})
               </tspan>
             </text>
 
-            <text y={48} fill="rgba(148, 163, 184, 0.8)" fontSize="10" fontFamily="var(--font-sans)">
+            <text y={48} fill="var(--text-mid)" fontSize="10" fontFamily="var(--font-sans)">
               {lang === "ne" ? "अयनांश" : "Ayanamsa"}:{" "}
-              <tspan fill="#d8b26e" fontWeight={600}>
+              <tspan fill="var(--gold-vivid)" fontWeight={600}>
                 {chart.ayanamsa?.name || "Lahiri"}
               </tspan>
             </text>
 
-            <text y={80} fill="rgba(148, 163, 184, 0.55)" fontSize="9" fontFamily="var(--font-sans)">
+            <text y={80} fill="var(--text-low)" fontSize="9" fontFamily="var(--font-sans)">
               {lang === "ne" ? "स्थानिक कुण्डली अवलोकन" : "Clockwise Fixed Zodiac Grid"}
             </text>
           </g>
