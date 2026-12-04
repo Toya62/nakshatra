@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { BirthDataInput, RAGAnswer, SearchReference, DomainPrediction, getBirthKey } from "@/lib/types";
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
-import { BookOpen, Send, Sparkles, User, Bot, Quote, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
+import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
 interface Message {
@@ -755,35 +755,6 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
                   </div>
                 )}
 
-                {/* Inline Citations Accordion */}
-                {m.citations && m.citations.length > 0 && (
-                  <div style={{ marginTop: "var(--space-3)", paddingTop: "var(--space-2)", borderTop: "1px solid var(--border-subtle)" }}>
-                    <div style={{ fontSize: "var(--type-label)", color: "var(--gold-bright)", fontWeight: 600, display: "flex", alignItems: "center", gap: "var(--space-1)", marginBottom: "var(--space-2)" }}>
-                      <Quote size={12} aria-hidden="true" /> Classical Shloka Citations ({m.citations.length})
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-                      {m.citations.map((c, cIdx) => (
-                        <div
-                          key={cIdx}
-                          style={{
-                            background: "var(--bg-subtle)",
-                            border: "1px solid var(--gold-border)",
-                            borderRadius: "var(--radius-sm)",
-                            padding: "var(--space-2) var(--space-3)",
-                            fontSize: "var(--type-label)",
-                          }}
-                        >
-                          <div style={{ fontWeight: 600, color: "var(--cyan-vivid)", marginBottom: "2px" }}>
-                            [{cIdx + 1}] {c.work} {c.chapter ? `Ch.${c.chapter}` : ""} {c.verse ? `v.${c.verse}` : ""}
-                          </div>
-                          <div style={{ color: "var(--text-mid)", fontSize: "var(--type-micro)", fontStyle: "italic" }}>
-                            "{c.text}"
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
 
               {isUser && (
