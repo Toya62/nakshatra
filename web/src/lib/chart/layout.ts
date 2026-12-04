@@ -1,38 +1,56 @@
+const CORNER_HOUSES = new Set([2, 3, 5, 6, 8, 9, 11, 12]);
+
+export interface NorthIndianPillLayout {
+  cols: 1 | 2;
+  pillW: number;
+  pillH: number;
+  stepY: number;
+  colOffsetX: number;
+}
+
+export interface SouthIndianCellLayout {
+  cols: 1 | 2;
+  pillW: number;
+  pillH: number;
+  stepY: number;
+  startY: number;
+  colGap: number;
+}
+
 export function isCornerHouse(house: number): boolean {
-  return [2, 3, 5, 6, 8, 9, 11, 12].includes(house);
+  return CORNER_HOUSES.has(house);
 }
 
 export function getNorthIndianPillLayout(
   house: number,
-  count: number
-): { cols: 1 | 2; pillW: number; pillH: number; stepY: number; colOffsetX: number } {
-  const isCorner = isCornerHouse(house);
-
+  count: number,
+  hasDegree: boolean = true
+): NorthIndianPillLayout {
   if (count <= 3) {
     return {
       cols: 1,
-      pillW: isCorner ? 82 : 96,
-      pillH: 24,
-      stepY: 28,
+      pillW: hasDegree ? 108 : 72,
+      pillH: 27,
+      stepY: 30,
       colOffsetX: 0,
     };
   }
 
-  if (isCorner) {
+  if (isCornerHouse(house)) {
     return {
       cols: 2,
       pillW: 66,
-      pillH: 22,
-      stepY: 24,
+      pillH: 21,
+      stepY: 23,
       colOffsetX: 35,
     };
   }
 
   return {
     cols: 2,
-    pillW: 82,
-    pillH: 22,
-    stepY: 24,
+    pillW: 88,
+    pillH: 23,
+    stepY: 25,
     colOffsetX: 44,
   };
 }
@@ -40,31 +58,27 @@ export function getNorthIndianPillLayout(
 export function getSouthIndianCellLayout(
   count: number,
   cellSize: number
-): { cols: 1 | 2; pillW: number; pillH: number; stepY: number; startY: number } {
-  const availableHeight = cellSize - 40;
-  const minPillH = 16;
-  const maxSingleColumn = Math.floor(availableHeight / (minPillH + 2));
-
-  if (count <= maxSingleColumn) {
+): SouthIndianCellLayout {
+  const startY = 34;
+  if (count <= 4) {
     return {
       cols: 1,
-      pillW: cellSize - 12,
-      pillH: minPillH,
-      stepY: minPillH + 2,
-      startY: 34,
+      pillW: Math.max(40, cellSize - 12),
+      pillH: 16,
+      stepY: 18,
+      startY,
+      colGap: 0,
     };
   }
 
-  const rows = Math.ceil(count / 2);
-  const stepY = Math.floor(availableHeight / rows);
-  const pillH = Math.max(minPillH, Math.min(18, stepY - 2));
-  const finalStepY = pillH + 2;
-
+  const colGap = 4;
+  const pillW = Math.max(36, Math.floor((cellSize - 12 - colGap) / 2));
   return {
     cols: 2,
-    pillW: Math.floor((cellSize - 18) / 2),
-    pillH,
-    stepY: finalStepY,
-    startY: 32,
+    pillW,
+    pillH: 16,
+    stepY: 18,
+    startY,
+    colGap,
   };
 }

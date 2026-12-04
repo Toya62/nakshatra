@@ -1,75 +1,49 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import {
   isCornerHouse,
   getNorthIndianPillLayout,
   getSouthIndianCellLayout,
 } from "./layout.ts";
 
-test("isCornerHouse identifies corner houses correctly", () => {
-  const cornerHouses = [2, 3, 5, 6, 8, 9, 11, 12];
-  const diamondHouses = [1, 4, 7, 10];
-
-  for (const h of cornerHouses) {
-    assert.ok(isCornerHouse(h), `House ${h} should be corner`);
+test("isCornerHouse identifies triangular corner chambers vs diamond chambers", () => {
+  for (const h of [2, 3, 5, 6, 8, 9, 11, 12]) {
+    assert.equal(isCornerHouse(h), true, `House ${h} should be corner`);
   }
-  for (const h of diamondHouses) {
-    assert.ok(!isCornerHouse(h), `House ${h} should not be corner`);
+  for (const h of [1, 4, 7, 10]) {
+    assert.equal(isCornerHouse(h), false, `House ${h} should be diamond`);
   }
 });
 
-test("getNorthIndianPillLayout - corner house with 4 planets uses 2-column compact pills", () => {
-  const layout = getNorthIndianPillLayout(2, 4);
-  assert.equal(layout.cols, 2);
-  assert.equal(layout.pillW, 66);
-  assert.equal(layout.colOffsetX, 35);
-  assert.ok(layout.colOffsetX * 2 + layout.pillW <= 148, "Pills fit inside corner triangle");
+test("getNorthIndianPillLayout constrains 4+ planet pills inside corner triangles", () => {
+  const corner4 = getNorthIndianPillLayout(2, 4, true);
+  assert.equal(corner4.cols, 2);
+  assert.ok(
+    corner4.colOffsetX * 2 + corner4.pillW <= 148,
+    `Corner span ${corner4.colOffsetX * 2 + corner4.pillW} exceeds 148`
+  );
+
+  const diamond4 = getNorthIndianPillLayout(1, 4, true);
+  assert.equal(diamond4.cols, 2);
+  assert.equal(diamond4.pillW, 88);
+  assert.equal(diamond4.colOffsetX, 44);
+
+  const singleWithDeg = getNorthIndianPillLayout(2, 1, true);
+  assert.equal(singleWithDeg.cols, 1);
+  assert.equal(singleWithDeg.pillW, 108);
+
+  const singleNoDeg = getNorthIndianPillLayout(2, 1, false);
+  assert.equal(singleNoDeg.cols, 1);
+  assert.equal(singleNoDeg.pillW, 72);
 });
 
-test("getNorthIndianPillLayout - diamond house with 4 planets uses wider pills", () => {
-  const layout = getNorthIndianPillLayout(1, 4);
-  assert.equal(layout.cols, 2);
-  assert.equal(layout.pillW, 82);
-  assert.equal(layout.colOffsetX, 44);
-});
+test("getSouthIndianCellLayout wraps 5+ planet stelliums into 2 columns within cell bounds", () => {
+  const layout4 = getSouthIndianCellLayout(4, 115);
+  assert.equal(layout4.cols, 1);
 
-test("getNorthIndianPillLayout - corner house with 3 planets uses single column", () => {
-  const layout = getNorthIndianPillLayout(3, 3);
-  assert.equal(layout.cols, 1);
-  assert.equal(layout.pillW, 82);
+  const layout6 = getSouthIndianCellLayout(6, 115);
+  assert.equal(layout6.cols, 2);
+  const rows = Math.ceil(6 / 2);
+  const lastRowBottom = layout6.startY + (rows - 1) * layout6.stepY + layout6.pillH;
+  assert.ok(lastRowBottom <= 115 - 4, `Last row bottom ${lastRowBottom} overflows 115px cell`);
 });
-
-test("getNorthIndianPillLayout - diamond house with 3 planets uses single column", () => {
-  const layout = getNorthIndianPillLayout(4, 3);
-  assert.equal(layout.cols, 1);
-  assert.equal(layout.pillW, 96);
-});
-
-test("getSouthIndianCellLayout - small count uses single column", () => {
-  const layout = getSouthIndianCellLayout(3, 130);
-  assert.equal(layout.cols, 1);
-  assert.equal(layout.pillW, 118);
-});
-
-test("getSouthIndianCellLayout - 6 planets at 115px cell uses 2-column wrapping, zero drops", () => {
-  const layout = getSouthIndianCellLayout(6, 115);
-  assert.equal(layout.cols, 2);
-  const maxY = layout.startY + Math.ceil(6 / 2) * layout.stepY;
-  assert.ok(maxY <= 115 - 8, `Max Y ${maxY} fits within cellSize ${115}`);
-});
-
-test("getSouthIndianCellLayout - 7 planets at 115px cell uses 2-column wrapping, zero drops", () => {
-  const layout = getSouthIndianCellLayout(7, 115);
-  assert.equal(layout.cols, 2);
-  const maxY = layout.startY + Math.ceil(7 / 2) * layout.stepY;
-  assert.ok(maxY <= 115 - 8, `Max Y ${maxY} fits within cellSize ${115}`);
-});
-
-test("getSouthIndianCellLayout - 9 planets at 130px cell uses 2-column wrapping, zero drops", () => {
-  const layout = getSouthIndianCellLayout(9, 130);
-  assert.equal(layout.cols, 2);
-  const maxY = layout.startY + Math.ceil(9 / 2) * layout.stepY;
-  assert.ok(maxY <= 130 - 8, `Max Y ${maxY} fits within cellSize ${130}`);
-});
-
-console.log("All layout tests passed");

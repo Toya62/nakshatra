@@ -341,15 +341,16 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
               {/* Planet Badges inside Sign Box — 2-column wrapping for stelliums */}
               {planets.length > 0 && (() => {
                 const layout = getSouthIndianCellLayout(planets.length, cellSize);
-                const { pillW, pillH, stepY, startY } = layout;
+                const { pillW, pillH, stepY, startY, colGap } = layout;
+                const isTwoCol = layout.cols === 2;
                 const halfCount = Math.ceil(planets.length / 2);
 
                 return (
                   <g transform={`translate(${x + 6}, ${y + startY})`}>
                     {planets.map((p, idx) => {
-                      const col = idx < halfCount ? 0 : 1;
-                      const row = idx < halfCount ? idx : idx - halfCount;
-                      const posX = col * (pillW + 6);
+                      const col = isTwoCol && idx >= halfCount ? 1 : 0;
+                      const row = isTwoCol && idx >= halfCount ? idx - halfCount : idx;
+                      const posX = col * (pillW + colGap);
                       const posY = row * stepY;
 
                       const style = GRAHA_STYLES[p.key] || {
@@ -378,36 +379,38 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                           {/* Glyph & Abbreviation */}
                           <text
                             x={4}
-                            y={pillH - 3}
+                            y={pillH - 3.5}
                             fill={style.color}
-                            fontSize="9"
+                            fontSize={isTwoCol ? "8.5" : "9.5"}
                             fontWeight={700}
                             fontFamily="var(--font-sans), sans-serif"
                           >
-                            {style.glyph} {p.label}
+                            {isTwoCol ? p.label : `${style.glyph} ${p.label}`}
                           </text>
 
                           {/* Dignity & Retrograde */}
-                          <text
-                            x={pillW - 4}
-                            y={pillH - 3}
-                            textAnchor="end"
-                            fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--amber)"}
-                            fontSize="8"
-                            fontWeight={700}
-                            fontFamily="var(--font-sans), sans-serif"
-                          >
-                            {p.dignity.symbol} {p.isRetro ? "℞" : ""}
-                          </text>
-
-                          {/* Degrees */}
-                          {p.degree && (
+                          {(p.dignity.symbol || p.isRetro) && (
                             <text
-                              x={pillW - 2}
-                              y={pillH - 1}
+                              x={!isTwoCol && p.degree ? pillW - 34 : pillW - 4}
+                              y={pillH - 3.5}
+                              textAnchor="end"
+                              fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--amber)"}
+                              fontSize="8"
+                              fontWeight={700}
+                              fontFamily="var(--font-sans), sans-serif"
+                            >
+                              {p.dignity.symbol}{p.isRetro ? "℞" : ""}
+                            </text>
+                          )}
+
+                          {/* Degrees (1-column mode where horizontal space fits cleanly) */}
+                          {!isTwoCol && p.degree && (
+                            <text
+                              x={pillW - 4}
+                              y={pillH - 3.5}
                               textAnchor="end"
                               fill="var(--text-mid)"
-                              fontSize="7.5"
+                              fontSize="8"
                               fontFamily="var(--font-mono), monospace"
                             >
                               {num(p.degree)}

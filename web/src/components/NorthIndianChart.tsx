@@ -511,7 +511,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   const n = planets.length;
                   if (n === 0) return null;
 
-                  const layout = getNorthIndianPillLayout(ch.house, n);
+                  const layout = getNorthIndianPillLayout(ch.house, n, planets.some((p) => !!p.degree));
                   const { cols, pillW, pillH, stepY, colOffsetX } = layout;
                   const halfW = pillW / 2;
 
