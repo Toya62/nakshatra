@@ -200,7 +200,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       house: 1,
       polygon: `${cx},0 130,130 ${cx},${cy} 390,130`,
       contentPos: { x: cx, y: 138 },
-      signPos: { x: 175, y: 140 },
+      signPos: { x: cx, y: 232 },
       type: "kendra-trikona" as const,
     },
     // House 2 (Top-left triangle)
@@ -458,7 +458,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
               <g transform={`translate(${ch.signPos.x}, ${ch.signPos.y})`}>
                 {isHovered && (
                   <circle
-                    r="11"
+                    r="13"
                     fill="var(--gold-dim)"
                     stroke="var(--gold-vivid)"
                     strokeWidth="1.2"
@@ -466,10 +466,10 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                 )}
                 <text
                   x="0"
-                  y="4.5"
+                  y="5"
                   textAnchor="middle"
                   fill={isHovered ? "var(--gold-bright)" : "var(--chart-badge-text)"}
-                  fontSize="13"
+                  fontSize="15"
                   fontWeight="800"
                   fontFamily="'Cinzel', 'Outfit', serif"
                 >
@@ -479,23 +479,23 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
 
               {/* House 1 LAGNA Title Badge inside House 1 */}
               {ch.house === 1 && (
-                <g transform={`translate(${cx}, 52)`}>
+                <g transform={`translate(${cx}, 44)`}>
                   <rect
-                    x="-34"
-                    y="-10"
-                    width="68"
-                    height="20"
-                    rx="10"
+                    x="-36"
+                    y="-11"
+                    width="72"
+                    height="22"
+                    rx="11"
                     fill="var(--gold-dim)"
                     stroke="var(--gold-border)"
                     strokeWidth="1"
                   />
                   <text
                     x="0"
-                    y="3.5"
+                    y="4"
                     textAnchor="middle"
                     fill="var(--gold-bright)"
-                    fontSize="11"
+                    fontSize="12"
                     fontWeight="800"
                     fontFamily="'Outfit', sans-serif"
                     letterSpacing="1.8"
@@ -511,12 +511,12 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   const n = planets.length;
                   if (n === 0) return null;
 
-                  // 1 to 3 planets: vertical neat stack with 96px cards (completely inside chambers)
+                  // 1 to 3 planets: vertical neat stack with 108px cards (completely inside chambers)
                   if (n <= 3) {
-                    const stepY = 28;
-                    const pillW = 96;
-                    const pillH = 24;
-                    const halfW = pillW / 2; // 48
+                    const stepY = 30;
+                    const pillW = 108;
+                    const pillH = 27;
+                    const halfW = pillW / 2; // 54
 
                     return planets.map((p, pIdx) => {
                       const posY = (pIdx - (n - 1) / 2) * stepY;
@@ -557,10 +557,10 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
 
                           {/* Graha Glyph + Abbreviation */}
                           <text
-                            x={-halfW + 7}
-                            y="3.5"
+                            x={-halfW + 8}
+                            y="4.5"
                             fill={style.color}
-                            fontSize="11.5"
+                            fontSize="13"
                             fontWeight="700"
                             fontFamily="'Outfit', sans-serif"
                           >
@@ -620,11 +620,11 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                           {/* Degrees */}
                           {p.degree && (
                             <text
-                              x={halfW - 6}
-                              y="3.5"
+                              x={halfW - 7}
+                              y="4"
                               textAnchor="end"
                               fill="var(--text-mid)"
-                              fontSize="10"
+                              fontSize="11"
                               fontWeight="600"
                               fontFamily="'JetBrains Mono', monospace"
                             >
@@ -638,9 +638,9 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
 
                   // 4+ planets: compact 2-column grid
                   const half = Math.ceil(n / 2);
-                  const stepY = 24;
-                  const pillW = 82;
-                  const pillH = 22;
+                  const stepY = 25;
+                  const pillW = 88;
+                  const pillH = 23;
                   const halfW = pillW / 2;
 
                   return planets.map((p, pIdx) => {

@@ -103,7 +103,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
                 chart={chartData}
                 selectedVarga={selectedVarga}
                 onVargaChange={onVargaChange}
-                size={440}
+                size={480}
               />
             </div>
 
@@ -120,7 +120,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
                 chart={chartData}
                 selectedVarga="D9"
                 onVargaChange={() => {}}
-                size={440}
+                size={480}
               />
             </div>
           </div>
