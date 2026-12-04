@@ -511,12 +511,10 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   const n = planets.length;
                   if (n === 0) return null;
 
-                  // 1 to 3 planets: vertical neat stack with 108px cards (completely inside chambers)
+                  // 1 to 3 planets: vertical neat stack with dynamic pill width (108px with degree, 72px without)
                   if (n <= 3) {
                     const stepY = 30;
-                    const pillW = 108;
                     const pillH = 27;
-                    const halfW = pillW / 2; // 54
 
                     return planets.map((p, pIdx) => {
                       const posY = (pIdx - (n - 1) / 2) * stepY;
@@ -524,8 +522,12 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                         abbr: p.label, glyph: "•", name: p.name, color: "var(--text-high)", bg: "var(--bg-subtle)", border: "var(--border-subtle)"
                       };
 
+                      const hasDegree = !!p.degree;
+                      const pillW = hasDegree ? 108 : 72;
+                      const halfW = pillW / 2;
                       const hasRetro = !!p.isRetro;
                       const hasDignity = !!p.dignity?.symbol;
+                      const badgeX = hasDegree ? 3 : halfW - 12;
 
                       return (
                         <g key={pIdx} transform={`translate(0, ${posY})`}>
@@ -567,26 +569,26 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                             {p.isAsc ? (lang === "ne" ? "ल" : "ASC") : `${style.glyph} ${lang === "ne" ? (t.planets.glyphs[p.name as keyof typeof t.planets.glyphs] || p.label) : p.label}`}
                           </text>
 
-                          {/* Retrograde & Dignity Markers (Positioned in center, safe from degree) */}
+                          {/* Retrograde & Dignity Markers */}
                           {hasRetro && hasDignity ? (
                             <g>
                               <text
-                                x="-5"
-                                y="3.5"
+                                x={badgeX - 5}
+                                y="4"
                                 textAnchor="middle"
                                 fill="var(--amber)"
-                                fontSize="9.5"
+                                fontSize="10"
                                 fontWeight="800"
                                 fontFamily="'JetBrains Mono', monospace"
                               >
                                 ℞
                               </text>
                               <text
-                                x="5"
-                                y="3.5"
+                                x={badgeX + 5}
+                                y="4"
                                 textAnchor="middle"
                                 fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
-                                fontSize="10"
+                                fontSize="10.5"
                                 fontWeight="800"
                               >
                                 {p.dignity.symbol}
@@ -594,11 +596,11 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                             </g>
                           ) : hasRetro ? (
                             <text
-                              x="-2"
-                              y="3.5"
+                              x={badgeX}
+                              y="4"
                               textAnchor="middle"
                               fill="var(--amber)"
-                              fontSize="9.5"
+                              fontSize="10.5"
                               fontWeight="800"
                               fontFamily="'JetBrains Mono', monospace"
                             >
@@ -606,11 +608,11 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                             </text>
                           ) : hasDignity ? (
                             <text
-                              x="-2"
-                              y="3.5"
+                              x={badgeX}
+                              y="4"
                               textAnchor="middle"
                               fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
-                              fontSize="10"
+                              fontSize="10.5"
                               fontWeight="800"
                             >
                               {p.dignity.symbol}
