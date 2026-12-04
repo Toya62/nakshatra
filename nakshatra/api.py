@@ -53,6 +53,7 @@ from nakshatra.compatibility import (
     evaluate_chart_kuja_dosha,
 )
 from nakshatra.config import settings
+from nakshatra.engine import default_engine
 from nakshatra.core import (
     Ayanamsa,
     BirthData,
@@ -634,7 +635,7 @@ def _build_chart(request: ChartRequest | TransitRequest | TransitWindowRequest) 
         timezone=request.timezone,
         place_name=request.place_name,
     )
-    return calculate_chart(
+    return default_engine.natal_chart(
         birth=birth,
         ayanamsa=request.ayanamsa,
         house_system=request.house_system,
@@ -1424,7 +1425,7 @@ async def calculate_compatibility_endpoint(
     try:
         b_chart = _build_chart(request.bride)
         g_chart = _build_chart(request.groom)
-        report = calculate_compatibility(
+        report = default_engine.compatibility(
             b_chart,
             g_chart,
             bride_name=request.bride_name,
@@ -1461,7 +1462,7 @@ async def calculate_muhurtha_endpoint(
             request.minute,
             request.second,
         )
-        report = calculate_muhurtha(
+        report = default_engine.muhurtha(
             dt,
             request.latitude,
             request.longitude,

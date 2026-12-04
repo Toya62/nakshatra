@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { BirthDataInput, ChatMessage, RAGAnswer, SearchReference, DomainPrediction, getBirthKey } from "@/lib/types";
+import { BirthDataInput, RAGAnswer, SearchReference, DomainPrediction, getBirthKey } from "@/lib/types";
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";

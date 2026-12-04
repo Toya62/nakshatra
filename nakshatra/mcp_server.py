@@ -20,17 +20,9 @@ from datetime import datetime
 
 from mcp.server.mcpserver import MCPServer
 
-from nakshatra.compatibility import calculate_compatibility
-from nakshatra.core import (
-    Ayanamsa,
-    BirthData,
-    HouseSystem,
-    calculate_chart,
-)
-from nakshatra.muhurtha import calculate_muhurtha
-from nakshatra.panchanga import calculate_panchanga
-from nakshatra.transits import calculate_transits
-from nakshatra.yogas import detect_yogas, format_yogas_markdown, format_yogas_table
+from nakshatra.core import Ayanamsa, BirthData, HouseSystem
+from nakshatra.engine import default_engine
+from nakshatra.yogas import format_yogas_markdown, format_yogas_table
 
 server = MCPServer(
     name="nakshatra",
@@ -90,7 +82,7 @@ def calculate_birth_chart(
         timezone=timezone,
         place_name=place_name,
     )
-    chart = calculate_chart(birth, ayanamsa=ay, house_system=hs)
+    chart = default_engine.natal_chart(birth, ayanamsa=ay, house_system=hs)
 
     if format == "json":
         return chart.model_dump_json(indent=2)
@@ -162,7 +154,7 @@ def get_daily_panchanga(
     """Calculate Vedic Panchanga."""
     ay = Ayanamsa(ayanamsa) if ayanamsa in [a.value for a in Ayanamsa] else Ayanamsa.JHORA_LAHIRI
     dt = datetime(year, month, day, hour, minute, second)
-    p = calculate_panchanga(dt, latitude, longitude, timezone, ayanamsa=ay)
+    p = default_engine.panchanga(dt, latitude, longitude, timezone, ayanamsa=ay)
     if format == "json":
         return p.model_dump_json(indent=2)
     return p.to_table()
@@ -211,10 +203,10 @@ def match_kundali_compatibility(
         g_year, g_month, g_day, g_hour, g_minute, 0, g_latitude, g_longitude, g_timezone
     )
 
-    b_chart = calculate_chart(b_birth, ayanamsa=ay)
-    g_chart = calculate_chart(g_birth, ayanamsa=ay)
+    b_chart = default_engine.natal_chart(b_birth, ayanamsa=ay)
+    g_chart = default_engine.natal_chart(g_birth, ayanamsa=ay)
 
-    report = calculate_compatibility(b_chart, g_chart, bride_name=bride_name, groom_name=groom_name)
+    report = default_engine.compatibility(b_chart, g_chart, bride_name=bride_name, groom_name=groom_name)
     if format == "json":
         return report.model_dump_json(indent=2)
     return report.to_table()
@@ -248,7 +240,7 @@ def get_muhurtha_election(
     """Evaluate auspicious timing (Muhurtha)."""
     ay = Ayanamsa(ayanamsa) if ayanamsa in [a.value for a in Ayanamsa] else Ayanamsa.JHORA_LAHIRI
     dt = datetime(year, month, day, hour, minute, second)
-    report = calculate_muhurtha(dt, latitude, longitude, timezone, ayanamsa=ay)
+    report = default_engine.muhurtha(dt, latitude, longitude, timezone, ayanamsa=ay)
     if format == "json":
         return report.model_dump_json(indent=2)
     return report.to_table()
@@ -294,13 +286,13 @@ def get_transits_gochar(
         birth_longitude,
         birth_timezone,
     )
-    chart = calculate_chart(birth, ayanamsa=ay)
+    chart = default_engine.natal_chart(birth, ayanamsa=ay)
 
     t_dt = None
     if transit_iso_datetime:
         t_dt = datetime.fromisoformat(transit_iso_datetime)
 
-    rep = calculate_transits(
+    rep = default_engine.transits(
         chart,
         transit_date=t_dt,
         transit_latitude=transit_latitude,
@@ -338,8 +330,8 @@ def detect_vedic_yogas(
     """Detect Parashara Yogas."""
     ay = Ayanamsa(ayanamsa) if ayanamsa in [a.value for a in Ayanamsa] else Ayanamsa.JHORA_LAHIRI
     birth = BirthData(year, month, day, hour, minute, second, latitude, longitude, timezone)
-    chart = calculate_chart(birth, ayanamsa=ay)
-    yogas = detect_yogas(chart)
+    chart = default_engine.natal_chart(birth, ayanamsa=ay)
+    yogas = default_engine.yogas(chart)
 
     if format == "json":
         return json.dumps([y.model_dump() for y in yogas], indent=2)
