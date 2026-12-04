@@ -200,7 +200,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       house: 1,
       polygon: `${cx},0 130,130 ${cx},${cy} 390,130`,
       contentPos: { x: cx, y: 138 },
-      signPos: { x: cx, y: 232 },
+      signPos: { x: cx, y: 220 },
       type: "kendra-trikona" as const,
     },
     // House 2 (Top-left triangle)
