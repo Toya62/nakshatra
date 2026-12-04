@@ -166,24 +166,25 @@ html[lang="ne"] {
 
 /* ─── Light Mode Theme Tokens (Sacred Dawn Parchment & Sandalwood) ──────── */
 [data-theme="light"] {
-  /* Surfaces */
-  --bg-void:       #f7f5f0;
-  --bg-base:       rgba(255, 254, 250, 0.92);
-  --bg-card:       rgba(255, 255, 255, 0.88);
-  --bg-card-hover: rgba(255, 255, 255, 0.98);
-  --bg-input:      rgba(247, 244, 237, 0.95);
-  --bg-overlay:    rgba(244, 240, 230, 0.88);
-  --bg-subtle:     rgba(180, 150, 110, 0.08);
-  --bg-elevated:   #ffffff;
+  /* Surfaces — Warm Sacred Nepali Patrika Parchment */
+  --bg-void:       #f5efe2;
+  --bg-base:       #faf6ee;
+  --bg-card:       #fffdf8;
+  --bg-card-hover: #ffffff;
+  --bg-input:      #f2ead9;
+  --bg-overlay:    rgba(245, 239, 226, 0.90);
+  --bg-subtle:     rgba(120, 53, 15, 0.06);
+  --bg-elevated:   #fffdf8;
 
-  /* Gold — Warm Antique Vedic Brass & Saffron Amber */
-  --gold-primary: #b45309;
-  --gold-vivid:  #b45309;
-  --gold-bright: #78350f;
-  --gold-deep:   #78350f;
-  --gold-dim:    rgba(180, 83, 9, 0.12);
-  --gold-border: rgba(180, 83, 9, 0.35);
-  --gold-glow:   0 0 24px rgba(180, 83, 9, 0.18);
+  /* Gold — Burnished Brass & Vermilion Accent */
+  --gold-primary: #9a5b13;
+  --gold-vivid:   #9a5b13;
+  --gold-bright:  #78350f;
+  --gold-deep:    #78350f;
+  --gold-dim:     rgba(154, 91, 19, 0.11);
+  --gold-border:  rgba(120, 53, 15, 0.24);
+  --gold-glow:    0 0 24px rgba(154, 91, 19, 0.14);
+  --border-card:  rgba(120, 53, 15, 0.14);
 
   /* Cyan & Sapphire */
   --cyan-vivid:  #0284c7;
@@ -1122,6 +1123,118 @@ button:focus-visible {
   button:not(:disabled):active,
   [role="button"]:not([aria-disabled="true"]):active {
     transform: scale(0.97);
+  }
+}
+
+/* ─── Authentic Jyotish Workspace Shell ──────────────────────────────────── */
+.active-native-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.82rem;
+  color: var(--text-mid);
+}
+
+.active-native-facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.native-place {
+  font-weight: 600;
+  color: var(--text-high);
+}
+
+.native-k {
+  font-weight: 600;
+  color: var(--text-low);
+}
+
+.native-sep {
+  color: var(--text-low);
+  opacity: 0.6;
+}
+
+.active-native-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.native-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-high);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.native-btn-accent {
+  border-color: var(--gold-border);
+  background: var(--gold-dim);
+  color: var(--gold-bright);
+}
+
+.workspace-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.workspace-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.workspace-tab {
+  padding: 9px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-mid);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.workspace-tab:hover {
+  color: var(--text-high);
+}
+
+.workspace-tab.active {
+  color: var(--gold-bright);
+  border-bottom-color: var(--gold-vivid);
+  font-weight: 600;
+}
+
+.dual-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 960px) {
+  .dual-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -1,38 +1,37 @@
 "use client";
 
 import React from "react";
-import { Calendar, Menu } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { KundaliIcon, DashaIcon, ConsultationIcon } from "@/components/VedicIcons";
-import type { TabId } from "@/components/Sidebar";
+import { KundaliIcon, DashaIcon, MatchingIcon, ConsultationIcon } from "@/components/VedicIcons";
+import type { WorkspaceId } from "@/lib/workspaceRouting";
 
 interface Props {
-  activeTab: TabId;
-  onTabChange: (tab: TabId) => void;
-  onOpenMore: () => void;
+  activeWorkspace: WorkspaceId;
+  onWorkspaceChange: (workspace: WorkspaceId) => void;
 }
 
-export const BottomNav: React.FC<Props> = ({ activeTab, onTabChange, onOpenMore }) => {
-  const { t, lang } = useLanguage();
+export const BottomNav: React.FC<Props> = ({ activeWorkspace, onWorkspaceChange }) => {
+  const { lang } = useLanguage();
   const isNe = lang === "ne";
 
-  const items: { id: TabId | "more"; label: string; Icon: React.ElementType }[] = [
-    { id: "chart", label: isNe ? "कुण्डली" : "Kundali", Icon: KundaliIcon },
-    { id: "calendar", label: isNe ? "पात्रो" : "Patro", Icon: Calendar },
-    { id: "dasha", label: isNe ? "दशा" : "Dasha", Icon: DashaIcon },
+  const items: { id: WorkspaceId; label: string; Icon: React.ElementType }[] = [
+    { id: "today", label: isNe ? "पात्रो" : "Today", Icon: Calendar },
+    { id: "kundali", label: isNe ? "कुण्डली" : "Kundali", Icon: KundaliIcon },
+    { id: "timing", label: isNe ? "दशा" : "Timing", Icon: DashaIcon },
+    { id: "milan", label: isNe ? "मिलान" : "Milan", Icon: MatchingIcon },
     { id: "consult", label: isNe ? "परामर्श" : "Consult", Icon: ConsultationIcon },
-    { id: "more", label: t.nav.more, Icon: Menu },
   ];
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Mobile bottom navigation">
       {items.map(({ id, label, Icon }) => {
-        const isActive = id !== "more" && activeTab === id;
+        const isActive = activeWorkspace === id;
         return (
           <button
             key={id}
             type="button"
-            onClick={() => (id === "more" ? onOpenMore() : onTabChange(id))}
+            onClick={() => onWorkspaceChange(id)}
             aria-current={isActive ? "page" : undefined}
             className={`mobile-bottom-nav-btn${isActive ? " active" : ""}`}
           >

@@ -1,0 +1,141 @@
+"use client";
+
+import React from "react";
+import { Printer } from "lucide-react";
+import { BirthDataInput, ChartData } from "@/lib/types";
+import { useLanguage } from "@/context/LanguageContext";
+import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
+import { KundaliView } from "@/components/KundaliView";
+import { PlanetsTable } from "@/components/PlanetsTable";
+import { AshtakavargaView } from "@/components/AshtakavargaView";
+import { YogasView } from "@/components/YogasView";
+import { SpecialLagnasView } from "@/components/SpecialLagnasView";
+import { ChakraView } from "@/components/ChakraView";
+import { VarshaphalView } from "@/components/VarshaphalView";
+import { VARGA_NAMES } from "@/lib/varga";
+
+interface Props {
+  subTab: string;
+  onSubTabChange: (tab: string) => void;
+  birthData: BirthDataInput;
+  chartData: ChartData | null;
+  selectedVarga: string;
+  onVargaChange: (varga: string) => void;
+  onPrintCheena: () => void;
+}
+
+export const KundaliWorkspace: React.FC<Props> = ({
+  subTab,
+  onSubTabChange,
+  birthData,
+  chartData,
+  selectedVarga,
+  onVargaChange,
+  onPrintCheena,
+}) => {
+  const { lang } = useLanguage();
+  const isNe = lang === "ne";
+
+  const tabs: WorkspaceTabItem[] = [
+    { id: "overview", label: isNe ? "लग्न + नवांश (D1+D9)" : "D1 + D9 & Grahas" },
+    { id: "ashtakavarga", label: isNe ? "अष्टकवर्ग" : "Ashtakavarga" },
+    { id: "yogas", label: isNe ? "योगहरू" : "Yogas" },
+    { id: "special-lagnas", label: isNe ? "विशेष लग्न" : "Special Lagnas" },
+    { id: "chakra", label: isNe ? "चक्र" : "Chakras" },
+    { id: "varshaphal", label: isNe ? "वर्षफल" : "Varshaphal" },
+  ];
+
+  const activeSub = tabs.some((t) => t.id === subTab) ? subTab : "overview";
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "var(--space-3)",
+          flexWrap: "wrap",
+          borderBottom: "1px solid var(--border-subtle)",
+        }}
+      >
+        <WorkspaceTabs
+          tabs={tabs}
+          activeTab={activeSub}
+          onChange={onSubTabChange}
+          ariaLabel={isNe ? "कुण्डली खण्डहरू" : "Kundali sections"}
+        />
+        <button
+          type="button"
+          onClick={onPrintCheena}
+          className="native-btn native-btn-accent"
+          style={{ marginBottom: "6px" }}
+        >
+          <Printer size={13} aria-hidden="true" />
+          <span>{isNe ? "चिना प्रिन्ट / PDF" : "Print Cheena PDF"}</span>
+        </button>
+      </div>
+
+      {!chartData && (
+        <div className="card" style={{ padding: "var(--space-5)", color: "var(--text-mid)" }}>
+          {isNe ? "जन्म कुण्डली गणना हुँदैछ..." : "Calculating natal chart..."}
+        </div>
+      )}
+
+      {chartData && activeSub === "overview" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }}>
+          {/* Authentic Side-by-Side D1 Lagna + D9 Navamsha */}
+          <div className="dual-chart-grid">
+            <div className="card" style={{ padding: "var(--space-4)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
+                <span className="serif-section" style={{ fontSize: "1rem", color: "var(--gold-bright)" }}>
+                  {isNe ? "लग्न कुण्डली (D1)" : "Lagna Chart (D1)"}
+                </span>
+                <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>
+                  {VARGA_NAMES[selectedVarga] || selectedVarga}
+                </span>
+              </div>
+              <KundaliView
+                chart={chartData}
+                selectedVarga={selectedVarga}
+                onVargaChange={onVargaChange}
+                size={440}
+              />
+            </div>
+
+            <div className="card" style={{ padding: "var(--space-4)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
+                <span className="serif-section" style={{ fontSize: "1rem", color: "var(--gold-bright)" }}>
+                  {isNe ? "नवांश कुण्डली (D9)" : "Navamsha Chart (D9)"}
+                </span>
+                <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>
+                  {VARGA_NAMES.D9 || "D9 Navamsha"}
+                </span>
+              </div>
+              <KundaliView
+                chart={chartData}
+                selectedVarga="D9"
+                onVargaChange={() => {}}
+                size={440}
+              />
+            </div>
+          </div>
+
+          <PlanetsTable chart={chartData} varga={selectedVarga} />
+        </div>
+      )}
+
+      {chartData && activeSub === "ashtakavarga" && (
+        <AshtakavargaView ashtakavarga={chartData.ashtakavarga} />
+      )}
+
+      {chartData && activeSub === "yogas" && <YogasView birth={birthData} />}
+
+      {chartData && activeSub === "special-lagnas" && <SpecialLagnasView birth={birthData} />}
+
+      {chartData && activeSub === "chakra" && <ChakraView birth={birthData} />}
+
+      {chartData && activeSub === "varshaphal" && <VarshaphalView birth={birthData} />}
+    </div>
+  );
+};
