@@ -482,7 +482,7 @@ export const SectionBlock = defineComponent({
             paddingBottom: "var(--space-1)",
           }}
         >
-          {props.heading}
+          {props.heading.replace(/^#{1,6}\s*/, "")}
         </h3>
         <p {...bindSource?.("prose")} style={{ margin: 0, fontSize: "var(--type-body)", lineHeight: 1.65, color: "var(--text-high)", whiteSpace: "pre-line" }}>
           {props.prose}

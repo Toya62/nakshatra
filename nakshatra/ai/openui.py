@@ -171,7 +171,8 @@ def build_openui_fallback(
     section_refs: list[str] = []
 
     title = "शास्त्रीय ज्योतिष परामर्श" if is_ne else "Classical Jyotish Consultation"
-    if not results:
+    has_chart = bool(birth_context and isinstance(birth_context.get("planets"), list))
+    if not results and not has_chart:
         summary = (
             "यस प्रश्नका लागि ग्रन्थहरूमा सान्दर्भिक सन्दर्भ फेला परेन।"
             if is_ne
@@ -181,11 +182,18 @@ def build_openui_fallback(
             summary = f"[{notice}] {summary}"
         return f"root = VedicReading({_q(title)}, {_q(summary)}, null, [])"
 
-    summary = (
-        f"'{question}' सम्बन्धी {len(results)} प्रामाणिक शास्त्रीय सन्दर्भ र कुण्डली विश्लेषण:"
-        if is_ne
-        else f"Grounded synthesis for '{question}' using {len(results)} classical scriptural references."
-    )
+    if not results:
+        summary = (
+            "शास्त्रीय ग्रन्थमा प्रत्यक्ष श्लोक फेला नपरे पनि तपाईंको कुण्डली गणनाको आधारमा विवरण प्रस्तुत छ।"
+            if is_ne
+            else "No direct corpus passage matched; showing deterministic natal chart placements."
+        )
+    else:
+        summary = (
+            f"'{question}' सम्बन्धी {len(results)} प्रामाणिक शास्त्रीय सन्दर्भ र कुण्डली विश्लेषण:"
+            if is_ne
+            else f"Grounded synthesis for '{question}' using {len(results)} classical scriptural references."
+        )
     if notice:
         summary = f"[{notice}] {summary}"
     lineage = "निरयण लाहिरी · Swiss Ephemeris" if is_ne else "Sidereal Lahiri · Swiss Ephemeris"
@@ -247,10 +255,17 @@ def build_openui_fallback(
         if isinstance(dashas, dict) and dashas.get("current_md"):
             d_id = "d1"
             section_refs.append(d_id)
-            md = str(dashas.get("current_md"))
-            ad = dashas.get("current_ad")
-            start = str(dashas.get("current_md_start") or "")
-            end = str(dashas.get("current_md_end") or "")
+            raw_md = dashas.get("current_md")
+            raw_ad = dashas.get("current_ad")
+            if isinstance(raw_md, dict):
+                md = str(raw_md.get("lord") or "")
+                start = str(raw_md.get("start") or "")[:10]
+                end = str(raw_md.get("end") or "")[:10]
+            else:
+                md = str(raw_md)
+                start = str(dashas.get("current_md_start") or "")[:10]
+                end = str(dashas.get("current_md_end") or "")[:10]
+            ad = raw_ad.get("lord") if isinstance(raw_ad, dict) else raw_ad
             interp = (
                 f"वर्तमान {md} महादशा अवधि सक्रिय छ।"
                 if is_ne
@@ -271,15 +286,16 @@ def build_openui_fallback(
             f"{_q(res.chunk.verse or None)}, {_q(excerpt)}, {idx})"
         )
 
-    s_refs = "s_refs"
-    section_refs.append(s_refs)
-    ref_heading = "शास्त्रीय ग्रन्थ प्रमाणहरू" if is_ne else "Classical Treatise References"
-    ref_prose = (
-        "तलका प्रामाणिक श्लोक र सूत्रहरू तपाईंको प्रश्नसँग प्रत्यक्ष सम्बन्धित छन्:"
-        if is_ne
-        else "The following classical passages directly address your question:"
-    )
-    lines.append(f"{s_refs} = SectionBlock({_q(ref_heading)}, {_q(ref_prose)}, [{', '.join(quote_refs)}])")
+    if quote_refs:
+        s_refs = "s_refs"
+        section_refs.append(s_refs)
+        ref_heading = "शास्त्रीय ग्रन्थ प्रमाणहरू" if is_ne else "Classical Treatise References"
+        ref_prose = (
+            "तलका प्रामाणिक श्लोक र सूत्रहरू तपाईंको प्रश्नसँग प्रत्यक्ष सम्बन्धित छन्:"
+            if is_ne
+            else "The following classical passages directly address your question:"
+        )
+        lines.append(f"{s_refs} = SectionBlock({_q(ref_heading)}, {_q(ref_prose)}, [{', '.join(quote_refs)}])")
 
     # Follow-up chip
     f1 = "f1"
