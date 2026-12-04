@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { VimshottariData, BirthDataInput, ChartData } from "@/lib/types";
+import { ExtendedDashasReport, ExtendedDashaSystem, fetchExtendedDashas } from "@/lib/api";
 import { TimelineView } from "@/components/TimelineView";
 import { EmptyState } from "@/components/EmptyState";
-import { Clock, ChevronDown, ChevronRight, Activity, Calendar } from "lucide-react";
+import { Clock, ChevronDown, ChevronRight, Activity, Calendar, Layers } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
@@ -16,8 +17,33 @@ interface Props {
 
 export const DashaView: React.FC<Props> = ({ dashas, birth, chart, onNavigateToChart }) => {
   const { t, lang, num } = useLanguage();
+  const isNe = lang === "ne";
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
-  const [activeMode, setActiveMode] = useState<"timeline" | "cards">("timeline");
+  const [activeMode, setActiveMode] = useState<"timeline" | "cards" | "yogini" | "tribhagi">("timeline");
+  const [tribhagiVariant, setTribhagiVariant] = useState<"balanced" | "unbalanced">("balanced");
+  const [extendedData, setExtendedData] = useState<ExtendedDashasReport | null>(null);
+  const [extLoading, setExtLoading] = useState(false);
+
+  useEffect(() => {
+    if (!birth || (activeMode !== "yogini" && activeMode !== "tribhagi") || extendedData) return;
+    let active = true;
+    setExtLoading(true);
+    fetchExtendedDashas(birth)
+      .then((res) => {
+        if (active) setExtendedData(res);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setExtLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [birth, activeMode, extendedData]);
+
+  useEffect(() => {
+    setExtendedData(null);
+  }, [birth]);
 
   if (!dashas) {
     return (
@@ -52,25 +78,160 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, chart, onNavigateToC
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
       {/* Top View Selector Bar */}
       {birth && (
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-2)" }}>
-          <button
-            onClick={() => setActiveMode("timeline")}
-            className={`chip${activeMode === "timeline" ? " active" : ""}`}
-            aria-pressed={activeMode === "timeline"}
-          >
-            <Calendar size={14} aria-hidden="true" />
-            {t.dasha.viewTimeline}
-          </button>
-          <button
-            onClick={() => setActiveMode("cards")}
-            className={`chip${activeMode === "cards" ? " active" : ""}`}
-            aria-pressed={activeMode === "cards"}
-          >
-            <Activity size={14} aria-hidden="true" />
-            {t.dasha.viewCards}
-          </button>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)" }}>
+          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+            <button
+              onClick={() => setActiveMode("timeline")}
+              className={`chip${activeMode === "timeline" ? " active" : ""}`}
+              aria-pressed={activeMode === "timeline"}
+            >
+              <Calendar size={14} aria-hidden="true" />
+              {t.dasha.viewTimeline}
+            </button>
+            <button
+              onClick={() => setActiveMode("cards")}
+              className={`chip${activeMode === "cards" ? " active" : ""}`}
+              aria-pressed={activeMode === "cards"}
+            >
+              <Activity size={14} aria-hidden="true" />
+              {t.dasha.viewCards}
+            </button>
+            <button
+              onClick={() => setActiveMode("yogini")}
+              className={`chip${activeMode === "yogini" ? " active" : ""}`}
+              aria-pressed={activeMode === "yogini"}
+            >
+              <Layers size={14} aria-hidden="true" />
+              {isNe ? "योगिनी दशा (३६ वर्ष)" : "Yogini (36y)"}
+            </button>
+            <button
+              onClick={() => setActiveMode("tribhagi")}
+              className={`chip${activeMode === "tribhagi" ? " active" : ""}`}
+              aria-pressed={activeMode === "tribhagi"}
+            >
+              <Layers size={14} aria-hidden="true" />
+              {isNe ? "त्रिभागी दशा (८०/४० वर्ष)" : "Tribhagi (80y/40y)"}
+            </button>
+          </div>
         </div>
       )}
+
+      {/* Render Mode 3 & 4: Yogini or Tribhagi Dasha */}
+      {(activeMode === "yogini" || activeMode === "tribhagi") && birth && (() => {
+        const sys: ExtendedDashaSystem | null = extendedData
+          ? activeMode === "yogini"
+            ? extendedData.yogini
+            : tribhagiVariant === "balanced"
+              ? extendedData.tribhagi_balanced
+              : extendedData.tribhagi_unbalanced
+          : null;
+        return (
+          <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)" }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)" }}>
+                  {activeMode === "yogini"
+                    ? (isNe ? "योगिनी दशा प्रणाली (३६ वर्षीय चक्र)" : "Yogini Dasha System (36-Year Cycle)")
+                    : (isNe ? "त्रिभागी दशा प्रणाली" : "Tribhagi Dasha System")}
+                </h3>
+                {sys?.current_md && (
+                  <p style={{ margin: "4px 0 0", fontSize: "var(--type-small)", color: "var(--gold-bright)" }}>
+                    {isNe ? "वर्तमान:" : "Active:"}{" "}
+                    <strong>{sys.current_md.yogini ? `${sys.current_md.yogini} (${sys.current_md.lord})` : sys.current_md.lord}</strong>
+                    {sys.current_ad ? ` / ${sys.current_ad.yogini || sys.current_ad.lord}` : ""}
+                  </p>
+                )}
+              </div>
+              {activeMode === "tribhagi" && (
+                <div style={{ display: "flex", gap: "var(--space-1)" }}>
+                  <button
+                    type="button"
+                    onClick={() => setTribhagiVariant("balanced")}
+                    className={`chip${tribhagiVariant === "balanced" ? " active" : ""}`}
+                  >
+                    {isNe ? "सन्तुलित (८० वर्ष)" : "Balanced (80y)"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTribhagiVariant("unbalanced")}
+                    className={`chip${tribhagiVariant === "unbalanced" ? " active" : ""}`}
+                  >
+                    {isNe ? "असन्तुलित (४० वर्ष)" : "Unbalanced (40y)"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {extLoading && <div className="skeleton" style={{ height: "160px", borderRadius: "var(--radius-md)" }} />}
+
+            {sys && !extLoading && (
+              <div style={{ borderTop: "1px solid var(--border-subtle)" }}>
+                {sys.mahadashas.slice(0, 12).map((md, idx) => {
+                  const rowKey = `${sys.system}-${idx}-${md.start}`;
+                  const isOpen = expandedKey === rowKey;
+                  const title = md.yogini
+                    ? `${md.yogini} (${isNe ? (t.planets.names[md.lord as keyof typeof t.planets.names] || md.lord) : md.lord})`
+                    : (isNe ? (t.planets.names[md.lord as keyof typeof t.planets.names] || md.lord) : md.lord);
+                  return (
+                    <div key={rowKey} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedKey(isOpen ? null : rowKey)}
+                        style={{
+                          width: "100%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "var(--space-2)",
+                          padding: "10px 4px",
+                          background: "transparent",
+                          border: "none",
+                          color: "var(--text-high)",
+                          cursor: "pointer",
+                          textAlign: "left",
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        <span style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
+                          {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                          {title}
+                        </span>
+                        <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
+                          {num(md.start.slice(0, 10))} {" -> "} {num(md.end.slice(0, 10))} ({num(md.duration_years)} {t.dasha.years})
+                        </span>
+                      </button>
+                      {isOpen && md.subs && (
+                        <div style={{ padding: "0 12px 12px 26px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "6px" }}>
+                          {md.subs.map((ad, sIdx) => (
+                            <div
+                              key={sIdx}
+                              style={{
+                                padding: "6px 10px",
+                                borderRadius: "var(--radius-sm)",
+                                background: "var(--bg-subtle)",
+                                fontSize: "var(--type-micro)",
+                                display: "flex",
+                                justifyContent: "space-between",
+                                gap: "6px",
+                                fontVariantNumeric: "tabular-nums",
+                              }}
+                            >
+                              <strong style={{ color: "var(--gold-bright)" }}>
+                                {ad.yogini ? `${ad.yogini} (${ad.lord})` : ad.lord}
+                              </strong>
+                              <span style={{ color: "var(--text-mid)" }}>{num(ad.start.slice(0, 10))}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Render Mode 1: Rich Interactive 120-Year Life Timeline */}
       {activeMode === "timeline" && birth && (

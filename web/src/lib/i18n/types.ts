@@ -50,6 +50,13 @@ export interface TranslationSchema {
     special_lagnas: string;
     chakra: string;
     consult: string;
+    doshas: string;
+    sapana_fal: string;
+    groupToday: string;
+    groupKundali: string;
+    groupDashas: string;
+    groupGuidance: string;
+    more: string;
   };
   birthForm: {
     title: string;
@@ -467,5 +474,47 @@ export interface TranslationSchema {
     scripturalAuthorities: string;
     recommendedRemedies: string;
     askDomainPrompt: string;
+  };
+  doshas: {
+    title: string;
+    subtitle: string;
+    mangalikTitle: string;
+    mangalikPresent: string;
+    mangalikAbsent: string;
+    mangalikCancelled: string;
+    cancellationsLabel: string;
+    sadeSatiTitle: string;
+    sadeSatiActive: string;
+    dhaiyaActive: string;
+    shaniClear: string;
+    natalMoonSign: string;
+    transitSaturnSign: string;
+    houseFromMoon: string;
+    kalsarpTitle: string;
+    viewFullKalsarp: string;
+  };
+  sapanaFal: {
+    title: string;
+    subtitle: string;
+    searchPlaceholder: string;
+    allCategories: string;
+    auspicious: string;
+    cautionary: string;
+    spiritual: string;
+    nature: string;
+    animals: string;
+    daily: string;
+    noResults: string;
+  };
+  cheena: {
+    printBtn: string;
+    title: string;
+    subtitle: string;
+    birthDetails: string;
+    lagnaChart: string;
+    navamshaChart: string;
+    planetaryTable: string;
+    activeDashas: string;
+    generatedBy: string;
   };
 }
