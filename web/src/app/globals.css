@@ -31,14 +31,14 @@ html[lang="ne"] {
 :root {
 
   --type-display: 2.35rem;  /* 37.6px - wordmark only */
-  --type-title:   1.35rem;  /* 21.6px - major tab headers & modal titles */
-  --type-section: 1.2rem;   /* 19.2px - sidebar labels, major section headings */
-  --type-heading: 1.1rem;   /* 17.6px - card headings */
-  --type-body:    1.0rem;   /* 16.0px - body copy */
-  --type-label:   0.88rem;  /* 14.1px - field labels, buttons, chips, captions */
-  --type-data:    0.94rem;  /* 15.0px - degrees, coordinates, numbers */
-  --type-small:   0.88rem;  /* 14.1px - secondary notes, card descriptions */
-  --type-micro:   0.80rem;  /* 12.8px - timestamps, metadata, pill tags */
+  --type-title:   1.45rem;  /* 23.2px - major tab headers & modal titles */
+  --type-section: 1.3rem;   /* 20.8px - sidebar labels, major section headings */
+  --type-heading: 1.2rem;   /* 19.2px - card headings */
+  --type-body:    1.0625rem;/* 17.0px - body copy */
+  --type-label:   0.94rem;  /* 15.0px - field labels, buttons, chips, captions */
+  --type-data:    1.0rem;   /* 16.0px - degrees, coordinates, numbers */
+  --type-small:   0.94rem;  /* 15.0px - secondary notes, card descriptions */
+  --type-micro:   0.85rem;  /* 13.6px - timestamps, metadata, pill tags */
 
   /* Surfaces — Swiss Observatory Precision Slate */
   --bg-void:       #090d16;
@@ -326,6 +326,11 @@ html.theme-transitioning *::after {
 .app-header  { grid-area: header; }
 .app-sidebar { grid-area: sidebar; }
 .app-main    { grid-area: main; overflow-y: auto; }
+.app-footer  { grid-column: 2 / -1; }
+
+@media (max-width: 768px) {
+  .app-footer { grid-column: 1 / -1; }
+}
 
 /* Desktop — sticky sidebar docked below header */
 @media (min-width: 769px) {

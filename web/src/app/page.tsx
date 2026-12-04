@@ -407,9 +407,8 @@ export default function Home() {
       )}
 
       <footer
-        className="no-print"
+        className="no-print app-footer"
         style={{
-          gridColumn: "1 / -1",
           padding: "16px var(--space-6)",
           borderTop: "1px solid var(--border-subtle)",
           textAlign: "center",
