@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>Nakshatra Brand Lockup</title>
+  <rect width="512" height="512" fill="#141D42" />
+
+  <!-- Centered Emblem (scaled from 256 -> 300px, placed at x=106, y=42) -->
+  <g transform="translate(106, 36) scale(1.171875)">
+    <rect x="32" y="32" width="192" height="192" stroke="#B89352" stroke-width="2.8" />
+    <rect x="40" y="40" width="176" height="176" stroke="#B89352" stroke-width="1.8" />
+    <circle cx="32" cy="32" r="4.2" fill="#B89352" />
+    <circle cx="224" cy="32" r="4.2" fill="#B89352" />
+    <circle cx="32" cy="224" r="4.2" fill="#B89352" />
+    <circle cx="224" cy="224" r="4.2" fill="#B89352" />
+    <path
+      d="M 128 40 C 131 54, 150 62, 172 84 C 194 106, 202 125, 216 128
+         C 202 131, 194 150, 172 172 C 150 194, 131 202, 128 216
+         C 125 202, 106 194, 84 172 C 62 150, 54 131, 40 128
+         C 54 125, 62 106, 84 84 C 106 62, 125 54, 128 40 Z"
+      stroke="#B89352"
+      stroke-width="2.3"
+      stroke-linejoin="round"
+    />
+    <line x1="40" y1="40" x2="84" y2="84" stroke="#B89352" stroke-width="2" />
+    <line x1="216" y1="40" x2="172" y2="84" stroke="#B89352" stroke-width="2" />
+    <line x1="216" y1="216" x2="172" y2="172" stroke="#B89352" stroke-width="2" />
+    <line x1="40" y1="216" x2="84" y2="172" stroke="#B89352" stroke-width="2" />
+    <path d="M 96 155 A 42 42 0 1 1 164 149" stroke="#B89352" stroke-width="1.7" stroke-linecap="round" />
+    <circle cx="158" cy="99" r="3" fill="#B89352" />
+    <circle cx="128" cy="128" r="13.5" stroke="#B89352" stroke-width="2.2" />
+    <circle cx="128" cy="128" r="3.6" fill="#B89352" />
+    <polygon points="128,93 125.2,111 130.8,111" fill="#B89352" />
+    <polygon points="128,163 125.2,145 130.8,145" fill="#B89352" />
+    <polygon points="93,128 111,125.2 111,130.8" fill="#B89352" />
+    <polygon points="163,128 145,125.2 145,130.8" fill="#B89352" />
+    <polygon points="106,106 114,117.5 117.5,114" fill="#B89352" />
+    <polygon points="150,106 142,117.5 138.5,114" fill="#B89352" />
+    <polygon points="106,150 114,138.5 117.5,142" fill="#B89352" />
+    <polygon points="150,150 142,138.5 138.5,142" fill="#B89352" />
+  </g>
+
+  <!-- Wordmark -->
+  <text
+    x="256"
+    y="392"
+    text-anchor="middle"
+    fill="#F5EFE2"
+    font-family="Cinzel, 'Times New Roman', Georgia, serif"
+    font-size="68"
+    font-weight="600"
+    letter-spacing="2"
+  >Nakshatra</text>
+
+  <!-- Devanagari Subtitle with Hairlines & Dots -->
+  <line x1="128" y1="436" x2="188" y2="436" stroke="#B89352" stroke-width="1.8" />
+  <circle cx="200" cy="436" r="3" fill="#B89352" />
+  <text
+    x="256"
+    y="444"
+    text-anchor="middle"
+    fill="#F5EFE2"
+    font-family="'Noto Sans Devanagari', Kohinoor Devanagari, sans-serif"
+    font-size="26"
+    font-weight="500"
+  >नक्षत्र</text>
+  <circle cx="312" cy="436" r="3" fill="#B89352" />
+  <line x1="324" y1="436" x2="384" y2="436" stroke="#B89352" stroke-width="1.8" />
+</svg>

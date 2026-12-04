@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <title>Nakshatra App Icon</title>
+  <!-- Observatory Midnight Squircle -->
+  <rect width="256" height="256" rx="56" fill="#141D42" />
+  <rect x="2" y="2" width="252" height="252" rx="54" stroke="#B89352" stroke-opacity="0.22" stroke-width="2" />
+
+  <!-- Simplified bold Kundali frame for crisp 16px-64px readability -->
+  <rect x="44" y="44" width="168" height="168" stroke="#D4AF37" stroke-width="5" />
+  <polygon points="128,44 212,128 128,212 44,128" stroke="#D4AF37" stroke-width="4.5" stroke-linejoin="round" />
+
+  <!-- Corner house ticks -->
+  <line x1="44" y1="44" x2="86" y2="86" stroke="#D4AF37" stroke-width="4" />
+  <line x1="212" y1="44" x2="170" y2="86" stroke="#D4AF37" stroke-width="4" />
+  <line x1="212" y1="212" x2="170" y2="170" stroke="#D4AF37" stroke-width="4" />
+  <line x1="44" y1="212" x2="86" y2="170" stroke="#D4AF37" stroke-width="4" />
+
+  <!-- Bold Surya-Bindu core -->
+  <circle cx="128" cy="128" r="18" stroke="#D4AF37" stroke-width="5" />
+  <circle cx="128" cy="128" r="6" fill="#D4AF37" />
+
+  <!-- 4 Cardinal rays -->
+  <polygon points="128,84 123,106 133,106" fill="#D4AF37" />
+  <polygon points="128,172 123,150 133,150" fill="#D4AF37" />
+  <polygon points="84,128 106,123 106,133" fill="#D4AF37" />
+  <polygon points="172,128 150,123 150,133" fill="#D4AF37" />
+</svg>

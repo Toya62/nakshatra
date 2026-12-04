@@ -5,14 +5,7 @@ import { BirthDataInput, RAGAnswer, SearchReference, DomainPrediction, getBirthK
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { BookOpen, Send, Sparkles, User, Bot, Quote, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { Renderer } from "@openuidev/react-lang";
-import {
-  nakshatraOpenUILibrary,
-  isOpenUIResponse,
-  normalizeOpenUIResponse,
-} from "@/lib/openui/nakshatraLibrary";
+import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
 interface Message {
   role: "user" | "assistant";
@@ -659,28 +652,15 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
                 {isUser ? (
                   <div style={{ whiteSpace: "pre-wrap" }}>{m.text}</div>
                 ) : (
-                  <div
-                    className="markdown-chat-body"
-                    onClick={(e) => {
-                      const btn = (e.target as HTMLElement).closest("[data-openui-followup]") as HTMLElement | null;
-                      const followUp = btn?.getAttribute("data-openui-followup");
-                      if (followUp && !loading) {
-                        handleSend(followUp);
-                      }
-                    }}
-                  >
+                  <div className="markdown-chat-body">
                     {m.text ? (
-                      isOpenUIResponse(m.text) ? (
-                        <Renderer
-                          library={nakshatraOpenUILibrary}
-                          response={normalizeOpenUIResponse(m.text)}
-                          isStreaming={Boolean(m.isStreaming)}
-                        />
-                      ) : (
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                          {m.text}
-                        </ReactMarkdown>
-                      )
+                      <OpenUIMessageRenderer
+                        text={m.text}
+                        isStreaming={Boolean(m.isStreaming)}
+                        onFollowUp={(followUp) => {
+                          if (!loading) handleSend(followUp);
+                        }}
+                      />
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
                         <div className="skeleton" style={{ height: "14px", width: "70%" }} />

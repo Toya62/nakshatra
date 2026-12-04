@@ -1127,6 +1127,11 @@ button:focus-visible {
   }
 }
 
+/* Hide OpenUI Devtools SaaS upsell overlay in local development */
+[data-openui-devtools-auto-mount] {
+  display: none !important;
+}
+
 /* ─── Mobile Bottom Navigation Bar ───────────────────────────────────────── */
 .mobile-bottom-nav {
   display: none;
