@@ -43,7 +43,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
   const [rightVarga, setRightVarga] = useState("D9");
 
   const tabs: WorkspaceTabItem[] = [
-    { id: "overview", label: isNe ? "लग्न + नवांश (D1+D9)" : "D1 + D9 & Grahas" },
+    { id: "overview", label: isNe ? `${selectedVarga} + ${rightVarga} र ग्रह` : `${selectedVarga} + ${rightVarga} & Grahas` },
     { id: "ashtakavarga", label: isNe ? "अष्टकवर्ग" : "Ashtakavarga" },
     { id: "yogas", label: isNe ? "योगहरू" : "Yogas" },
     { id: "special-lagnas", label: isNe ? "विशेष लग्न" : "Special Lagnas" },
@@ -95,7 +95,9 @@ export const KundaliWorkspace: React.FC<Props> = ({
             <div className="card" style={{ padding: "var(--space-4)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
                 <span className="serif-section" style={{ fontSize: "1rem", color: "var(--gold-bright)" }}>
-                  {isNe ? "लग्न कुण्डली (D1)" : "Lagna Chart (D1)"}
+                  {selectedVarga === "D1"
+                    ? (isNe ? "लग्न कुण्डली (D1)" : "Lagna Chart (D1)")
+                    : (isNe ? `विभागीय कुण्डली (${selectedVarga})` : `Divisional Chart (${selectedVarga})`)}
                 </span>
                 <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>
                   {VARGA_NAMES[selectedVarga] || selectedVarga}
@@ -112,7 +114,9 @@ export const KundaliWorkspace: React.FC<Props> = ({
             <div className="card" style={{ padding: "var(--space-4)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
                 <span className="serif-section" style={{ fontSize: "1rem", color: "var(--gold-bright)" }}>
-                  {isNe ? "तुलना कुण्डली" : "Comparison Chart"}
+                  {rightVarga === "D9"
+                    ? (isNe ? "नवांश कुण्डली (D9)" : "Navamsha Chart (D9)")
+                    : (isNe ? `तुलना कुण्डली (${rightVarga})` : `Comparison Chart (${rightVarga})`)}
                 </span>
                 <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>
                   {VARGA_NAMES[rightVarga] || rightVarga}
