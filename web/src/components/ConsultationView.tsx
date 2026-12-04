@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { BirthDataInput, RAGAnswer, SearchReference, DomainPrediction, getBirthKey } from "@/lib/types";
+import { BirthDataInput, ChatMessage, RAGAnswer, SearchReference, DomainPrediction, getBirthKey } from "@/lib/types";
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
@@ -206,6 +206,12 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
     userScrolledUpRef.current = false;
     setShowScrollBottom(false);
 
+    // Build chat history from previous messages (exclude initial welcome, last 10 exchanges)
+    const chatHistory = messages
+      .filter((m) => m.text && m.text !== initialText)
+      .slice(-10)
+      .map((m) => ({ role: m.role, content: m.text }));
+
     setMessages((prev) => [
       ...prev,
       { role: "user", text: q },
@@ -297,7 +303,8 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
         4,
         controller.signal,
         lang,
-        uiMode
+        uiMode,
+        chatHistory
       );
     } catch (e: unknown) {
       const err = e as Error;

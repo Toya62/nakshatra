@@ -38,6 +38,10 @@ This skill operationalizes authentic Parashara Vedic Astrology with rigorous AI 
 5. **Ephemeral Zero-Log Privacy**:
    - Never log or persist seeker names or exact coordinates to long-term storage or third-party trackers. All calculations run strictly in ephemeral memory.
 
+6. **Plain-Language Accessibility (Non-Astrologer First)**:
+   - Write consultations for everyday people who have zero astrology background — lead with practical life meaning before technical chart mechanics.
+   - Whenever using a Sanskrit/Jyotish term (`Lagna`, `Mahadasha`, `Navamsha`, `Sade Sati`), explain it simply in plain everyday words on first mention.
+
 ## 4-Step Operational Workflow
 
 ### Step 1: Structured Parameter Interview & Geocoding

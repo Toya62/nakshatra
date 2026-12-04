@@ -127,6 +127,7 @@ class BaseSynthesizer(ABC):
         results: list[SearchResult],
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
+        chat_history: list[dict] | None = None,
     ) -> Answer:
         """Generate an answer from retrieved search results."""
 
@@ -137,14 +138,15 @@ class BaseSynthesizer(ABC):
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
         ui_mode: UiMode = "markdown",
+        chat_history: list[dict] | None = None,
     ) -> Iterator[str]:
         """Stream answer tokens. Defaults to yielding complete synthesized text."""
         if ui_mode != "markdown":
             ans = self.synthesize(
-                question, results, birth_context, language=language, ui_mode=ui_mode  # type: ignore[call-arg]
+                question, results, birth_context, language=language, ui_mode=ui_mode, chat_history=chat_history  # type: ignore[call-arg]
             )
         else:
-            ans = self.synthesize(question, results, birth_context, language=language)
+            ans = self.synthesize(question, results, birth_context, language=language, chat_history=chat_history)
         yield ans.answer
 
 
@@ -231,6 +233,7 @@ def build_prompt(
     birth_context: dict[str, Any] | None = None,
     language: str = "en",
     intent: ConsultationIntent | str | None = None,
+    chat_history: list[dict] | None = None,
 ) -> str:
     """Assemble the consultation prompt with classical references and natal context."""
     if intent is None:
@@ -293,6 +296,19 @@ def build_prompt(
             "Explain the interpretive framework clearly, and guide the seeker to provide their exact birth date, "
             "time, and location to calculate personalized date ranges down to specific months and weeks.]\n"
         )
+    
+    # Include conversation history for multi-turn context
+    if chat_history:
+        lines.append("\nConversation History (most recent last):")
+        for msg in chat_history[-10:]:  # Last 10 messages max
+            role = msg.get("role", "user") if isinstance(msg, dict) else getattr(msg, "role", "user")
+            content = msg.get("content", "") if isinstance(msg, dict) else getattr(msg, "content", "")
+            if role == "user":
+                lines.append(f"Seeker: {content}")
+            else:
+                lines.append(f"Jyotishi: {content}")
+        lines.append("")
+    
     lines.append(f"Question: {question}")
 
     if intent == ConsultationIntent.NATAL_IDENTITY:
@@ -627,10 +643,11 @@ class LLMSynthesizer(BaseSynthesizer):
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
         ui_mode: UiMode = "markdown",
+        chat_history: list[dict] | None = None,
     ) -> Answer:
         intent = classify_intent(question)
         prompt = build_prompt(
-            question, results, birth_context, language=language, intent=intent
+            question, results, birth_context, language=language, intent=intent, chat_history=chat_history
         )
         sys_prompt = get_system_prompt(language, intent=intent, ui_mode=ui_mode)
         try:
@@ -849,10 +866,11 @@ class LLMSynthesizer(BaseSynthesizer):
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
         ui_mode: UiMode = "markdown",
+        chat_history: list[dict] | None = None,
     ) -> Iterator[str]:
         intent = classify_intent(question)
         prompt = build_prompt(
-            question, results, birth_context, language=language, intent=intent
+            question, results, birth_context, language=language, intent=intent, chat_history=chat_history
         )
         sys_prompt = get_system_prompt(language, intent=intent, ui_mode=ui_mode)
         notice_prefix = (
@@ -1037,7 +1055,6 @@ class OllamaSynthesizer(LLMSynthesizer):
             base_url=base_url,
         )
 
-
 class FallbackSynthesizer(BaseSynthesizer):
     """Deterministic synthesizer that formats retrieved references verbatim.
 
@@ -1053,6 +1070,7 @@ class FallbackSynthesizer(BaseSynthesizer):
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
         ui_mode: UiMode = "markdown",
+        chat_history: list[dict] | None = None,
         notice: str | None = None,
     ) -> Answer:
         if ui_mode == "openui":
@@ -1112,6 +1130,7 @@ class FallbackSynthesizer(BaseSynthesizer):
                     clean_t = result.chunk.text.replace("\n", " ").strip()
                     lines.append(
                         f"- **[{index}] {result.chunk.work}** (अध्याय {result.chunk.chapter or 'सामान्य'}, श्लोक {result.chunk.verse or 'सूत्र'}): {clean_t}"
+
                     )
                 lines.append(
                     "\n### ३. आत्मिक उद्देश्य र आत्मकारक ग्रह (सूर्य र आत्मकारक)\nसूर्य र आत्मकारक ग्रहले यस जीवनको मूल आत्मिक लक्ष्य र चेतनाको दिशालाई निर्देशित गर्दछन्।"
@@ -1257,3 +1276,17 @@ class FallbackSynthesizer(BaseSynthesizer):
             ],
             model="fallback",
         )
+
+    def synthesize_stream(
+        self,
+        question: str,
+        results: list[SearchResult],
+        birth_context: dict[str, Any] | None = None,
+        language: SupportedLanguage = "en",
+        ui_mode: UiMode = "markdown",
+        chat_history: list[dict] | None = None,
+    ) -> Iterator[str]:
+        ans = self.synthesize(
+            question, results, birth_context, language=language, ui_mode=ui_mode, chat_history=chat_history
+        )
+        yield ans.answer

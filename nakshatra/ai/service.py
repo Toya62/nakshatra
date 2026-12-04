@@ -262,19 +262,18 @@ class RAGService:
         birth_context: dict | None = None,
         language: SupportedLanguage = "en",
         ui_mode: UiMode = "markdown",
+        chat_history: list[dict] | None = None,
     ) -> tuple[Answer, list[SearchResult]]:
         """Retrieve references and synthesize a cited answer."""
         retriever = self.load(index_dir)
         results = retriever.search(question, top_k=top_k, birth_context=birth_context)
         synthesizer = self._get_synthesizer()
+        kwargs: dict[str, Any] = {"birth_context": birth_context, "language": language}
         if ui_mode != "markdown":
-            answer = synthesizer.synthesize(
-                question, results, birth_context=birth_context, language=language, ui_mode=ui_mode  # type: ignore[call-arg]
-            )
-        else:
-            answer = synthesizer.synthesize(
-                question, results, birth_context=birth_context, language=language
-            )
+            kwargs["ui_mode"] = ui_mode
+        if chat_history:
+            kwargs["chat_history"] = chat_history
+        answer = synthesizer.synthesize(question, results, **kwargs)
         return answer, results
 
     def ask_stream(
@@ -285,17 +284,16 @@ class RAGService:
         birth_context: dict | None = None,
         language: SupportedLanguage = "en",
         ui_mode: UiMode = "markdown",
+        chat_history: list[dict] | None = None,
     ) -> tuple[Iterator[str], list[SearchResult], BaseSynthesizer]:
         """Retrieve references and stream synthesized answer tokens."""
         retriever = self.load(index_dir)
         results = retriever.search(question, top_k=top_k, birth_context=birth_context)
         synthesizer = self._get_synthesizer()
+        kwargs: dict[str, Any] = {"birth_context": birth_context, "language": language}
         if ui_mode != "markdown":
-            stream = synthesizer.synthesize_stream(
-                question, results, birth_context=birth_context, language=language, ui_mode=ui_mode  # type: ignore[call-arg]
-            )
-        else:
-            stream = synthesizer.synthesize_stream(
-                question, results, birth_context=birth_context, language=language
-            )
+            kwargs["ui_mode"] = ui_mode
+        if chat_history:
+            kwargs["chat_history"] = chat_history
+        stream = synthesizer.synthesize_stream(question, results, **kwargs)
         return stream, results, synthesizer

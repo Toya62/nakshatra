@@ -1,6 +1,7 @@
 import {
   BirthDataInput,
   BikramSambatDate,
+  ChatMessage,
   ChartData,
   CompatibilityReport,
   DevanagariNomenclature,
@@ -185,7 +186,8 @@ export async function askConsultation(
   birth?: BirthDataInput,
   topK: number = 4,
   language: string = "en",
-  uiMode: "markdown" | "openui" = "markdown"
+  uiMode: "markdown" | "openui" = "markdown",
+  chatHistory?: ChatMessage[]
 ): Promise<{ answer: RAGAnswer; references: SearchReference[] }> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -208,6 +210,10 @@ export async function askConsultation(
       longitude: birth.longitude,
       timezone: birth.timezone,
     };
+  }
+
+  if (chatHistory && chatHistory.length > 0) {
+    body.chat_history = chatHistory;
   }
 
   const res = await fetch(`${baseUrl}/rag/ask`, {
@@ -242,7 +248,8 @@ export async function askConsultationStream(
   topK: number = 4,
   signal?: AbortSignal,
   language: string = "en",
-  uiMode: "markdown" | "openui" = "markdown"
+  uiMode: "markdown" | "openui" = "markdown",
+  chatHistory?: ChatMessage[]
 ): Promise<void> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -265,6 +272,10 @@ export async function askConsultationStream(
       longitude: birth.longitude,
       timezone: birth.timezone,
     };
+  }
+
+  if (chatHistory && chatHistory.length > 0) {
+    body.chat_history = chatHistory;
   }
 
   const res = await fetch(`${baseUrl}/rag/ask/stream`, {

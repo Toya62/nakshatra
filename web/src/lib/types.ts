@@ -161,6 +161,11 @@ export interface Citation {
   text: string;
 }
 
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export interface RAGAnswer {
   question: string;
   answer: string;

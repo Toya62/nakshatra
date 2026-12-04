@@ -27,14 +27,14 @@ def _chunk(work="BPHS", text="The Sun in Tanu Bhava"):
 
 def test_get_system_prompt_languages():
     en_prompt = get_system_prompt("en")
-    assert "You are a master Astrologer and Jyotish Acharya" in en_prompt
+    assert "You are a master Jyotishi" in en_prompt
     assert "Lal Kitab" in en_prompt
-    assert "### 1. Direct Verdict & Timing" in en_prompt
+    assert "knows nothing about astrology" in en_prompt
 
     ne_prompt = get_system_prompt("ne")
-    assert "तपाईं एक सिद्ध, प्रामाणिक ज्योतिषाचार्य हुनुहुन्छ" in ne_prompt
+    assert "ज्योतिषाचार्य हुनुहुन्छ" in ne_prompt
     assert "लाल किताब" in ne_prompt
-    assert "### १. प्रत्यक्ष फलादेश र मुख्य निर्णय" in ne_prompt
+    assert "सरल भाषा" in ne_prompt
 
     nepali_prompt = get_system_prompt("nepali")
     assert nepali_prompt == ne_prompt

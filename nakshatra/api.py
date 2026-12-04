@@ -422,6 +422,13 @@ class RAGIngestResponse(BaseModel):
     meta: dict = Field(default_factory=dict)
 
 
+class ChatMessage(BaseModel):
+    """A single message in the conversation history."""
+
+    role: Literal["user", "assistant"] = Field(..., description="Message role")
+    content: str = Field(..., min_length=1, description="Message content")
+
+
 class RAGAskRequest(BaseModel):
     """Consultation question request."""
 
@@ -431,6 +438,11 @@ class RAGAskRequest(BaseModel):
     birth: ChartRequest | None = Field(None, description="Optional natal chart context")
     birth_context: dict[str, Any] | None = Field(
         None, description="Optional precalculated chart dictionary"
+    )
+    # Multi-turn conversation history (last 10 exchanges max, oldest first).
+    # Each message has role ("user" | "assistant") and content.
+    chat_history: list[ChatMessage] = Field(
+        default_factory=list, description="Previous conversation messages"
     )
     # Task 13 step 8: only "en"/"ne" are accepted. Anything else is a
     # validation error, surfaced as 400 by the handler below instead of
@@ -1665,6 +1677,7 @@ async def rag_ask(
             birth_context=birth_context,
             language=request.language,
             ui_mode=request.ui_mode,
+            chat_history=[m.model_dump() for m in request.chat_history],
         )
         meta: dict[str, Any] = {
             "index_dir": request.index_dir,
@@ -1722,6 +1735,7 @@ async def rag_ask_stream(
                 birth_context=birth_context,
                 language=request.language,
                 ui_mode=request.ui_mode,
+                chat_history=[m.model_dump() for m in request.chat_history],
             )
             ref_data = [
                 {
