@@ -434,6 +434,9 @@ class RAGAskRequest(BaseModel):
     language: Literal["en", "ne"] = Field(
         "en", description="Consultation response language ('en' or 'ne')"
     )
+    ui_mode: Literal["markdown", "openui"] = Field(
+        "markdown", description="Response format: 'markdown' or 'openui'"
+    )
 
 
 class RAGAskResponse(BaseModel):
@@ -1574,6 +1577,7 @@ async def rag_ask(
             top_k=request.top_k,
             birth_context=birth_context,
             language=request.language,
+            ui_mode=request.ui_mode,
         )
         meta: dict[str, Any] = {
             "index_dir": request.index_dir,
@@ -1630,6 +1634,7 @@ async def rag_ask_stream(
                 top_k=request.top_k,
                 birth_context=birth_context,
                 language=request.language,
+                ui_mode=request.ui_mode,
             )
             ref_data = [
                 {

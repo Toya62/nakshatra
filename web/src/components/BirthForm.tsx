@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { BirthDataInput, BikramSambatDate, PlaceResult, TimezoneOffsetInfo } from "@/lib/types";
 import { searchPlaces, fetchTimezoneOffset } from "@/lib/api";
-import { MapPin, Calendar, Clock, Settings, Sparkles, Check, Globe, Compass, Sliders, Shuffle } from "lucide-react";
+import { MapPin, Calendar, Clock, Settings, Check, Globe, Compass, Sliders, Shuffle } from "lucide-react";
 import { DEFAULT_LOCATION } from "@/config/defaults";
 import { getCalendarSystem, setCalendarSystem, convertAdToBs, convertBsToAd, CalendarSystem } from "@/lib/calendar";
 import { useLanguage } from "@/context/LanguageContext";

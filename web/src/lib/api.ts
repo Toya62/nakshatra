@@ -184,7 +184,8 @@ export async function askConsultation(
   question: string,
   birth?: BirthDataInput,
   topK: number = 4,
-  language: string = "en"
+  language: string = "en",
+  uiMode: "markdown" | "openui" = "markdown"
 ): Promise<{ answer: RAGAnswer; references: SearchReference[] }> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -192,6 +193,7 @@ export async function askConsultation(
     top_k: topK,
     index_dir: "index",
     language,
+    ui_mode: uiMode,
   };
 
   if (birth) {
@@ -239,7 +241,8 @@ export async function askConsultationStream(
   birth?: BirthDataInput,
   topK: number = 4,
   signal?: AbortSignal,
-  language: string = "en"
+  language: string = "en",
+  uiMode: "markdown" | "openui" = "markdown"
 ): Promise<void> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -247,6 +250,7 @@ export async function askConsultationStream(
     top_k: topK,
     index_dir: "index",
     language,
+    ui_mode: uiMode,
   };
 
   if (birth) {

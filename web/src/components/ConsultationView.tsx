@@ -4,9 +4,15 @@ import React, { useState, useRef, useEffect } from "react";
 import { BirthDataInput, RAGAnswer, SearchReference, DomainPrediction, getBirthKey } from "@/lib/types";
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
-import { BookOpen, Send, Sparkles, User, Bot, Quote, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown } from "lucide-react";
+import { BookOpen, Send, Sparkles, User, Bot, Quote, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Renderer } from "@openuidev/react-lang";
+import {
+  nakshatraOpenUILibrary,
+  isOpenUIResponse,
+  normalizeOpenUIResponse,
+} from "@/lib/openui/nakshatraLibrary";
 
 interface Message {
   role: "user" | "assistant";
@@ -43,6 +49,7 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
   const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: initialText }]);
   const [input, setInput] = useState("");
   const [includeChart, setIncludeChart] = useState(Boolean(birth));
+  const [uiMode, setUiMode] = useState<"openui" | "markdown">("openui");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -296,7 +303,8 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
         includeChart ? birth : undefined,
         4,
         controller.signal,
-        lang
+        lang,
+        uiMode
       );
     } catch (e: unknown) {
       const err = e as Error;
@@ -366,6 +374,21 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
               <span>{lang === "ne" ? `कुण्डली सन्दर्भ: ${includeChart ? "सक्रिय" : "बन्द"}` : `Chart Context: ${includeChart ? "Active" : "Off"}`}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setUiMode(uiMode === "openui" ? "markdown" : "openui")}
+            className={`chip${uiMode === "openui" ? " active" : ""}`}
+            aria-pressed={uiMode === "openui"}
+            aria-label="Toggle OpenUI Interactive Cards"
+          >
+            <Layers size={13} color={uiMode === "openui" ? "var(--gold-vivid)" : "var(--text-mid)"} aria-hidden="true" />
+            <span>
+              {uiMode === "openui"
+                ? (lang === "ne" ? "इन्टरयाक्टिभ कार्ड: सक्रिय" : "Interactive UI: On")
+                : (lang === "ne" ? "सादा पाठ मोड" : "Text Mode")}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -385,12 +408,12 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
               visible without horizontal scrolling. */}
           <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", maxWidth: "100%", width: "100%", minWidth: 0 }}>
             {[
-              { id: "all", label: lang === "ne" ? "समग्र सारांश" : "Overview", icon: "🌌" },
-              { id: "career", label: lang === "ne" ? "करियर तथा पदप्रतिष्ठा" : "Career & Status", icon: "👑" },
-              { id: "relationship", label: lang === "ne" ? "विवाह तथा सम्बन्ध" : "Marriage & Love", icon: "💍" },
-              { id: "wealth", label: lang === "ne" ? "धन तथा आर्थिक स्थिति" : "Wealth & Dhana", icon: "💎" },
-              { id: "spiritual_dharma", label: lang === "ne" ? "आध्यात्म तथा धर्म" : "Spiritual Dharma", icon: "🪷" },
-              { id: "health", label: lang === "ne" ? "आरोग्य तथा आयु" : "Vitality & Ayur", icon: "🌿" },
+              { id: "all", label: lang === "ne" ? "समग्र सारांश" : "Overview", icon: <Compass size={13} aria-hidden="true" /> },
+              { id: "career", label: lang === "ne" ? "करियर तथा पदप्रतिष्ठा" : "Career & Status", icon: <Crown size={13} aria-hidden="true" /> },
+              { id: "relationship", label: lang === "ne" ? "विवाह तथा सम्बन्ध" : "Marriage & Love", icon: <Heart size={13} aria-hidden="true" /> },
+              { id: "wealth", label: lang === "ne" ? "धन तथा आर्थिक स्थिति" : "Wealth & Dhana", icon: <Gem size={13} aria-hidden="true" /> },
+              { id: "spiritual_dharma", label: lang === "ne" ? "आध्यात्म तथा धर्म" : "Spiritual Dharma", icon: <Sun size={13} aria-hidden="true" /> },
+              { id: "health", label: lang === "ne" ? "आरोग्य तथा आयु" : "Vitality & Ayur", icon: <Activity size={13} aria-hidden="true" /> },
             ].map((d) => {
               const isActive = selectedDomain === (d.id === "all" ? null : d.id);
               const pred = predictions && d.id !== "all" ? predictions[d.id] : null;
@@ -636,11 +659,28 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
                 {isUser ? (
                   <div style={{ whiteSpace: "pre-wrap" }}>{m.text}</div>
                 ) : (
-                  <div className="markdown-chat-body">
+                  <div
+                    className="markdown-chat-body"
+                    onClick={(e) => {
+                      const btn = (e.target as HTMLElement).closest("[data-openui-followup]") as HTMLElement | null;
+                      const followUp = btn?.getAttribute("data-openui-followup");
+                      if (followUp && !loading) {
+                        handleSend(followUp);
+                      }
+                    }}
+                  >
                     {m.text ? (
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {m.text}
-                      </ReactMarkdown>
+                      isOpenUIResponse(m.text) ? (
+                        <Renderer
+                          library={nakshatraOpenUILibrary}
+                          response={normalizeOpenUIResponse(m.text)}
+                          isStreaming={Boolean(m.isStreaming)}
+                        />
+                      ) : (
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {m.text}
+                        </ReactMarkdown>
+                      )
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
                         <div className="skeleton" style={{ height: "14px", width: "70%" }} />

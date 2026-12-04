@@ -21,6 +21,7 @@ from nakshatra.ai.embeddings import (
     EmbeddingStore,
     SentenceTransformerEmbedder,
 )
+from nakshatra.ai.openui import UiMode
 from nakshatra.ai.retrieval import HybridRetriever, SearchResult
 from nakshatra.ai.synthesize import (
     Answer,
@@ -260,13 +261,20 @@ class RAGService:
         top_k: int = 5,
         birth_context: dict | None = None,
         language: SupportedLanguage = "en",
+        ui_mode: UiMode = "markdown",
     ) -> tuple[Answer, list[SearchResult]]:
         """Retrieve references and synthesize a cited answer."""
         retriever = self.load(index_dir)
         results = retriever.search(question, top_k=top_k, birth_context=birth_context)
-        answer = self._get_synthesizer().synthesize(
-            question, results, birth_context=birth_context, language=language
-        )
+        synthesizer = self._get_synthesizer()
+        if ui_mode != "markdown":
+            answer = synthesizer.synthesize(
+                question, results, birth_context=birth_context, language=language, ui_mode=ui_mode  # type: ignore[call-arg]
+            )
+        else:
+            answer = synthesizer.synthesize(
+                question, results, birth_context=birth_context, language=language
+            )
         return answer, results
 
     def ask_stream(
@@ -276,12 +284,18 @@ class RAGService:
         top_k: int = 5,
         birth_context: dict | None = None,
         language: SupportedLanguage = "en",
+        ui_mode: UiMode = "markdown",
     ) -> tuple[Iterator[str], list[SearchResult], BaseSynthesizer]:
         """Retrieve references and stream synthesized answer tokens."""
         retriever = self.load(index_dir)
         results = retriever.search(question, top_k=top_k, birth_context=birth_context)
         synthesizer = self._get_synthesizer()
-        stream = synthesizer.synthesize_stream(
-            question, results, birth_context=birth_context, language=language
-        )
+        if ui_mode != "markdown":
+            stream = synthesizer.synthesize_stream(
+                question, results, birth_context=birth_context, language=language, ui_mode=ui_mode  # type: ignore[call-arg]
+            )
+        else:
+            stream = synthesizer.synthesize_stream(
+                question, results, birth_context=birth_context, language=language
+            )
         return stream, results, synthesizer

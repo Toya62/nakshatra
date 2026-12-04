@@ -22,6 +22,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from nakshatra.ai.openui import UiMode, build_openui_fallback, get_openui_instructions
 from nakshatra.ai.retrieval import SearchResult
 from nakshatra.ai.validate import ValidationResult, validate_answer
 
@@ -533,6 +534,7 @@ SYSTEM_PROMPT_NE = SYSTEM_PROMPT_NE_PREDICTION
 def get_system_prompt(
     language: SupportedLanguage = "en",
     intent: ConsultationIntent | str | None = None,
+    ui_mode: UiMode = "markdown",
 ) -> str:
     """Return language and intent-specific system prompt.
 
@@ -558,32 +560,37 @@ def get_system_prompt(
 
     if is_ne:
         if intent_val == ConsultationIntent.NATAL_IDENTITY:
-            return SYSTEM_PROMPT_NE_NATAL
-        if intent_val == ConsultationIntent.HEALTH_WELLNESS:
-            return SYSTEM_PROMPT_NE_HEALTH
-        if intent_val == ConsultationIntent.REMEDIAL:
-            return SYSTEM_PROMPT_NE_REMEDIAL
-        if intent_val == ConsultationIntent.CAREER_FINANCE:
-            return SYSTEM_PROMPT_NE_CAREER
-        if intent_val == ConsultationIntent.RELATIONSHIP:
-            return SYSTEM_PROMPT_NE_RELATIONSHIP
-        if intent_val == ConsultationIntent.CONCEPTUAL:
-            return SYSTEM_PROMPT_NE_CONCEPTUAL
-        return SYSTEM_PROMPT_NE_PREDICTION
+            base = SYSTEM_PROMPT_NE_NATAL
+        elif intent_val == ConsultationIntent.HEALTH_WELLNESS:
+            base = SYSTEM_PROMPT_NE_HEALTH
+        elif intent_val == ConsultationIntent.REMEDIAL:
+            base = SYSTEM_PROMPT_NE_REMEDIAL
+        elif intent_val == ConsultationIntent.CAREER_FINANCE:
+            base = SYSTEM_PROMPT_NE_CAREER
+        elif intent_val == ConsultationIntent.RELATIONSHIP:
+            base = SYSTEM_PROMPT_NE_RELATIONSHIP
+        elif intent_val == ConsultationIntent.CONCEPTUAL:
+            base = SYSTEM_PROMPT_NE_CONCEPTUAL
+        else:
+            base = SYSTEM_PROMPT_NE_PREDICTION
+    elif intent_val == ConsultationIntent.NATAL_IDENTITY:
+        base = SYSTEM_PROMPT_NATAL
+    elif intent_val == ConsultationIntent.HEALTH_WELLNESS:
+        base = SYSTEM_PROMPT_HEALTH
+    elif intent_val == ConsultationIntent.REMEDIAL:
+        base = SYSTEM_PROMPT_REMEDIAL
+    elif intent_val == ConsultationIntent.CAREER_FINANCE:
+        base = SYSTEM_PROMPT_CAREER
+    elif intent_val == ConsultationIntent.RELATIONSHIP:
+        base = SYSTEM_PROMPT_RELATIONSHIP
+    elif intent_val == ConsultationIntent.CONCEPTUAL:
+        base = SYSTEM_PROMPT_CONCEPTUAL
+    else:
+        base = SYSTEM_PROMPT_PREDICTION
 
-    if intent_val == ConsultationIntent.NATAL_IDENTITY:
-        return SYSTEM_PROMPT_NATAL
-    if intent_val == ConsultationIntent.HEALTH_WELLNESS:
-        return SYSTEM_PROMPT_HEALTH
-    if intent_val == ConsultationIntent.REMEDIAL:
-        return SYSTEM_PROMPT_REMEDIAL
-    if intent_val == ConsultationIntent.CAREER_FINANCE:
-        return SYSTEM_PROMPT_CAREER
-    if intent_val == ConsultationIntent.RELATIONSHIP:
-        return SYSTEM_PROMPT_RELATIONSHIP
-    if intent_val == ConsultationIntent.CONCEPTUAL:
-        return SYSTEM_PROMPT_CONCEPTUAL
-    return SYSTEM_PROMPT_PREDICTION
+    if ui_mode == "openui":
+        return base + "\n\n" + get_openui_instructions("ne" if is_ne else "en")
+    return base
 
 
 class Citation(BaseModel):
@@ -627,9 +634,15 @@ class BaseSynthesizer(ABC):
         results: list[SearchResult],
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
+        ui_mode: UiMode = "markdown",
     ) -> Iterator[str]:
         """Stream answer tokens. Defaults to yielding complete synthesized text."""
-        ans = self.synthesize(question, results, birth_context, language=language)
+        if ui_mode != "markdown":
+            ans = self.synthesize(
+                question, results, birth_context, language=language, ui_mode=ui_mode  # type: ignore[call-arg]
+            )
+        else:
+            ans = self.synthesize(question, results, birth_context, language=language)
         yield ans.answer
 
 
@@ -1833,17 +1846,26 @@ class LLMSynthesizer(BaseSynthesizer):
         results: list[SearchResult],
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
+        ui_mode: UiMode = "markdown",
     ) -> Answer:
         intent = classify_intent(question)
         prompt = build_prompt(
             question, results, birth_context, language=language, intent=intent
         )
-        sys_prompt = get_system_prompt(language, intent=intent)
+        sys_prompt = get_system_prompt(language, intent=intent, ui_mode=ui_mode)
         try:
             try:
                 text = self._complete(prompt, system_prompt=sys_prompt)
             except TypeError:
                 text = self._complete(prompt)
+            if ui_mode == "openui":
+                return Answer(
+                    question=question,
+                    answer=text.strip(),
+                    citations=extract_citations(text, results),
+                    model=self.model,
+                    validation=None,
+                )
             clean_answer = _strip_trailing_references(text)
             # Task 13 step 1: validate the LLM answer against the chart
             # context it was given; drop unsupported/out-of-range citations
@@ -1858,7 +1880,9 @@ class LLMSynthesizer(BaseSynthesizer):
             )
         except Exception as e:
             fb = FallbackSynthesizer()
-            ans = fb.synthesize(question, results, birth_context, language=language)
+            ans = fb.synthesize(question, results, birth_context, language=language, ui_mode=ui_mode)
+            if ui_mode == "openui":
+                return ans
             notice_prefix = (
                 "9router"
                 if (self._base_url and "20128" in self._base_url)
@@ -2024,12 +2048,13 @@ class LLMSynthesizer(BaseSynthesizer):
         results: list[SearchResult],
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
+        ui_mode: UiMode = "markdown",
     ) -> Iterator[str]:
         intent = classify_intent(question)
         prompt = build_prompt(
             question, results, birth_context, language=language, intent=intent
         )
-        sys_prompt = get_system_prompt(language, intent=intent)
+        sys_prompt = get_system_prompt(language, intent=intent, ui_mode=ui_mode)
         notice_prefix = (
             "9router"
             if (self._base_url and "20128" in self._base_url)
@@ -2066,6 +2091,11 @@ class LLMSynthesizer(BaseSynthesizer):
                 )
                 return
             fb = FallbackSynthesizer()
+            if ui_mode == "openui":
+                yield fb.synthesize(
+                    question, results, birth_context, language=language, ui_mode="openui"
+                ).answer
+                return
             yield f"*[Notice: {notice_prefix} service temporarily unavailable ({e}). Retrieved classical scriptural citations:]*\n\n"
             yield from fb.synthesize_stream(question, results, birth_context, language=language)
 
@@ -2213,7 +2243,26 @@ class FallbackSynthesizer(BaseSynthesizer):
         results: list[SearchResult],
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
+        ui_mode: UiMode = "markdown",
     ) -> Answer:
+        if ui_mode == "openui":
+            openui_text = build_openui_fallback(
+                question, results, birth_context=birth_context, language=language
+            )
+            return Answer(
+                question=question,
+                answer=openui_text,
+                citations=[
+                    Citation(
+                        work=r.chunk.work,
+                        chapter=r.chunk.chapter,
+                        verse=r.chunk.verse,
+                        text=r.chunk.text,
+                    )
+                    for r in results[:4]
+                ],
+                model="fallback",
+            )
         is_ne = (language or "").lower().strip() in ("ne", "nepali", "nep")
         if not results:
             return Answer(

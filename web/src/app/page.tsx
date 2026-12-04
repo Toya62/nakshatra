@@ -23,8 +23,7 @@ import { RashiFalView } from "@/components/RashiFalView";
 import { AshtakavargaView } from "@/components/AshtakavargaView";
 import { BirthDataInput, ChartData, getBirthKey } from "@/lib/types";
 import { fetchChart, checkApiHealth } from "@/lib/api";
-import { Sparkles, Layers } from "lucide-react";
-import { DEFAULT_AYANAMSA, DEFAULT_HOUSE_SYSTEM } from "@/config/defaults";
+import { Sparkles } from "lucide-react";
 import { getRandomBirthData, NEUTRAL_SSR_BIRTH_DATA, isPersonalDob } from "@/lib/randomBirth";
 import { VARGA_NAMES } from "@/lib/varga";
 

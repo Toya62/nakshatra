@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { BirthDataInput, CompatibilityReport } from "@/lib/types";
 import { fetchCompatibility } from "@/lib/api";
-import { DEFAULT_LOCATION } from "@/config/defaults";
 import { useLanguage } from "@/context/LanguageContext";
 import { getRandomBirthData } from "@/lib/randomBirth";
 

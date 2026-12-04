@@ -6,7 +6,7 @@ import { NorthIndianChart } from "@/components/NorthIndianChart";
 import { SouthIndianChart } from "@/components/SouthIndianChart";
 import { exportPngToFile, exportSvgToFile } from "@/lib/chartExport";
 import { useLanguage } from "@/context/LanguageContext";
-import { Download, Layers, Sparkles, Check, Image as ImageIcon } from "lucide-react";
+import { Download, Layers, Check, Image as ImageIcon } from "lucide-react";
 
 interface Props {
   chart: ChartData;
@@ -26,7 +26,7 @@ export const KundaliView: React.FC<Props> = ({
   onVargaChange,
   size = 520,
 }) => {
-  const { t, lang } = useLanguage();
+  const { lang } = useLanguage();
   const [chartStyle, setChartStyle] = useState<"north" | "south">("north");
   const [exporting, setExporting] = useState<"png" | "svg" | null>(null);
   const [exportSuccess, setExportSuccess] = useState(false);
