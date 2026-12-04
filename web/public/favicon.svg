@@ -1,26 +1,56 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
-  <title>Nakshatra App Icon</title>
-  <!-- Observatory Midnight Squircle -->
-  <rect width="256" height="256" rx="56" fill="#141D42" />
-  <rect x="2" y="2" width="252" height="252" rx="54" stroke="#B89352" stroke-opacity="0.22" stroke-width="2" />
+  <title>Nakshatra Favicon</title>
+  <defs>
+    <linearGradient id="bronze-fav" x1="32" y1="32" x2="224" y2="224" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8C5315" />
+      <stop offset="50%" stop-color="#C68B45" />
+      <stop offset="100%" stop-color="#7D4810" />
+    </linearGradient>
+    <mask id="sun-depth-fav">
+      <rect width="256" height="256" fill="white" />
+      <ellipse cx="128" cy="128" rx="80" ry="33" transform="rotate(-34 128 128)" stroke="black" stroke-width="11" stroke-dasharray="190 400" stroke-dashoffset="-15" />
+    </mask>
+    <mask id="orbit-back-fav">
+      <rect width="256" height="256" fill="white" />
+      <path d="M 85 88 L 155 88 L 145 125 L 85 125 Z" fill="black" />
+    </mask>
+  </defs>
 
-  <!-- Simplified bold Kundali frame for crisp 16px-64px readability -->
-  <rect x="44" y="44" width="168" height="168" stroke="#D4AF37" stroke-width="5" />
-  <polygon points="128,44 212,128 128,212 44,128" stroke="#D4AF37" stroke-width="4.5" stroke-linejoin="round" />
+  <!-- Warm Sacred Parchment Squircle -->
+  <rect width="256" height="256" rx="56" fill="#FAF6EE" />
+  <rect x="2" y="2" width="252" height="252" rx="54" stroke="#9A5B13" stroke-opacity="0.22" stroke-width="3" />
 
-  <!-- Corner house ticks -->
-  <line x1="44" y1="44" x2="86" y2="86" stroke="#D4AF37" stroke-width="4" />
-  <line x1="212" y1="44" x2="170" y2="86" stroke="#D4AF37" stroke-width="4" />
-  <line x1="212" y1="212" x2="170" y2="170" stroke="#D4AF37" stroke-width="4" />
-  <line x1="44" y1="212" x2="86" y2="170" stroke="#D4AF37" stroke-width="4" />
+  <!-- Outer square + corner dots -->
+  <rect x="34" y="34" width="188" height="188" stroke="url(#bronze-fav)" stroke-width="4.5" />
+  <circle cx="34" cy="34" r="5.5" fill="url(#bronze-fav)" />
+  <circle cx="222" cy="34" r="5.5" fill="url(#bronze-fav)" />
+  <circle cx="34" cy="222" r="5.5" fill="url(#bronze-fav)" />
+  <circle cx="222" cy="222" r="5.5" fill="url(#bronze-fav)" />
 
-  <!-- Bold Surya-Bindu core -->
-  <circle cx="128" cy="128" r="18" stroke="#D4AF37" stroke-width="5" />
-  <circle cx="128" cy="128" r="6" fill="#D4AF37" />
+  <!-- Corner diagonal ticks -->
+  <line x1="36" y1="36" x2="64" y2="64" stroke="url(#bronze-fav)" stroke-width="3.5" stroke-linecap="round" />
+  <line x1="220" y1="36" x2="192" y2="64" stroke="url(#bronze-fav)" stroke-width="3.5" stroke-linecap="round" />
+  <line x1="220" y1="220" x2="192" y2="192" stroke="url(#bronze-fav)" stroke-width="3.5" stroke-linecap="round" />
+  <line x1="36" y1="220" x2="64" y2="192" stroke="url(#bronze-fav)" stroke-width="3.5" stroke-linecap="round" />
 
-  <!-- 4 Cardinal rays -->
-  <polygon points="128,84 123,106 133,106" fill="#D4AF37" />
-  <polygon points="128,172 123,150 133,150" fill="#D4AF37" />
-  <polygon points="84,128 106,123 106,133" fill="#D4AF37" />
-  <polygon points="172,128 150,123 150,133" fill="#D4AF37" />
+  <!-- Bold Surya-Bindu (☉) -->
+  <g mask="url(#sun-depth-fav)">
+    <circle cx="128" cy="128" r="32" stroke="url(#bronze-fav)" stroke-width="12" />
+  </g>
+  <circle cx="128" cy="128" r="8" fill="url(#bronze-fav)" />
+
+  <!-- Tilted orbit + 3 planet beads -->
+  <ellipse
+    cx="128"
+    cy="128"
+    rx="80"
+    ry="33"
+    transform="rotate(-34 128 128)"
+    stroke="url(#bronze-fav)"
+    stroke-width="3.8"
+    mask="url(#orbit-back-fav)"
+  />
+  <circle cx="158.7" cy="77.7" r="8.5" fill="url(#bronze-fav)" />
+  <circle cx="196.2" cy="87.5" r="8.5" fill="url(#bronze-fav)" />
+  <circle cx="81.5" cy="180.4" r="8.5" fill="url(#bronze-fav)" />
 </svg>
