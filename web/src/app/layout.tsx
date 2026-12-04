@@ -44,7 +44,7 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "Nakshatra — The Science of Light",
+  title: "Nakshatra | Vedic Astrology & Ephemeris",
   description: "Swiss Ephemeris Birth Charts, Shodashavarga, Gochar Transits, Vimshottari Dashas, and Scripture-Grounded AI Consultations",
   icons: {
     icon: [

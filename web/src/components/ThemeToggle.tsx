@@ -68,8 +68,8 @@ export const ThemeToggle: React.FC = () => {
       type="button"
       onClick={toggleTheme}
       className="btn-icon theme-toggle-btn"
-      aria-label={isDark ? "Switch to light mode (Sacred Dawn)" : "Switch to dark mode (Celestial Obsidian)"}
-      title={isDark ? "Switch to light mode (Sacred Dawn)" : "Switch to dark mode (Celestial Obsidian)"}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
       style={{
         position: "relative",
         display: "inline-flex",

@@ -66,7 +66,7 @@ export const SpecialLagnasView: React.FC<Props> = ({ birth }: Props) => {
           </h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
             Enter your birth parameters to compute Arudha, Upapada, Indu, Bhrigu, Ghati, Sri and
-            Karakamsha lagnas — classical Jaimini/Tajika ascendants for perception, marriage,
+            Karakamsha lagnas: classical Jaimini/Tajika ascendants for perception, marriage,
             prosperity, karmic triggers, authority, fortune and soul-direction.
           </p>
         </div>

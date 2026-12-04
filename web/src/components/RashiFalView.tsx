@@ -100,7 +100,7 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
         <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
           <Sun size={32} color="var(--gold-vivid)" style={{ margin: "0 auto var(--space-3)" }} />
           <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)", marginBottom: "var(--space-1)" }}>
-            Rashi Fal — Moon-sign Horoscope
+            Rashi Fal · Moon-sign Horoscope
           </h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
             Enter your birth parameters to read daily, monthly or yearly transits from your natal Moon sign
@@ -152,7 +152,7 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
             <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
               <Activity size={24} color="var(--gold-vivid)" />
               <h2 style={{ fontSize: "var(--type-title)", fontWeight: 700, color: "var(--text-high)" }}>
-                {t.rashiFal.title} — {report.period_label}
+                {t.rashiFal.title} · {report.period_label}
               </h2>
             </div>
             <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-1)" }}>
@@ -325,7 +325,7 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
               {favourable
                 .map((g) => `${lang === "ne" ? (t.planets.names[g.planet as keyof typeof t.planets.names] || g.planet) : g.planet} (${lang === "ne" ? "भाव" : "House"} ${num(g.house_from_moon)})`)
                 .join("; ")}{" "}
-              — {lang === "ne" ? "यस अवधिमा यी क्षेत्रहरू उन्नतिशील रहनेछन्।" : "these areas flower this period."}
+              : {lang === "ne" ? "यस अवधिमा यी क्षेत्रहरू उन्नतिशील रहनेछन्।" : "these areas are favored this period."}
             </div>
           </div>
         )}
@@ -341,7 +341,7 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
               {challenging
                 .map((g) => `${lang === "ne" ? (t.planets.names[g.planet as keyof typeof t.planets.names] || g.planet) : g.planet} (${lang === "ne" ? "भाव" : "House"} ${num(g.house_from_moon)})`)
                 .join("; ")}{" "}
-              — {lang === "ne" ? "यी क्षेत्रहरूमा संयमता र सतर्कता अपनाउनुहोस्।" : "exercise restraint here."}
+              : {lang === "ne" ? "यी क्षेत्रहरूमा संयमता र सतर्कता अपनाउनुहोस्।" : "exercise restraint here."}
             </div>
           </div>
         )}

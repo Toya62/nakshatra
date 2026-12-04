@@ -421,7 +421,7 @@ export default function Home() {
           gap: "var(--space-3)",
         }}
       >
-        <div>Nakshatra — Swiss Ephemeris (pyswisseph) · BPHS Classical RAG</div>
+        <div>Nakshatra · Swiss Ephemeris (pyswisseph) · BPHS Classical RAG</div>
         <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "center" }}>
           <span>Ayanamsa: {(birthData.ayanamsa ?? "").replace("jhora_", "JHora ").replace(/_/g, " ")}</span>
           <span>·</span>

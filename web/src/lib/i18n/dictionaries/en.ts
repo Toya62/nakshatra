@@ -3,7 +3,7 @@ import type { TranslationSchema } from "../types.ts";
 export const en: TranslationSchema = {
   common: {
     appName: "NAKSHATRA",
-    tagline: "The Science of Light",
+    tagline: "Vedic Astrology & Ephemeris",
     loading: "Loading…",
     error: "Error",
     success: "Success",
@@ -211,7 +211,7 @@ export const en: TranslationSchema = {
   },
   panchanga: {
     title: "Daily Panchanga",
-    subtitle: "Sacred Fivefold Temporal Markers at Sunrise",
+    subtitle: "Fivefold Panchanga Markers at Sunrise",
     tithi: "Tithi (Lunar Day)",
     vara: "Vara (Solar Day)",
     nakshatra: "Nakshatra (Asterism)",
@@ -232,7 +232,7 @@ export const en: TranslationSchema = {
   },
   calendar: {
     title: "Calendar",
-    subtitle: "Month grid in AD and Bikram Sambat — tap a day for its panchanga",
+    subtitle: "Month grid in AD and Bikram Sambat; tap a day for its panchanga",
     today: "Today",
     dayPanchanga: "Panchanga for this day",
   },
@@ -415,7 +415,7 @@ export const en: TranslationSchema = {
     pairsCount: "pairs",
     housesCount: "houses",
     ghatiLord: "Ghati Lord",
-    ghatchakraNote: "Weekday lords cycled from the ghatis after sunrise — these are not the sign lords.",
+    ghatchakraNote: "Weekday lords cycled from the ghatis after sunrise (not the sign lords).",
     birthWeekday: "Birth weekday",
     ghatisAfterSunrise: "ghatis after sunrise",
   },
@@ -490,7 +490,7 @@ export const en: TranslationSchema = {
     },
     emptyTitle: "What the match will show",
     emptyDesc:
-      "Enter both birth details and calculate. No score is shown until both charts are cast — the eight kootas below are the checks the report runs, each with its point weight, followed by the Manglik Dosha analysis and the union recommendation.",
+      "Enter both birth details and calculate. No score is shown until both charts are cast. The eight kootas below are the checks the report runs, each with its point weight, followed by the Manglik Dosha analysis and the union recommendation.",
   },
   remedies: {
     title: "Lal Kitab Remedial Measures",
@@ -514,7 +514,7 @@ export const en: TranslationSchema = {
     count43Title: "⏳ 43-Day Uninterrupted Count:",
     count43Desc: "Perform only one planetary remedy at a time for 40 to 43 consecutive days without missing a single day. If broken, restart from day 1.",
     exaltedRuleTitle: "🚫 Never Strengthen Exalted Grahas:",
-    exaltedRuleDesc: "Never wear the gemstone of, or donate to strengthen, a planet in its own sign or exalted sign — it is already strong. Mantra, charity and seva to propitiate it during a difficult transit (such as Sade Sati) are still prescribed, which is why an exalted planet can still appear below.",
+    exaltedRuleDesc: "Never wear the gemstone of, or donate to strengthen, a planet in its own sign or exalted sign, as it is already strong. Mantra, charity and seva to propitiate it during a difficult transit (such as Sade Sati) are still prescribed, which is why an exalted planet can still appear below.",
     cleanRooftopsTitle: "🧹 Clean Rooftops (Rahu Shanti):",
     cleanRooftopsDesc: "Never keep unserviceable electrical scrap, fused bulbs, rusted iron, or broken furniture on the roof or under staircases.",
     filterAll: "All Afflicted Grahas",
