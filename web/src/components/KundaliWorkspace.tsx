@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Printer } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
@@ -39,6 +39,8 @@ export const KundaliWorkspace: React.FC<Props> = ({
 }) => {
   const { lang } = useLanguage();
   const isNe = lang === "ne";
+
+  const [rightVarga, setRightVarga] = useState("D9");
 
   const tabs: WorkspaceTabItem[] = [
     { id: "overview", label: isNe ? "लग्न + नवांश (D1+D9)" : "D1 + D9 & Grahas" },
@@ -88,7 +90,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
 
       {chartData && activeSub === "overview" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }}>
-          {/* Authentic Side-by-Side D1 Lagna + D9 Navamsha */}
+          {/* Authentic Side-by-Side D1 Lagna + Independent Right-Chart Varga */}
           <div className="dual-chart-grid">
             <div className="card" style={{ padding: "var(--space-4)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
@@ -110,16 +112,16 @@ export const KundaliWorkspace: React.FC<Props> = ({
             <div className="card" style={{ padding: "var(--space-4)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
                 <span className="serif-section" style={{ fontSize: "1rem", color: "var(--gold-bright)" }}>
-                  {isNe ? "नवांश कुण्डली (D9)" : "Navamsha Chart (D9)"}
+                  {isNe ? "तुलना कुण्डली" : "Comparison Chart"}
                 </span>
                 <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>
-                  {VARGA_NAMES.D9 || "D9 Navamsha"}
+                  {VARGA_NAMES[rightVarga] || rightVarga}
                 </span>
               </div>
               <KundaliView
                 chart={chartData}
-                selectedVarga="D9"
-                onVargaChange={() => {}}
+                selectedVarga={rightVarga}
+                onVargaChange={setRightVarga}
                 size={480}
               />
             </div>
