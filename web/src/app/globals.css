@@ -1254,7 +1254,9 @@ button:focus-visible {
 }
 
 /* Hide OpenUI Devtools SaaS upsell overlay in local development */
-[data-openui-devtools-auto-mount] {
+[data-openui-devtools-auto-mount],
+[class*="openui-devtools"],
+button[aria-label*="OpenUI"] {
   display: none !important;
 }
 

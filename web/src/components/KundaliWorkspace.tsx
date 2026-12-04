@@ -19,6 +19,8 @@ interface Props {
   onSubTabChange: (tab: string) => void;
   birthData: BirthDataInput;
   chartData: ChartData | null;
+  loadingChart: boolean;
+  chartError: string | null;
   selectedVarga: string;
   onVargaChange: (varga: string) => void;
   onPrintCheena: () => void;
@@ -29,6 +31,8 @@ export const KundaliWorkspace: React.FC<Props> = ({
   onSubTabChange,
   birthData,
   chartData,
+  loadingChart,
+  chartError,
   selectedVarga,
   onVargaChange,
   onPrintCheena,
@@ -76,7 +80,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
         </button>
       </div>
 
-      {!chartData && (
+      {!chartData && loadingChart && !chartError && (
         <div className="card" style={{ padding: "var(--space-5)", color: "var(--text-mid)" }}>
           {isNe ? "जन्म कुण्डली गणना हुँदैछ..." : "Calculating natal chart..."}
         </div>

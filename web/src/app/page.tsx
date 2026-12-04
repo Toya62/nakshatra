@@ -282,6 +282,8 @@ export default function Home() {
             onSubTabChange={handleSubTabChange}
             birthData={birthData}
             chartData={chartData}
+            loadingChart={loadingChart}
+            chartError={chartError}
             selectedVarga={selectedVarga}
             onVargaChange={handleVargaChange}
             onPrintCheena={handlePrintCheena}
