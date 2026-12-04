@@ -22,6 +22,7 @@ from nakshatra.ai.embeddings import (
     SentenceTransformerEmbedder,
 )
 from nakshatra.ai.openui import UiMode
+from nakshatra.ai.pipeline import default_pipeline
 from nakshatra.ai.retrieval import HybridRetriever, SearchResult
 from nakshatra.ai.synthesize import (
     Answer,
@@ -266,15 +267,17 @@ class RAGService:
     ) -> tuple[Answer, list[SearchResult]]:
         """Retrieve references and synthesize a cited answer."""
         retriever = self.load(index_dir)
-        results = retriever.search(question, top_k=top_k, birth_context=birth_context)
         synthesizer = self._get_synthesizer()
-        kwargs: dict[str, Any] = {"birth_context": birth_context, "language": language}
-        if ui_mode != "markdown":
-            kwargs["ui_mode"] = ui_mode
-        if chat_history:
-            kwargs["chat_history"] = chat_history
-        answer = synthesizer.synthesize(question, results, **kwargs)
-        return answer, results
+        return default_pipeline.run(
+            question,
+            retriever=retriever,
+            synthesizer=synthesizer,
+            top_k=top_k,
+            birth_context=birth_context,
+            language=language,
+            ui_mode=ui_mode,
+            chat_history=chat_history,
+        )
 
     def ask_stream(
         self,
@@ -288,12 +291,15 @@ class RAGService:
     ) -> tuple[Iterator[str], list[SearchResult], BaseSynthesizer]:
         """Retrieve references and stream synthesized answer tokens."""
         retriever = self.load(index_dir)
-        results = retriever.search(question, top_k=top_k, birth_context=birth_context)
         synthesizer = self._get_synthesizer()
-        kwargs: dict[str, Any] = {"birth_context": birth_context, "language": language}
-        if ui_mode != "markdown":
-            kwargs["ui_mode"] = ui_mode
-        if chat_history:
-            kwargs["chat_history"] = chat_history
-        stream = synthesizer.synthesize_stream(question, results, **kwargs)
+        stream, results = default_pipeline.stream(
+            question,
+            retriever=retriever,
+            synthesizer=synthesizer,
+            top_k=top_k,
+            birth_context=birth_context,
+            language=language,
+            ui_mode=ui_mode,
+            chat_history=chat_history,
+        )
         return stream, results, synthesizer
