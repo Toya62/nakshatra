@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Sidebar } from "@/components/Sidebar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
-import { BirthSummaryPill } from "@/components/BirthSummaryPill";
+import { BirthForm } from "@/components/BirthForm";
 import { TodayWorkspace } from "@/components/TodayWorkspace";
 import { KundaliWorkspace } from "@/components/KundaliWorkspace";
 import { TimingWorkspace } from "@/components/TimingWorkspace";
@@ -252,15 +252,16 @@ export default function Home() {
         <ActiveNativeBar
           birthData={birthData}
           chartData={chartData}
+          isEditing={showBirthEditor}
           onEditBirth={() => setShowBirthEditor((v) => !v)}
           onOpenCheena={handlePrintCheena}
         />
 
         {(showBirthEditor || !chartData) && (
-          <BirthSummaryPill
-            birthData={birthData}
-            hasChart={!!chartData}
+          <BirthForm
+            initialData={birthData}
             onSubmit={handleCalculateChart}
+            onCancel={chartData ? () => setShowBirthEditor(false) : undefined}
             loading={loadingChart}
           />
         )}

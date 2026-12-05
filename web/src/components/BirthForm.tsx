@@ -27,6 +27,7 @@ export const NEPALI_MONTHS = [
 interface Props {
   initialData?: BirthDataInput;
   onSubmit: (data: BirthDataInput) => void;
+  onCancel?: () => void;
   loading?: boolean;
 }
 
@@ -62,8 +63,8 @@ const COMMON_TIMEZONES = [
   { value: "UTC", label: "UTC (UTC +00:00) • Universal Time" },
 ];
 
-export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, loading }) => {
-  const { t } = useLanguage();
+export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onCancel, loading }) => {
+  const { t, lang } = useLanguage();
   // Store values as editable strings so users can clear inputs without getting trapped on "0"
   const [year, setYear] = useState(String(initialData?.year ?? 2000));
   const [month, setMonth] = useState(String(initialData?.month ?? 1));
@@ -452,6 +453,30 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, loading }) =
 
         {/* Preset quick buttons & Randomizer */}
         <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => {
+              const now = new Date();
+              setYear(String(now.getFullYear()));
+              setMonth(String(now.getMonth() + 1));
+              setDay(String(now.getDate()));
+              setHour(String(now.getHours()));
+              setMinute(String(now.getMinutes()));
+              setSecond(String(now.getSeconds()));
+            }}
+            className="chip"
+            style={{
+              borderColor: "var(--border-subtle)",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "var(--space-1)",
+              fontWeight: 600,
+            }}
+            title="Use current date and time"
+          >
+            <Clock size={12} aria-hidden="true" />
+            {lang === "ne" ? "अहिले" : "Now"}
+          </button>
           <button
             type="button"
             onClick={handleRandomize}
@@ -902,10 +927,22 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, loading }) =
           </div>
         </div>
 
-        <button type="submit" disabled={loading} className="btn-primary" aria-label="Calculate birth chart">
-          <Compass size={16} aria-hidden="true" />
-          {loading ? t.common.calculating : t.birthForm.calculateBtn}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginLeft: "auto" }}>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="btn-ghost"
+              style={{ padding: "8px 14px" }}
+            >
+              {lang === "ne" ? "रद्द गर्नुहोस्" : "Cancel"}
+            </button>
+          )}
+          <button type="submit" disabled={loading} className="btn-primary" aria-label="Calculate birth chart">
+            <Compass size={16} aria-hidden="true" />
+            {loading ? t.common.calculating : t.birthForm.calculateBtn}
+          </button>
+        </div>
       </div>
     </form>
   );

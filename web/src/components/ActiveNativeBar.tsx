@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Edit3, FileText } from "lucide-react";
+import { Edit3, FileText, X } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { formatDateByLang, formatNumber } from "@/lib/i18n/formatters";
@@ -9,6 +9,7 @@ import { formatDateByLang, formatNumber } from "@/lib/i18n/formatters";
 interface Props {
   birthData: BirthDataInput;
   chartData: ChartData | null;
+  isEditing?: boolean;
   onEditBirth: () => void;
   onOpenCheena: () => void;
 }
@@ -16,6 +17,7 @@ interface Props {
 export const ActiveNativeBar: React.FC<Props> = ({
   birthData,
   chartData,
+  isEditing = false,
   onEditBirth,
   onOpenCheena,
 }) => {
@@ -78,9 +80,14 @@ export const ActiveNativeBar: React.FC<Props> = ({
       </div>
 
       <div className="active-native-actions">
-        <button type="button" onClick={onEditBirth} className="native-btn">
-          <Edit3 size={13} aria-hidden="true" />
-          <span>{isNe ? "विवरण सम्पादन" : "Edit Birth"}</span>
+        <button
+          type="button"
+          onClick={onEditBirth}
+          className={`native-btn${isEditing ? " native-btn-accent" : ""}`}
+          aria-expanded={isEditing}
+        >
+          {isEditing ? <X size={13} aria-hidden="true" /> : <Edit3 size={13} aria-hidden="true" />}
+          <span>{isEditing ? (isNe ? "बन्द" : "Close") : (isNe ? "विवरण सम्पादन" : "Edit Birth")}</span>
         </button>
         <button type="button" onClick={onOpenCheena} className="native-btn native-btn-accent">
           <FileText size={13} aria-hidden="true" />
