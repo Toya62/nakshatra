@@ -28,6 +28,8 @@ import {
   RashiFalInput,
 } from "./types";
 
+import { normalizeChartData } from "./chartData";
+
 const getApiBaseUrl = (): string => {
   if (typeof window !== "undefined") {
     if ((window as unknown as { __NAKSHATRA_API_URL__?: string }).__NAKSHATRA_API_URL__) {
@@ -89,7 +91,7 @@ export async function fetchChart(input: BirthDataInput): Promise<ChartData> {
   }
 
   const json = await res.json();
-  return json.data;
+  return normalizeChartData(json.data);
 }
 
 export async function fetchTransits(

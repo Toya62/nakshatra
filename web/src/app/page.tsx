@@ -14,6 +14,7 @@ import { CheenaPrintView } from "@/components/CheenaPrintView";
 import { BottomNav } from "@/components/BottomNav";
 import { BirthDataInput, ChartData, getBirthKey } from "@/lib/types";
 import { fetchChart, checkApiHealth } from "@/lib/api";
+import { normalizeChartData } from "@/lib/chartData";
 import { Sparkles } from "lucide-react";
 import { getRandomBirthData, NEUTRAL_SSR_BIRTH_DATA, isPersonalDob } from "@/lib/randomBirth";
 import {
@@ -184,7 +185,9 @@ export default function Home() {
         if (savedChart) {
           const parsedChart = JSON.parse(savedChart);
           if (parsedChart && parsedChart.planets && parsedChart.houses && !isPersonalDob(parsedChart.birth_data)) {
-            setChartData(parsedChart);
+            // Same normalization as fetchChart: a cached payload is the raw
+            // API shape (birth_data, ayanamsa string), not ChartData.
+            setChartData(normalizeChartData(parsedChart));
             hasCachedChart = true;
           }
         }
