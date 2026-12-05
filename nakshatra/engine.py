@@ -85,8 +85,8 @@ class JyotishEngine:
         bride_birth: BirthData | ChartData,
         groom_birth: BirthData | ChartData,
         *,
-        bride_name: str = "Bride",
-        groom_name: str = "Groom",
+        bride_name: str | None = "Bride",
+        groom_name: str | None = "Groom",
         ayanamsa: Ayanamsa | None = None,
         house_system: HouseSystem | None = None,
     ) -> CompatibilityReport:
@@ -128,8 +128,8 @@ class JyotishEngine:
         return calculate_compatibility(
             bride_chart,
             groom_chart,
-            bride_name=bride_name,
-            groom_name=groom_name,
+            bride_name=bride_name or "Bride",
+            groom_name=groom_name or "Groom",
         )
 
     def transits(

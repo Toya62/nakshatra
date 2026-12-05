@@ -23,7 +23,7 @@ def _sample_birth() -> BirthData:
 
 
 def test_engine_natal_chart_matches_core_defaults():
-    from nakshatra.engine import JyotishEngine, default_engine
+    from nakshatra.engine import default_engine
 
     birth = _sample_birth()
     assert default_engine.default_ayanamsa == Ayanamsa.JHORA_LAHIRI

@@ -390,7 +390,7 @@ def consult_scripture_rag(
             birth_longitude,
             birth_timezone,
         )
-        c = calculate_chart(b)
+        c = default_engine.natal_chart(b)
         birth_ctx = c.model_dump()
 
     try:

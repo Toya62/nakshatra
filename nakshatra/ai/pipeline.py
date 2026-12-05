@@ -18,6 +18,7 @@ class RetrieverProtocol(Protocol):
         self,
         query: str,
         top_k: int = 5,
+        *,
         birth_context: dict[str, Any] | None = None,
     ) -> list[SearchResult]: ...
 

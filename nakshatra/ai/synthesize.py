@@ -127,6 +127,7 @@ class BaseSynthesizer(ABC):
         results: list[SearchResult],
         birth_context: dict[str, Any] | None = None,
         language: SupportedLanguage = "en",
+        ui_mode: UiMode = "markdown",
         chat_history: list[dict] | None = None,
     ) -> Answer:
         """Generate an answer from retrieved search results."""
@@ -296,7 +297,7 @@ def build_prompt(
             "Explain the interpretive framework clearly, and guide the seeker to provide their exact birth date, "
             "time, and location to calculate personalized date ranges down to specific months and weeks.]\n"
         )
-    
+
     # Include conversation history for multi-turn context
     if chat_history:
         lines.append("\nConversation History (most recent last):")
@@ -308,7 +309,7 @@ def build_prompt(
             else:
                 lines.append(f"Jyotishi: {content}")
         lines.append("")
-    
+
     lines.append(f"Question: {question}")
 
     if intent == ConsultationIntent.NATAL_IDENTITY:
@@ -1063,7 +1064,7 @@ class FallbackSynthesizer(BaseSynthesizer):
     without API keys.
     """
 
-    def synthesize(
+    def synthesize(  # type: ignore[override]
         self,
         question: str,
         results: list[SearchResult],

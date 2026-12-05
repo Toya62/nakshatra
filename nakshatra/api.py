@@ -49,11 +49,9 @@ from nakshatra.chakra import (
 )
 from nakshatra.compatibility import (
     CompatibilityReport,
-    calculate_compatibility,
     evaluate_chart_kuja_dosha,
 )
 from nakshatra.config import settings
-from nakshatra.engine import default_engine
 from nakshatra.core import (
     Ayanamsa,
     BirthData,
@@ -63,6 +61,7 @@ from nakshatra.core import (
 )
 from nakshatra.dasha_systems import calculate_tribhagi_dasha, calculate_yogini_dasha
 from nakshatra.doshas import analyze_all_doshas
+from nakshatra.engine import default_engine
 from nakshatra.geocoding import (
     PlaceResult,
     TimezoneOffsetInfo,
@@ -75,7 +74,6 @@ from nakshatra.kalsarp import (
 from nakshatra.licensing import get_licensing_statement
 from nakshatra.muhurtha import (
     MuhurthaReport,
-    calculate_muhurtha,
 )
 from nakshatra.panchanga import PanchangaData, calculate_panchanga
 from nakshatra.privacy import (
