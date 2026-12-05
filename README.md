@@ -219,9 +219,10 @@ Add to `claude_desktop_config.json`:
 ├─────────────────────────────────────────────────────────────────────────────┤
 │                                                                             │
 │  [FRONTEND APPS]                                                            │
-│  ├─ Next.js 16.4 Web App (North Indian Kundali, 120-Yr Timeline, Remedies) │
-│  ├─ Dual-Theme UI (Cosmic Obsidian Slate #080b14 / Warm Alabaster Cream)   │
-│  ├─ Responsive Collapsible Sidebar (Desktop Slim 56px / Mobile Drawer)      │
+│  ├─ Next.js 16.4 Web App (5 Workspaces, D1+D9 Dual Charts, 120-Yr Timeline)  │
+│  ├─ Dual-Theme UI (Observatory Dark #080b14 / Patrika Parchment #faf6ee)    │
+│  ├─ Typography (Cinzel, Outfit, JetBrains Mono, Noto Sans Devanagari)       │
+│  ├─ Responsive Navigation (Desktop 72px Slim Rail / Mobile 5-Tab BottomNav) │
 │  └─ Hugging Face Space Gradio 6.30 (ZeroGPU keepalive)                      │
 │                                                                             │
 │  [API & PROTOCOLS]                                                          │
@@ -296,7 +297,16 @@ Tested against reference charts exported from Jagannatha Hora:
 - **Nakshatras & Padas**: 100% exact match across all bodies.
 - **Ashtakavarga**: 100% exact match for Sun, Mars, Mercury, Jupiter, and Saturn; canonical 337 grand total.
 - **Vimshottari Dasha**: Mahadashas, Antardashas, and Pratyantardashas align to sub-day accuracy.
-- **Test Suite**: 256 automated tests passing across Python 3.10, 3.11, and 3.12.
+- **Test Suite**: 486+ automated backend tests (`pytest`) plus frontend i18n, varga, chart layout, routing, export, and typography audit tests.
+
+---
+
+## Design System, Fonts & Styles
+
+- **Self-Hosted Fonts (`next/font/google`)**: `Cinzel` (`--font-serif` display & chart numerals), `Outfit` (`--font-sans` UI body), `JetBrains Mono` (`--font-mono` `tabular-nums` planetary degrees & dates), and `Noto Sans Devanagari` (`--font-devanagari` with `1.62` optical line-height for Nepali).
+- **Readable Type Scale (`globals.css`)**: `17px` body (`--type-body`), `16px` tabular data (`--type-data`), `15px` labels (`--type-label`), `13.6px` metadata (`--type-micro`), with `>= 12px` UI floor and `16px` mobile inputs.
+- **Themes & Tokens**: Warm Nepali Patrika Parchment Light Mode (`#f5efe2` / `#faf6ee`, `#9a5b13` burnished brass) and Observatory Dark Mode (`#080b14`), plus targeted `180ms cubic-bezier(0.16, 1, 0.3, 1)` tactile transitions and `prefers-reduced-motion` support.
+- **Brand Assets**: Pure SVG Surya-Bindu mark (`web/public/logo-mark.svg`), `16px–64px` favicon (`web/public/favicon.svg`), and PWA manifest (`web/public/manifest.webmanifest`).
 
 ---
 
@@ -317,7 +327,7 @@ mypy nakshatra
 
 ## License & Attribution
 
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE) for details.
+This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**; see [LICENSE](LICENSE) for details.
 
 ### Special Notice Regarding Swiss Ephemeris (`pyswisseph`)
 The Swiss Ephemeris portion of this software is copyright © 1997-2026 by **Astrodienst AG**, Switzerland. It is dual-licensed under the **GNU AGPL v3** or a **commercial license** directly from Astrodienst AG ([astro.com/swisseph](https://www.astro.com/swisseph/)).
