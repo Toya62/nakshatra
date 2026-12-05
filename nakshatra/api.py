@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 from calendar import monthrange
 from collections.abc import AsyncIterator
@@ -1669,12 +1670,17 @@ async def rag_ask(
             chart = _build_chart(request.birth)
             birth_context = chart.model_dump()
             missing_parts = _attach_chart_derived_context(chart, birth_context)
+        effective_language = (
+            "ne"
+            if re.search(r"[\u0900-\u097F]", request.question)
+            else request.language
+        )
         answer, references = _rag_service.ask(
             request.question,
             index_dir=request.index_dir,
             top_k=request.top_k,
             birth_context=birth_context,
-            language=request.language,
+            language=effective_language,
             ui_mode=request.ui_mode,
             chat_history=[m.model_dump() for m in request.chat_history],
         )
@@ -1725,6 +1731,12 @@ async def rag_ask_stream(
         birth_context = chart.model_dump()
         _attach_chart_derived_context(chart, birth_context)
 
+    effective_language = (
+        "ne"
+        if re.search(r"[\u0900-\u097F]", request.question)
+        else request.language
+    )
+
     async def event_generator() -> AsyncIterator[str]:
         try:
             stream, references, synthesizer = _rag_service.ask_stream(
@@ -1732,7 +1744,7 @@ async def rag_ask_stream(
                 index_dir=request.index_dir,
                 top_k=request.top_k,
                 birth_context=birth_context,
-                language=request.language,
+                language=effective_language,
                 ui_mode=request.ui_mode,
                 chat_history=[m.model_dump() for m in request.chat_history],
             )

@@ -229,6 +229,14 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
         }}
       >
         <defs>
+          <linearGradient id="southBgGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="var(--bg-card)" />
+            <stop offset="100%" stopColor="var(--bg-base)" />
+          </linearGradient>
+          <linearGradient id="southLagnaGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="var(--gold-vivid)" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="var(--gold-vivid)" stopOpacity="0.05" />
+          </linearGradient>
           <linearGradient id="southKendraGrad" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="var(--gold-primary)" stopOpacity="0.14" />
             <stop offset="100%" stopColor="var(--gold-primary)" stopOpacity="0.04" />
@@ -257,9 +265,9 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           const planets = signPlanets[signNum] || [];
           const meta = ZODIAC_METADATA[signNum];
 
-          let fill = "var(--chart-bg)";
+          let fill = "url(#southBgGrad)";
           if (isHovered) fill = "var(--gold-dim)";
-          else if (isLagna) fill = "rgba(var(--gold-vivid), 0.12)";
+          else if (isLagna) fill = "url(#southLagnaGrad)";
           else if (isKendra) fill = "url(#southKendraGrad)";
           else if (isTrikona) fill = "url(#southTrikonaGrad)";
           else if (isDusthana) fill = "url(#southDusthanaGrad)";

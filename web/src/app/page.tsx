@@ -48,6 +48,7 @@ export default function Home() {
   const [chartData, setChartData] = useState<ChartData | null>(null);
   const [loadingChart, setLoadingChart] = useState(false);
   const [chartError, setChartError] = useState<string | null>(null);
+  const [printNotice, setPrintNotice] = useState<string | null>(null);
 
   useEffect(() => {
     checkApiHealth().then(({ status }) => {
@@ -206,6 +207,10 @@ export default function Home() {
 
   const handlePrintCheena = () => {
     if (typeof window !== "undefined") {
+      setPrintNotice(
+        "Opening print dialog — choose 'Save as PDF' to export Cheena. If blocked, allow popups/print for this site."
+      );
+      window.setTimeout(() => setPrintNotice(null), 5000);
       window.print();
     }
   };
@@ -267,6 +272,33 @@ export default function Home() {
             role="alert"
           >
             Failed to compute chart: {chartError}
+          </div>
+        )}
+
+        {printNotice && (
+          <div
+            className="card"
+            style={{
+              padding: "var(--space-3) var(--space-4)",
+              color: "var(--gold-bright)",
+              borderColor: "var(--border-gold)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "var(--space-3)",
+              fontSize: "var(--type-small)",
+            }}
+            role="status"
+          >
+            <span>{printNotice}</span>
+            <button
+              type="button"
+              className="native-btn"
+              onClick={() => setPrintNotice(null)}
+              style={{ padding: "2px 8px" }}
+            >
+              Dismiss
+            </button>
           </div>
         )}
 

@@ -287,7 +287,7 @@ export const en: TranslationSchema = {
     fromNatalMoon: "from Natal Moon in",
     ashtamaShani: "Ashtama Shani (8th House)",
     kantakaShani: "Kantaka Shani (4th/10th)",
-    doubleTransit: "DHISHTI / DOUBLE TRANSIT",
+    doubleTransit: "DHRISHTI / DOUBLE TRANSIT",
     auspicious: "AUSPICIOUS",
     doubleTransitHouses: "Houses:",
     noDoubleTransit: "No Double Transit Active",

@@ -49,6 +49,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
     { id: "special-lagnas", label: isNe ? "विशेष लग्न" : "Special Lagnas" },
     { id: "chakra", label: isNe ? "चक्र" : "Chakras" },
     { id: "varshaphal", label: isNe ? "वर्षफल" : "Varshaphal" },
+    { id: "cheena", label: isNe ? "चिना (PDF)" : "Cheena (PDF)" },
   ];
 
   const activeSub = tabs.some((t) => t.id === subTab) ? subTab : "overview";
@@ -146,6 +147,36 @@ export const KundaliWorkspace: React.FC<Props> = ({
       {chartData && activeSub === "chakra" && <ChakraView birth={birthData} />}
 
       {chartData && activeSub === "varshaphal" && <VarshaphalView birth={birthData} />}
+
+      {chartData && activeSub === "cheena" && (
+        <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
+            <div>
+              <h2 className="serif-section" style={{ fontSize: "1.15rem", color: "var(--gold-bright)", margin: 0 }}>
+                {isNe ? "जन्म चिना / प्रिन्टयोग्य कुण्डली" : "Janma Cheena / Printable Horoscope"}
+              </h2>
+              <p style={{ margin: "4px 0 0", color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
+                {isNe
+                  ? `${birthData.place_name || "स्थान"} • ${birthData.year}-${String(birthData.month).padStart(2, "0")}-${String(birthData.day).padStart(2, "0")} • लग्न: ${chartData.ascendant.sign}`
+                  : `${birthData.place_name || "Birthplace"} • ${birthData.year}-${String(birthData.month).padStart(2, "0")}-${String(birthData.day).padStart(2, "0")} • Lagna: ${chartData.ascendant.sign}`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onPrintCheena}
+              className="native-btn native-btn-accent"
+            >
+              <Printer size={14} aria-hidden="true" />
+              <span>{isNe ? "चिना प्रिन्ट / PDF सेभ गर्नुहोस्" : "Print / Save Cheena PDF"}</span>
+            </button>
+          </div>
+          <p style={{ margin: 0, color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
+            {isNe
+              ? "माथिको बटन थिच्दा ब्राउजरको प्रिन्ट संवाद खुल्नेछ, जहाँबाट 'Save as PDF' छनोट गरी पारम्परिक चिना डाउनलोड गर्न सकिन्छ।"
+              : "Clicking Print opens your browser print dialog formatted for a traditional Janma Cheena sheet. Choose 'Save as PDF' to export."}
+          </p>
+        </div>
+      )}
     </div>
   );
 };

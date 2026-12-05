@@ -18,6 +18,8 @@ interface Message {
 
 interface Props {
   birth?: BirthDataInput;
+  initialQuestion?: string | null;
+  onInitialQuestionConsumed?: () => void;
 }
 
 const SAMPLE_QUESTIONS = [
@@ -33,7 +35,11 @@ const INITIAL_MESSAGE: Message = {
   text: "Namaste. I am your Nakshatra Vedic Consultant, grounded in authentic classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question or query your chart placements.",
 };
 
-export const ConsultationView: React.FC<Props> = ({ birth }) => {
+export const ConsultationView: React.FC<Props> = ({
+  birth,
+  initialQuestion,
+  onInitialQuestionConsumed,
+}) => {
   const { t, lang } = useLanguage();
   const currentChartKey = getBirthKey(birth);
   const initialText = lang === "ne"
@@ -182,6 +188,8 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
     };
   }, []);
 
+  const handleSendRef = useRef<(q?: string) => void>(() => {});
+
   const handleStop = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -308,7 +316,7 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
         includeChart ? birth : undefined,
         4,
         controller.signal,
-        lang,
+        /[\u0900-\u097F]/.test(q) ? "ne" : lang,
         uiMode,
         chatHistory
       );
@@ -334,6 +342,17 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
       abortControllerRef.current = null;
     }
   };
+
+  useEffect(() => {
+    handleSendRef.current = handleSend;
+  });
+
+  useEffect(() => {
+    const trimmed = initialQuestion?.trim();
+    if (!trimmed) return;
+    onInitialQuestionConsumed?.();
+    handleSendRef.current(trimmed);
+  }, [initialQuestion, onInitialQuestionConsumed]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "960px", margin: "0 auto", width: "100%", minWidth: 0 }}>
@@ -1019,7 +1038,7 @@ export const ConsultationView: React.FC<Props> = ({ birth }) => {
                   </div>
                 ) : (
                   <div style={{ color: "var(--text-mid)", fontSize: "var(--type-body)" }}>
-                    General introductory greeting. Ask a specific question to invoke RAG verse retrieval.
+                    No classical verses were retrieved for this response (corpus index may be unavailable or query matched no indexed passages).
                   </div>
                 )}
               </div>

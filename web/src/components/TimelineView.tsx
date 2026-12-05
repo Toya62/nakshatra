@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { BirthDataInput, ChartData, DashaPeriod, BikramSambatDate, DevanagariNomenclature } from "@/lib/types";
 import { fetchBikramSambat, fetchNomenclature } from "@/lib/api";
-import { Clock, Calendar, Sparkles, AlertCircle, Compass, Eye } from "lucide-react";
+import { Clock, Calendar, Sparkles, Compass, Eye } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
@@ -25,11 +25,6 @@ const GRAHA_COLORS: Record<string, { bg: string; border: string; text: string }>
   "South Node": { bg: "var(--bg-subtle)", border: "var(--graha-ketu)", text: "var(--graha-ketu)" },
 };
 
-const ZODIAC_SIGNS = [
-  "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-  "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"
-];
-
 export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
   const { t, lang, num } = useLanguage();
   const [useDevanagari, setUseDevanagari] = useState<boolean>(false);
@@ -38,7 +33,6 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
   const [nomenclature, setNomenclature] = useState<DevanagariNomenclature | null>(null);
   const [selectedMd, setSelectedMd] = useState<DashaPeriod | null>(null);
   const [selectedAd, setSelectedAd] = useState<DashaPeriod | null>(null);
-  const [showSadeSati, setShowSadeSati] = useState<boolean>(true);
 
   // Load Bikram Sambat date and Devanagari dictionary
   useEffect(() => {
@@ -91,45 +85,6 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
   }, [mahadashas, birthEpochMs]);
 
   const totalTimelineSpanMs = Math.max(1, timelineBounds.endMs - timelineBounds.startMs);
-
-  // Approximate Sade Sati windows across seeker's 100 years
-  // Natal Moon sign index (0 = Aries ... 11 = Pisces)
-  const sadeSatiWindows = useMemo(() => {
-    if (!chart) return [];
-    const moon = chart.planets.find((p) => p.name === "Moon");
-    if (!moon) return [];
-    const moonSignIdx = ZODIAC_SIGNS.indexOf(moon.sign);
-    if (moonSignIdx === -1) return [];
-
-    // Saturn takes ~29.45 years per zodiac revolution (~2.45 years per sign)
-    // Find approximate historical and future Sade Sati windows (Moon - 1, Moon, Moon + 1)
-    // Anchor: Saturn entered Pisces (sign index 11) ~March 2025
-    const anchorYear = 2025.2;
-    const anchorSaturnSign = 11; // Pisces
-
-    const windows: Array<{ startAge: number; endAge: number; phaseName: string; approxYear: number }> = [];
-
-    // Check cycles within age 0 to 100
-    for (let cycle = -2; cycle <= 4; cycle++) {
-      // Saturn reaches moonSignIdx - 1 (12th from Moon)
-      const signDiff = (moonSignIdx - 1 - anchorSaturnSign + 12) % 12;
-      const startYear = anchorYear + (cycle * 29.45) + (signDiff * 2.45);
-      const endYear = startYear + 7.5; // 3 signs * 2.5 years
-
-      const startAge = startYear - birth.year;
-      const endAge = endYear - birth.year;
-
-      if (endAge > 0 && startAge < 100) {
-        windows.push({
-          startAge: Math.max(0, startAge),
-          endAge: Math.min(105, endAge),
-          phaseName: "Saturn Sade Sati (7.5-Yr Karmic Realignment)",
-          approxYear: Math.round(startYear),
-        });
-      }
-    }
-    return windows;
-  }, [chart, birth.year]);
 
   const translateGraha = (name: string): string => {
     const normalized = name === "North Node" ? "Rahu" : name === "South Node" ? "Ketu" : name;
@@ -196,10 +151,9 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
               {isDevanagari ? "संस्कृत (Devanagari)" : "English / IAST"}
             </button>
 
-            {/* Sade Sati Toggle */}
-            <button
-              onClick={() => setShowSadeSati((prev) => !prev)}
-              className={`badge ${showSadeSati ? "badge-rose" : "badge-cyan"}`}
+            <a
+              href="#doshas"
+              className="badge badge-cyan"
               style={{
                 cursor: "pointer",
                 padding: "7px 14px",
@@ -207,13 +161,14 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
                 display: "flex",
                 alignItems: "center",
                 gap: "6px",
-                background: showSadeSati ? "var(--rose-dim)" : "var(--bg-subtle)",
+                background: "var(--bg-subtle)",
                 fontWeight: 600,
+                textDecoration: "none",
               }}
             >
               <Compass size={14} />
-              {showSadeSati ? t.dasha.sadeSatiToggleVisible : t.dasha.sadeSatiToggleHidden}
-            </button>
+              {lang === "ne" ? "दोष केन्द्र (साढेसाती)" : "Exact Sade Sati in Dosha Center"}
+            </a>
           </div>
         </div>
 
@@ -397,32 +352,11 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
           })()}
         </div>
 
-        {/* Sade Sati Historical & Future Windows Overlay */}
-        {showSadeSati && sadeSatiWindows.length > 0 && (
-          <div style={{ marginTop: "16px" }}>
-            <div style={{ fontSize: "0.78rem", color: "var(--rose)", fontWeight: 700, marginBottom: "8px", display: "flex", alignItems: "center", gap: "6px" }}>
-              <AlertCircle size={14} color="var(--rose)" />
-              Transiting Saturn Sade Sati Windows (Age-calibrated 7.5-Year Cycles):
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
-              {sadeSatiWindows.map((win, i) => (
-                <div
-                  key={i}
-                  style={{
-                    padding: "6px 12px",
-                    borderRadius: "8px",
-                    background: "var(--rose-dim)",
-                    border: "1px solid var(--rose)",
-                    fontSize: "0.76rem",
-                    color: "var(--rose)",
-                  }}
-                >
-                  <strong>{t.varshaphal.age} {num(win.startAge.toFixed(1))} – {num(win.endAge.toFixed(1))}</strong> (~{num(win.approxYear)} AD)
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <div style={{ marginTop: "12px", fontSize: "0.78rem", color: "var(--text-mid)" }}>
+          {lang === "ne"
+            ? "स्विस इफेमेरिसमा आधारित सटीक साढेसाती मितिहरूको लागि दोष केन्द्र हेर्नुहोस्।"
+            : "For exact Swiss Ephemeris Sade Sati dates and phases, open Match & Doshas → Dosha Center."}
+        </div>
       </div>
 
       {/* Selected Mahadasha Deep Dive: Antardashas Grid */}
