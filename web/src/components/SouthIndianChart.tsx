@@ -257,9 +257,9 @@ export const SouthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           const planets = signPlanets[signNum] || [];
           const meta = ZODIAC_METADATA[signNum];
 
-          let fill = "var(--chart-bg)";
+          let fill = "var(--bg-card)";
           if (isHovered) fill = "var(--gold-dim)";
-          else if (isLagna) fill = "rgba(var(--gold-vivid), 0.12)";
+          else if (isLagna) fill = "var(--gold-dim)";
           else if (isKendra) fill = "url(#southKendraGrad)";
           else if (isTrikona) fill = "url(#southTrikonaGrad)";
           else if (isDusthana) fill = "url(#southDusthanaGrad)";
