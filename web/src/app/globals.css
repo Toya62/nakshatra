@@ -14,12 +14,12 @@
 
   /* Typography — Next.js Self-Hosted Fonts with zero layout shift */
   --font-serif:   var(--font-cinzel), 'Cinzel', Georgia, serif;
-  --font-sans:    var(--font-outfit), var(--font-devanagari), 'Noto Sans Devanagari', 'Mukta', 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-sans:    var(--font-ibm-plex-sans), var(--font-devanagari), 'Noto Sans Devanagari', 'Mukta', system-ui, -apple-system, sans-serif;
   --font-mono:    var(--font-mono-jb), 'JetBrains Mono', monospace;
 }
 
 html[lang="ne"] {
-  --font-sans: var(--font-devanagari), 'Noto Sans Devanagari', var(--font-outfit), 'Mukta', system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-devanagari), 'Noto Sans Devanagari', var(--font-ibm-plex-sans), 'Mukta', system-ui, -apple-system, sans-serif;
   line-height: 1.5;
 }
 

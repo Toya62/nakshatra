@@ -221,7 +221,7 @@ Add to `claude_desktop_config.json`:
 │  [FRONTEND APPS]                                                            │
 │  ├─ Next.js 16.4 Web App (5 Workspaces, D1+D9 Dual Charts, 120-Yr Timeline)  │
 │  ├─ Dual-Theme UI (Observatory Dark #080b14 / Patrika Parchment #faf6ee)    │
-│  ├─ Typography (Cinzel, Outfit, JetBrains Mono, Noto Sans Devanagari)       │
+│  ├─ Typography (Cinzel, IBM Plex Sans, JetBrains Mono, Noto Sans Devanagari)│
 │  ├─ Responsive Navigation (Desktop 72px Slim Rail / Mobile 5-Tab BottomNav) │
 │  └─ Hugging Face Space Gradio 6.30 (ZeroGPU keepalive)                      │
 │                                                                             │
@@ -303,7 +303,7 @@ Tested against reference charts exported from Jagannatha Hora:
 
 ## Design System, Fonts & Styles
 
-- **Self-Hosted Fonts (`next/font/google`)**: `Cinzel` (`--font-serif` display & chart numerals), `Outfit` (`--font-sans` UI body), `JetBrains Mono` (`--font-mono` `tabular-nums` planetary degrees & dates), and `Noto Sans Devanagari` (`--font-devanagari` with `1.62` optical line-height for Nepali).
+- **Self-Hosted Fonts (`next/font/google`)**: `Cinzel` (`--font-serif` brand wordmark & chart numerals), `IBM Plex Sans` (`--font-sans` UI body), `JetBrains Mono` (`--font-mono` `tabular-nums` planetary degrees & dates), and `Noto Sans Devanagari` (`--font-devanagari` with `1.62` optical line-height for Nepali).
 - **Readable Type Scale (`globals.css`)**: `17px` body (`--type-body`), `16px` tabular data (`--type-data`), `15px` labels (`--type-label`), `13.6px` metadata (`--type-micro`), with `>= 12px` UI floor and `16px` mobile inputs.
 - **Themes & Tokens**: Warm Nepali Patrika Parchment Light Mode (`#f5efe2` / `#faf6ee`, `#9a5b13` burnished brass) and Observatory Dark Mode (`#080b14`), plus targeted `180ms cubic-bezier(0.16, 1, 0.3, 1)` tactile transitions and `prefers-reduced-motion` support.
 - **Brand Assets**: Pure SVG Surya-Bindu mark (`web/public/logo-mark.svg`), `16px–64px` favicon (`web/public/favicon.svg`), and PWA manifest (`web/public/manifest.webmanifest`).
