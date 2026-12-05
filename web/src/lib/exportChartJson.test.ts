@@ -78,6 +78,14 @@ test("buildFormattedChartExport organizes core and extended Jyotish sections cle
       mahadashas: [],
     },
     vargas: { D1: {}, D9: {} },
+    ashtakavarga: {
+      sarvashtakavarga: [28, 30, 25, 31, 29, 27, 26, 32, 28, 30, 26, 25],
+      bhinnashtakavarga: {},
+    },
+    panchanga: { tithi: { name: "Dashami" } },
+    shadbala: { Sun: { total_rupas: 6.2 } },
+    upagrahas: { Gulika: { sign: "Leo" } },
+    yogas: { active_yogas: ["Budhaditya"] },
   };
 
   const out = buildFormattedChartExport(sampleChart, {
@@ -90,6 +98,11 @@ test("buildFormattedChartExport organizes core and extended Jyotish sections cle
   assert.equal(out.schema, "nakshatra.chart.v2");
   assert.equal(out.lineage.ayanamsa, "jhora_lahiri");
   assert.equal(out.lagna_and_moon.moon?.sign, "Capricorn");
+  assert.deepEqual(out.sav, [28, 30, 25, 31, 29, 27, 26, 32, 28, 30, 26, 25]);
+  assert.deepEqual(out.panchanga, { tithi: { name: "Dashami" } });
+  assert.deepEqual(out.shadbala, { Sun: { total_rupas: 6.2 } });
+  assert.deepEqual(out.upagrahas, { Gulika: { sign: "Leo" } });
+  assert.deepEqual(out.yogas, { active_yogas: ["Budhaditya"] });
   assert.deepEqual(out.doshas, { mangalik: false });
   assert.deepEqual(out.dashas.extended, { yogini: [] });
 });

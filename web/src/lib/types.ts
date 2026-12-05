@@ -88,8 +88,13 @@ export interface ChartData {
   ketu: PlanetPosition;
   houses: { index: number; sign: string; degree: number }[];
   vargas?: Record<string, Record<string, string>>;
+  d10_chart?: unknown;
   dashas?: VimshottariData;
   ashtakavarga?: AshtakavargaData;
+  shadbala?: unknown;
+  upagrahas?: unknown;
+  panchanga?: unknown;
+  yogas?: unknown;
   ayanamsa: { name: string; value: string };
   birth: BirthDataInput;
   vedic_aspects?: VedicAspect[];
