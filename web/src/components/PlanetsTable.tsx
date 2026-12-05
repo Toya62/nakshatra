@@ -76,8 +76,16 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
       a.href = url;
       const dateSlug = `${birth.year}-${String(birth.month).padStart(2, "0")}-${String(birth.day).padStart(2, "0")}`;
       a.download = `nakshatra_chart_${dateSlug}.json`;
+      // The anchor must be in the document for the download to start in
+      // Safari/WebKit; a detached anchor click is silently ignored there.
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
+    } catch (err) {
+      // Previously this failed silently (try/finally only): a broken export
+      // just flipped the button back to "JSON" with no download and no clue.
+      console.error("Failed to download chart JSON:", err);
     } finally {
       setExporting(false);
     }
