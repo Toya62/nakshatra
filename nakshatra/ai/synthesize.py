@@ -246,10 +246,12 @@ def build_prompt(
             intent = classify_intent(question)
 
     is_ne = (language or "").lower().strip() in ("ne", "nepali", "nep")
-    lines = ["References:"]
-    for index, result in enumerate(results, start=1):
-        lines.append(f"{_citation_label(index, result)}: {result.chunk.text}")
-    lines.append("")
+    lines: list[str] = []
+    if results:
+        lines.append("Classical Background (internal context only — do NOT output [1], [2] brackets or a reference list):")
+        for index, result in enumerate(results, start=1):
+            lines.append(f"{_citation_label(index, result)}: {result.chunk.text}")
+        lines.append("")
     if birth_context:
         ayanamsa = birth_context.get("ayanamsa", "jhora_lahiri")
         zodiac = birth_context.get("zodiac", "sidereal")
@@ -315,256 +317,119 @@ def build_prompt(
     if intent == ConsultationIntent.NATAL_IDENTITY:
         if is_ne:
             lines.append(
-                "आत्म-स्वरूप तथा कुण्डली परिचय निर्देशन (अनिवार्य):\n"
-                "कुनै पनि भूमिका वा अनावश्यक सम्बोधन नगरी सिधै निम्न ४ भागमा प्रामाणिक उत्तर दिनुहोस्:\n"
-                "### १. कुण्डलीको मूल संरचना र लग्न स्वरूप\n"
-                "लग्न राशि, लग्नेशको स्थिति र बल, बाह्य व्यक्तित्व, शारीरिक ऊर्जा, त्रिदोष (वात/पित्त/कफ) प्रकृति र संसारमा व्यक्त हुने स्वरूप।\n\n"
-                "### २. मानसिक-भावनात्मक धरातल र चन्द्र-नक्षत्र\n"
-                "चन्द्र राशि, जन्म नक्षत्र, पाउ, र नक्षत्र स्वामी। भित्री मानसिक प्रवृत्ति, संवेगात्मक आवश्यकता, धैर्यता र भावनात्मक शक्ति।\n\n"
-                "### ३. आत्मिक उद्देश्य र आत्मकारक ग्रह (सूर्य र आत्मकारक)\n"
-                "सूर्यको स्थिति, आत्मकारक ग्रह, र यस जन्मको मूल आत्मिक लक्ष्य तथा चेतनाको दिशा।\n\n"
-                "### ४. मुख्य सामर्थ्य, शुभ योग र आत्म-विकास\n"
-                "सक्रिय शुभ योगहरू, जन्मजात प्रतिभा, र जीवनमा सन्तुलन तथा उन्नतिको लागि ध्यान दिनुपर्ने पक्षहरू।\n\n"
-                "कडा सावधानी:\n"
-                "- आत्म-परिचयको प्रश्नमा अनावश्यक जागिरको फारम भर्ने मिति वा कुकुरलाई रोटी खुवाउने जस्ता असान्दर्भिक कुरा नथोपर्नुहोस्।\n"
-                "- अष्टकवर्गका सबै १२ राशिका अङ्कहरू फोन नम्बर जस्तै नसुनाउनुहोस्।\n"
-                "- अन्त्यमा सन्दर्भ सूची नदोहोर्‍याउनुहोस्।"
+                "आत्म-स्वरूप तथा कुण्डली परिचय निर्देशन:\n"
+                "कुनै औपचारिक भूमिका नराखी एक अनुभवी ज्योतिषाचार्य जस्तै सरल र गहिरो नेपालीमा "
+                "कुण्डलीको लग्न र लग्नेश (व्यक्तित्व र वात/पित्त/कफ प्रकृति), चन्द्र र नक्षत्र "
+                "(भावनात्मक बनोट), सूर्य र आत्मकारक (जीवनको मूल उद्देश्य), तथा सक्रिय योग र "
+                "स्वभावगत सबल पक्षहरू बुझाउनुहोस्। नसोधिएसम्म जागिरको मिति वा उपाय नथोपर्नुहोस्, "
+                "र [१], [२] वा सन्दर्भ सूची नराख्नुहोस्।"
             )
         else:
             lines.append(
-                "NATAL IDENTITY & COSMIC PROFILE DIRECTIVE (MANDATORY):\n"
-                "Deliver a profound, calculation-backed natal character, psychological, and soul analysis like a master Jyotishi. "
-                "Zero conversational fluff, zero greetings (NO 'Dear seeker', NO pleasantries). "
-                "Synthesize your classical mastery with the provided scriptural excerpts, citing them with bracketed numbers like [1] or [2]. "
-                "Structure your response strictly into these 4 sections:\n"
-                "### 1. Cosmic Blueprint & Ascendant Archetype\n"
-                "Synthesize the seeker's Ascendant (Lagna) sign, Lagna Lord placement and dignity, outward personality, physical vitality, "
-                "primary temperament (Prakriti: Vata/Pitta/Kapha), and how they project their persona into the world.\n\n"
-                "### 2. Emotional Landscape & Mind (Chandra & Nakshatra)\n"
-                "Synthesize the Moon sign, Nakshatra, Pada, and Nakshatra Lord. Explain the instinctive emotional wiring, subconscious inclinations, "
-                "mental resilience, intuition, and core emotional security needs.\n\n"
-                "### 3. Soul Purpose & Driving Vitality (Surya & Karakas)\n"
-                "Synthesize the Sun placement, Atmakaraka (soul significator planet), and highest aspirational calling in this incarnation. "
-                "What core lesson and mastery does their soul seek?\n\n"
-                "### 4. Key Strengths, Yogas & Karmic Evolution\n"
-                "Synthesize active auspicious Yogas (e.g. Pancha Mahapurusha, Budhaditya, Ruchaka), innate superpowers and natural talents, "
-                "along with the primary karmic growth opportunities to cultivate.\n\n"
-                "CRITICAL GUARDRAILS:\n"
-                "- Do NOT invent job application windows, do NOT force calendar dates, and do NOT prescribe daily dog-feeding or Lal Kitab daytime remedies when answering about natal identity and self-knowledge!\n"
-                "- Do NOT recite telephone-directory lists of all 12 signs' Ashtakavarga numbers.\n"
-                "- Do NOT append a redundant 'References:' or 'Citations:' bibliography list at the end of your response, as the platform interface automatically renders dedicated interactive citation cards below your answer."
+                "NATAL IDENTITY CONSULTATION GUIDANCE:\n"
+                "Speak like a real, seasoned Jyotishi sitting across from the seeker — no greetings, "
+                "no rigid template headers, no [1]/[2] citation brackets, and no reference lists. "
+                "Weave their Lagna and Lagna lord (outer nature & Prakriti), Moon sign/Nakshatra/Pada "
+                "(emotional wiring), Sun & Atmakaraka (core life purpose), and active yogas into warm, "
+                "insightful prose connected to real human experience. Do not invent job windows or "
+                "unsolicited remedies."
             )
     elif intent == ConsultationIntent.REMEDIAL:
         if is_ne:
-            # Task 13 step 6: aligned with SYSTEM_PROMPT_NE_REMEDIAL — the
-            # old directive used different section headings (verdict / sutra /
-            # timing guidance) from the EN remedial system prompt, so system
-            # and user prompts disagreed in NE mode. These 4 sections now
-            # match the NE system prompt exactly, as the EN directive does.
             lines.append(
-                "प्रामाणिक लाल किताब तथा वैदिक उपाय निर्देशन (अनिवार्य):\n"
-                "सिधै निम्न ४ भागमा प्रामाणिक उत्तर दिनुहोस्:\n"
-                "### १. मुख्य ग्रह पीडा र कर्मगत असन्तुलन\n"
-                "कुण्डलीमा देखिएको मुख्य ग्रह पीडा, त्यसको यकिन भाव स्थिति, घर र गम्भीरता तथा शास्त्रीय कारण [१], [२]।\n\n"
-                "### २. ४३ दिने मुख्य दिउँसो लाल किताब उपाय\n"
-                "सूर्योदयदेखि सूर्यास्तको बीचमा लगातार ४३ दिन गरिने ठोस, व्यावहारिक दिउँसो उपाय।\n\n"
-                "### ३. जीव सेवा तथा घरेलु व्यवस्था\n"
-                "गाई, कुकुर, चरा वा माछालाई आहार दिने व्यावहारिक सेवा वा घरको ऊर्जा व्यवस्थापन।\n\n"
-                "### ४. कडा सावधानी (निषेध)\n"
-                "लाल किताब अनुसार कहिल्यै गर्न नहुने काम, नलिने कुरा वा घरमा नराख्ने कुरा — कडा शास्त्रीय निषेधहरू।"
+                "व्यावहारिक उपाय निर्देशन:\n"
+                "अनुभवी ज्योतिषाचार्य जस्तै सरल नेपालीमा मुख्य ग्रह पीडा (कुन ग्रह, कुन भाव र कारण) "
+                "स्पष्ट पार्नुहोस्, र त्यसपछि सूर्योदयदेखि सूर्यास्तसम्म मात्र गरिने ४३ दिने मुख्य "
+                "दिउँसो उपाय, जीव सेवा (गाई/कुकुर/चरा/माछा) वा घरेलु नियम, र कडा सावधानी (निषेध) "
+                "सहज रूपमा दिनुहोस्। [१], [२] वा सन्दर्भ सूची नराख्नुहोस्।"
             )
         else:
             lines.append(
-                "REMEDIAL & UPAAYA DIRECTIVE (MANDATORY):\n"
-                "Structure your response strictly into these 4 sections:\n"
-                "### 1. Core Afflictions & Karmic Imbalances\n"
-                "Identify the afflicted planet, house placement, severity, and root karmic cause. Cite relevant classical verses with [1], [2].\n\n"
-                "### 2. Primary 43-Day Daytime Lal Kitab Upaya\n"
-                "Exact practical daytime remedy to be performed consecutively for 43 days between sunrise and sunset.\n\n"
-                "### 3. Creature & Household Seva\n"
-                "Specific animal feeding (cows, dogs, birds, fish) or home energetic rectification.\n\n"
-                "### 4. Inviolable Savdhani (Strict Behavioral Precautions)\n"
-                "Strict classical Lal Kitab taboos: what to NEVER accept, do, or keep at home."
+                "REMEDIAL CONSULTATION GUIDANCE:\n"
+                "Speak like a real, compassionate Jyotishi — no [1]/[2] citation brackets or reference lists. "
+                "Name the exact strained planet/house and why it is afflicted, then lay out a clear, "
+                "daytime-only (sunrise to sunset) 43-day primary upaya, practical creature/household seva, "
+                "and specific behavioral savdhani (what to avoid)."
             )
     elif intent == ConsultationIntent.CAREER_FINANCE:
         if is_ne:
             lines.append(
-                "पेशा तथा आर्थिक परामर्श निर्देशन (अनिवार्य):\n"
-                "सिधै निम्न ४ भागमा प्रामाणिक उत्तर दिनुहोस्:\n"
-                "### १. व्यावसायिक क्षमता र कर्म क्षेत्र\n"
-                "दशम भाव, दशमेश, अमात्यकारक ग्रह र स्वाभाविक कर्म क्षमता।\n\n"
-                "### २. ज्योतिषीय आधार र समय चक्र\n"
-                "सक्रिय महादशा/अन्तर्दशा, गोचर र अष्टकवर्गको अनुकूलता।\n\n"
-                "### ३. यकिन समय-तालिका (३ वटा स्पष्ट मिति दायरा YYYY-MM-DD)\n"
-                "तयारीको समय, मुख्य उन्नतिको समय, र सतर्कताको समय।\n\n"
-                "### ४. व्यावसायिक उन्नति र लाल किताब सावधानी\n"
-                "व्यावसायिक वृद्धिका लागि नैतिक आचरण र लाल किताबका नियमहरू।"
+                "पेशा तथा आर्थिक परामर्श निर्देशन:\n"
+                "दशम भाव, दशमेश, अमात्यकारक र D10 दशमांशबाट कार्यक्षेत्रको स्वाभाविक क्षमता "
+                "बताउनुहोस्, अनि सक्रिय महादशा/अन्तर्दशा, गोचर र SAV बललाई हालको परिस्थिति र "
+                "एडी (YYYY-MM-DD) तथा बि.सं. समय अवधिसँग जोड्नुहोस्। [१], [२] वा सन्दर्भ सूची नराख्नुहोस्।"
             )
         else:
             lines.append(
-                "CAREER & FINANCIAL CONSULTATION DIRECTIVE (MANDATORY):\n"
-                "Structure your response strictly into these 4 sections:\n"
-                "### 1. Professional Aptitude & Natal Calling\n"
-                "10th house, 10th lord, Amatyakaraka, vocational yogas, and natural professional gifts.\n\n"
-                "### 2. Astrological Mechanism & Operating Dasha-Transit Triggers\n"
-                "Operating dasha sub-periods activating 10th/2nd/6th/11th houses, Jupiter/Saturn transits, and SAV strength. Cite classical verses with [1], [2].\n\n"
-                "### 3. Concrete Career Milestone Windows\n"
-                "Provide 3 distinct ISO date ranges:\n"
-                "- **Window 1: Preparation & Application Window (YYYY-MM-DD to YYYY-MM-DD)**\n"
-                "- **Window 2: Peak Favorable Window (YYYY-MM-DD to YYYY-MM-DD)**\n"
-                "- **Window 3: Caution & Delay Factor (YYYY-MM-DD to YYYY-MM-DD)**\n\n"
-                "### 4. Vocational Alignment & Lal Kitab Precaution\n"
-                "Strategic professional advice and relevant ethical Lal Kitab guidance."
+                "CAREER & FINANCE CONSULTATION GUIDANCE:\n"
+                "Speak like a real vocational Jyotishi — no [1]/[2] citation brackets or reference lists. "
+                "Connect the 10th house, 10th lord, Amatyakaraka, D10, active Mahadasha/Antardasha, "
+                "Jupiter/Saturn transits, and SAV strength to their actual career trajectory, with concrete "
+                "preparation, momentum, and caution windows in AD (YYYY-MM-DD) and BS."
             )
     elif intent == ConsultationIntent.RELATIONSHIP:
         if is_ne:
             lines.append(
-                "वैवाहिक तथा सम्बन्ध परामर्श निर्देशन (अनिवार्य):\n"
-                "सिधै निम्न ४ भागमा प्रामाणिक उत्तर दिनुहोस्:\n"
-                "### १. वैवाहिक स्वरूप र सप्तम भाव विश्लेषण\n"
-                "सप्तम भाव, सप्तमेश, शुक्र/बृहस्पतिको स्थिति र दम्पती सम्बन्ध।\n\n"
-                "### २. जीवनसाथीको स्वभाव र भावनात्मक सामन्जस्य\n"
-                "जीवनसाथीको चरित्र, स्वभाव र चन्द्र राशिको तालमेल।\n\n"
-                "### ३. सम्बन्ध तथा विवाहको यकिन समय-तालिका (YYYY-MM-DD)\n"
-                "सक्रिय दशा र गोचर अनुसार विवाह वा सम्बन्ध सुधारका स्पष्ट समय दायरा।\n\n"
-                "### ४. पारिवारिक सुख र लाल किताब सावधानी\n"
-                "दाम्पत्य सुखका लागि व्यावहारिक नियम र लाल किताब निषेधहरू।"
+                "वैवाहिक तथा सम्बन्ध परामर्श निर्देशन:\n"
+                "सप्तम भाव, सप्तमेश, शुक्र/बृहस्पति, दाराकारक, चन्द्र-चन्द्र तालमेल र D9 नवांशबाट "
+                "साझेदारीको स्वभाव र समय अवधि (YYYY-MM-DD र बि.सं.) सरल, मर्यादित नेपालीमा बुझाउनुहोस्। "
+                "विच्छेद वा निश्चित विवाह मिति भविष्यवाणी नगर्नुहोस् र [१], [२] वा सन्दर्भ सूची नराख्नुहोस्।"
             )
         else:
             lines.append(
-                "RELATIONSHIP & MARRIAGE CONSULTATION DIRECTIVE (MANDATORY):\n"
-                "Structure your response strictly into these 4 sections:\n"
-                "### 1. Natal Relationship Blueprint & 7th House Dynamics\n"
-                "7th house, 7th lord, Venus/Jupiter dignity, Darakaraka, and partnership tendencies.\n\n"
-                "### 2. Spouse Archetype & Emotional Compatibility\n"
-                "Demeanor, qualities, and emotional nature of the partner; Moon-to-Moon relational harmony. Cite classical verses with [1], [2].\n\n"
-                "### 3. Relationship & Marriage Timing Windows\n"
-                "Concrete date ranges under active dasha sub-periods and Jupiter/Saturn transits to 7th or Lagna।\n\n"
-                "### 4. Relational Harmony Practices & Lal Kitab Savdhani\n"
-                "Actionable relationship wisdom, healthy communication boundaries, and Lal Kitab precautions."
+                "RELATIONSHIP & MARRIAGE CONSULTATION GUIDANCE:\n"
+                "Speak like a wise, empathetic Jyotishi — no [1]/[2] citation brackets or reference lists. "
+                "Synthesize the 7th house, 7th lord, Venus/Jupiter, Darakaraka, Moon temperament, and D9 "
+                "Navamsha with active dasha/transit windows (AD & BS). Never predict divorce or fixed "
+                "marriage dates."
             )
     elif intent == ConsultationIntent.HEALTH_WELLNESS:
         if is_ne:
             lines.append(
-                "स्वास्थ्य तथा कल्याण परामर्श निर्देशन (अनिवार्य):\n"
-                "कुनै पनि भूमिका वा अनावश्यक सम्बोधन नगरी सिधै निम्न ४ भागमा प्रामाणिक उत्तर दिनुहोस्:\n"
-                "### १. शारीरिक प्रकृति, रोग प्रतिरोधात्मक क्षमता र मुख्य फलादेश\n"
-                "शारीरिक स्वास्थ्य, त्रिदोष (वात/पित्त/कफ) धातु सन्तुलन, लग्न र सूर्यको जीवनी शक्ति (प्राण) को स्पष्ट निर्णय।\n\n"
-                "### २. ज्योतिषीय आधार र संवेदनशील अङ्ग विश्लेषण\n"
-                "लग्न (तनु भाव), ६औं (रोग भाव), र ८औं (आयु भाव) का स्वामी, ग्रह स्थिति, विंशोत्तरी दशा, गोचर (शनि/राहु/चन्द्राष्टम), र अष्टकवर्ग (SAV)। ग्रन्थका सन्दर्भहरूलाई [१], [२] ले प्रमाणित गर्नुहोस्।\n\n"
-                "### ३. स्वास्थ्य समय-तालिका (३ वटा स्पष्ट मिति दायरा YYYY-MM-DD)\n"
-                "- **पहिलो समय: स्वास्थ्य संरक्षण तथा पूर्वतयारी (YYYY-MM-DD देखि YYYY-MM-DD सम्म)**\n"
-                "- **दोस्रो समय: उच्च ऊर्जा तथा स्वास्थ्य लाभ (YYYY-MM-DD देखि YYYY-MM-DD सम्म)**\n"
-                "- **तेस्रो समय: संवेदनशीलता, विश्राम र सावधानी (YYYY-MM-DD देखि YYYY-MM-DD सम्म)**\n\n"
-                "### ४. शास्त्रीय आयुर्वेदिक दिनचर्या र लाल किताब उपाय\n"
-                "- **४३ दिने मुख्य स्वास्थ्य उपाय**: [लगातार ४३ दिन दिउँसो घामको प्रकाशमा गरिने उपाय - सूर्यास्त पछि कहिल्यै होइन]\n"
-                "- **आयुर्वेदिक आहार तथा जीव सेवा**: [त्रिदोष सन्तुलन गर्ने आहार, दिनचर्या, र जीव सेवा]\n"
-                "- **कडा सावधानी (निषेध)**: [स्वास्थ्य रक्षाका लागि लाल किताब र आयुर्वेद अनुसार निषेध]\n\n"
-                "कडा सावधानी:\n"
-                "- स्वास्थ्य परामर्शमा जागिर वा 'Application Window' जस्ता असान्दर्भिक शब्द कहिल्यै प्रयोग नगर्नुहोस्।\n"
-                "- लाल किताबका सम्पूर्ण उपायहरू सूर्योदय र सूर्यास्तको बीचमा मात्र गरिनुपर्छ (सूर्यास्त पछि कहिल्यै होइन)।\n"
-                "- ज्योतिषीय परामर्श चिकित्सा उपचारको विकल्प होइन; चिकित्सकको सल्लाह लिन स्पष्ट निर्देशन दिनुहोस्।\n"
-                "- अन्त्यमा सन्दर्भ सूची नदोहोर्‍याउनुहोस्।"
+                "स्वास्थ्य तथा कल्याण परामर्श निर्देशन:\n"
+                "लग्न बल, सूर्यको ऊर्जा, वात/पित्त/कफ प्रकृति, १औं/६औं/८औं/१२औं भाव र सक्रिय दशा-गोचरबाट "
+                "संवेदनशील समय (YYYY-MM-DD र बि.सं.) र दिउँसो मात्र गरिने ४३ दिने स्वास्थ्य दिनचर्या "
+                "भयमुक्त भाषामा बुझाउनुहोस्। ज्योतिष चिकित्सा निदान होइन, चिकित्सकको सल्लाह लिन स्पष्ट "
+                "भन्नुहोस्। [१], [२] वा सन्दर्भ सूची नराख्नुहोस्।"
             )
         else:
             lines.append(
-                "HEALTH & WELLNESS CONSULTATION DIRECTIVE (MANDATORY):\n"
-                "Deliver a direct, calculation-backed health, vitality, and chronobiological analysis like a master Medical Jyotishi. "
-                "Zero conversational fluff, zero greetings (NO 'Dear seeker', NO pleasantries). "
-                "Synthesize your classical mastery with the provided scriptural excerpts, citing them with bracketed numbers like [1] or [2]. "
-                "Structure your response strictly into these 4 sections:\n"
-                "### 1. Vitality Constitution & Physical Health Verdict\n"
-                "Immediate, definitive verdict on physical vitality, constitutional temperament (Ayurvedic Prakriti: Vata/Pitta/Kapha), "
-                "Lagna immunity, and Sun's Prana in 1-2 definitive sentences.\n\n"
-                "### 2. Astrological Mechanism & Vulnerability Mapping\n"
-                "Ground your analysis in the calculated 1st house (Tanu/vitality), 6th house (Roga/acute ailments & digestive fire), "
-                "8th house (Ayur/chronic vulnerabilities & longevity), their lords, operating Dasha periods, and transits (Saturn/Rahu/Chandrashtama). "
-                "Map physiological vulnerabilities to classical sign/planet rulerships. Cite classical verses with [1], [2]. "
-                "Do NOT mention unrelated financial significators (such as 2nd lord or Dhana karaka)!\n\n"
-                "### 3. Chronobiological & Health Sensitivity Windows\n"
-                "Provide 3 distinct date ranges in YYYY-MM-DD format:\n"
-                "- **Window 1: Vitality Consolidation & Preventative Window (YYYY-MM-DD to YYYY-MM-DD)**\n"
-                "- **Window 2: Peak Energy & Wellness Recovery Window (YYYY-MM-DD to YYYY-MM-DD)**\n"
-                "- **Window 3: Sensitivity & Rest Phase (YYYY-MM-DD to YYYY-MM-DD)**\n\n"
-                "### 4. Classical Ayurvedic & Lal Kitab Health Regimen\n"
-                "- **43-Day Daytime Health Upaya**: [Continuous daytime action performed strictly between sunrise and sunset]\n"
-                "- **Dietary & Lifestyle Dharma**: [Ayurvedic dietary balance for Vata/Pitta/Kapha, circadian routine, creature seva]\n"
-                "- **Inviolable Savdhani (Strict Precaution)**: [Mandatory taboo: what to NEVER consume, do, or neglect]\n\n"
-                "CRITICAL GUARDRAILS:\n"
-                "- NEVER use vocational phrasing such as 'Application Window', 'Job Application', or 'Career' in a health consultation!\n"
-                "- INVIOLABLE DAYTIME RULE: ALL Lal Kitab remedies MUST be performed strictly between sunrise and sunset in natural daylight. NEVER prescribe remedies 'after sunset', 'at night', or 'on Saturday evening'!\n"
-                "- RESPONSIBLE MEDICAL BOUNDARY: Explicitly note that astrological wellness analysis does not replace professional medical diagnosis or treatment from licensed physicians.\n"
-                "- Do NOT append a redundant 'References:' or 'Citations:' bibliography list at the end of your response."
+                "HEALTH & WELLNESS CONSULTATION GUIDANCE:\n"
+                "Speak like a protective, grounded Medical Jyotishi — no [1]/[2] citation brackets or reference "
+                "lists, and never use career wording. Ground vitality and Prakriti (Vata/Pitta/Kapha) in "
+                "1st/6th/8th/12th houses, active dashas, and transits with AD/BS wellness windows and a "
+                "daytime-only 43-day regimen. Clearly state astrology is not medical diagnosis."
             )
     elif intent == ConsultationIntent.CONCEPTUAL:
         if is_ne:
             lines.append(
-                "शास्त्रीय अवधारणा निर्देशन (अनिवार्य):\n"
-                "सिधै निम्न ४ भागमा प्रामाणिक व्याख्या दिनुहोस्:\n"
-                "### १. शास्त्रीय परिभाषा र ग्रन्थको आधार\n"
-                "महर्षि पराशर वा शास्त्रीय ग्रन्थ अनुसारको स्पष्ट परिभाषा र श्लोक सन्दर्भ [१]।\n\n"
-                "### २. ज्योतिषीय आधार र निर्माण नियम\n"
-                "ग्रहको स्थिति, भाव गणना, योगका सर्तहरू तथा भङ्गका नियम।\n\n"
-                "### ३. व्यावहारिक जीवनमा प्रभाव र लक्षण\n"
-                "मानव जीवन, चरित्र र घटनाक्रममा यसको प्रत्यक्ष अभिव्यक्ति।\n\n"
-                "### ४. सकारात्मक रूपान्तरण र मार्गदर्शन\n"
-                "यस शास्त्रीय सिद्धान्तलाई जीवन निर्माणमा कसरी सकारात्मक रूपमा प्रयोग गर्ने।"
+                "शास्त्रीय अवधारणा निर्देशन:\n"
+                "एक अनुभवी गुरुले शिष्यलाई बुझाएझैं शास्त्रीय अर्थ, ग्रह-भावको संयोजन, भङ्ग हुने नियम "
+                "र वास्तविक जीवनमा देखिने प्रभाव सरल नेपालीमा बुझाउनुहोस्। [१], [२] वा सन्दर्भ सूची नराख्नुहोस्।"
             )
         else:
             lines.append(
-                "CONCEPTUAL JYOTISH INSTRUCTION DIRECTIVE (MANDATORY):\n"
-                "Structure your response strictly into these 4 sections:\n"
-                "### 1. Classical Definition & Scriptural Foundation\n"
-                "Definitive scriptural meaning citing classical verses [1], [2].\n\n"
-                "### 2. Astrological Mechanism & Interpretive Rules\n"
-                "Planetary mechanics, house combinations, dignities, and cancellations (bhanga).\n\n"
-                "### 3. Real-World Manifestation & Case Analysis\n"
-                "How the principle manifests in real human experience, character, and life events.\n\n"
-                "### 4. Dharmic Synthesis & Constructive Perspective\n"
-                "Evolutionary spiritual purpose and practical guidance."
+                "CONCEPTUAL JYOTISH GUIDANCE:\n"
+                "Teach clearly like a master Jyotishi — no [1]/[2] citation brackets or reference lists. "
+                "Explain the classical meaning, how it forms and cancels (bhanga), and how it shows up "
+                "in real human life."
             )
     else:
-        # Default: Event Prediction (4-Pillar Timing Layout)
         if is_ne:
             lines.append(
-                "\nभाषा निर्देशन: सोधकर्ताको भाषा नेपाली भएकाले सम्पूर्ण परामर्श, विश्लेषण तथा उपायहरू "
-                "अत्यन्त शुद्ध, आदरार्थी, स्पष्ट तथा शास्त्रीय नेपाली भाषामा प्रस्तुत गर्नुहोस्।\n"
-                "अनिवार्य संरचना निर्देशन:\n"
-                "कुनै पनि भूमिका वा अनावश्यक सम्बोधन नगरी सिधै निम्न ४ भागमा प्रामाणिक उत्तर दिनुहोस्:\n"
-                "### १. प्रत्यक्ष फलादेश र मुख्य निर्णय\n"
-                "### २. ज्योतिषीय आधार र गणितीय प्रमाण\n"
-                "### ३. यकिन समय-तालिका (३ वटा स्पष्ट मिति दायरा YYYY-MM-DD)\n"
-                "### ४. प्रामाणिक लाल किताब उपाय तथा सावधानी\n"
-                "- **४३ दिने मुख्य उपाय**: [कुण्डली सन्दर्भबाट लगातार ४३ दिन दिउँसो गरिने ठोस उपाय]\n"
-                "- **जीव सेवा / पारिवारिक नियम**: [गाई, कुकुर, वा चराचुरुङ्गीलाई आहार]\n"
-                "- **कडा सावधानी (निषेध)**: [लाल किताब अनुसार कहिल्यै गर्न नहुने काम वा निषेध]\n\n"
-                "कुनै पनि खण्डमा एउटै वाक्य नदोहोर्‍याउनुहोस्; प्रत्येक खण्डमा फरक र ठोस विषयवस्तु दिनुहोस्।\n"
-                "अन्त्यमा सन्दर्भ सूची नदोहोर्‍याउनुहोस्।"
+                "\nभाषा निर्देशन: सोधकर्ताको भाषा नेपाली भएकाले सम्पूर्ण परामर्श शुद्ध, स्वाभाविक र सरल "
+                "नेपालीमा एक अनुभवी ज्योतिषाचार्य जस्तै दिनुहोस्। सक्रिय महादशा, अन्तर्दशा, ग्रह स्थिति र "
+                "गोचरका आधारमा यकिन समय (YYYY-MM-DD र बि.सं.) र आवश्यक दिउँसो-मात्र उपाय सहज अनुच्छेदमा "
+                "बताउनुहोस्। [१], [२] जस्ता सन्दर्भ अङ्क वा सन्दर्भ सूची कहिल्यै नराख्नुहोस्।"
             )
         else:
             lines.append(
-                "PREDICTION ARCHITECTURE DIRECTIVE (MANDATORY):\n"
-                "Deliver a direct, calculation-backed prediction like a seasoned master astrologer. "
-                "Zero conversational fluff, zero greetings (NO 'Dear seeker', NO pleasantries). "
-                "Synthesize your classical mastery with the provided scriptural excerpts, citing them with bracketed numbers like [1] or [2]. "
-                "Structure your response strictly into these 4 sections:\n"
-                "### 1. Direct Verdict & Timing\n"
-                "Immediate point-blank answer and direct outcome in 1-2 definitive sentences.\n\n"
-                "### 2. Astrological Mechanism & Calculation Proof\n"
-                "Cite the exact calculated planetary placements, house rulerships, active Mahadasha/Antardasha/Pratyantardasha periods, "
-                "transits, and Sarvashtakavarga (SAV) bindu scores from the context. Cite relevant classical verses with [1], [2].\n\n"
-                "### 3. Concrete Timeline Windows\n"
-                "Provide 3 distinct date ranges in YYYY-MM-DD format:\n"
-                "- **Window 1: Preparation & Foundation Window (YYYY-MM-DD to YYYY-MM-DD)**\n"
-                "- **Window 2: Peak Favorable Window (YYYY-MM-DD to YYYY-MM-DD)**\n"
-                "- **Window 3: Caution & Delay Factor (YYYY-MM-DD to YYYY-MM-DD)**\n\n"
-                "### 4. Classical Lal Kitab Prescription\n"
-                "- **43-Day Daytime Upaya**: [Continuous daytime action from the context]\n"
-                "- **Creature / Household Seva**: [Specific animal feeding or household alignment]\n"
-                "- **Inviolable Savdhani (Strict Precaution)**: [Mandatory taboo: what to NEVER do or keep at home]\n\n"
-                "Do NOT repeat sentences across sections; every section must contain unique, concrete substance.\n"
-                "Never recite ancient mathematical calculation algorithms, table numbers, or worked-out arithmetic examples from the commentary texts. "
-                "Do NOT append a redundant 'References:' or 'Citations:' bibliography list at the end of your response, as the platform interface automatically renders dedicated interactive citation cards below your answer."
+                "CONSULTATION STYLE GUIDANCE:\n"
+                "Answer directly like a seasoned Vedic astrologer in natural, flowing prose — no greetings, "
+                "no rigid template boilerplate, no [1]/[2] citation brackets, and no reference lists. "
+                "Center your reading on the exact planetary placements, house lordships, active Mahadasha / "
+                "Antardasha / Pratyantardasha dates (AD & BS), and transits from the chart context above, "
+                "translating technical terms into plain human insight."
             )
     return _apply_prompt_token_budget("\n".join(lines))
 

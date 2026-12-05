@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { ChartData } from "@/lib/types";
 import { NorthIndianChart } from "@/components/NorthIndianChart";
-import { SouthIndianChart } from "@/components/SouthIndianChart";
 import { exportPngToFile, exportSvgToFile } from "@/lib/chartExport";
 import { useLanguage } from "@/context/LanguageContext";
 import { Download, Layers, Check, Image as ImageIcon } from "lucide-react";
@@ -26,37 +25,15 @@ export const KundaliView: React.FC<Props> = ({
   onVargaChange,
   size = 520,
 }) => {
-  const { t, lang } = useLanguage();
-  const [chartStyle, setChartStyle] = useState<"north" | "south">("north");
+  const { lang } = useLanguage();
   const [exporting, setExporting] = useState<"png" | "svg" | null>(null);
   const [exportSuccess, setExportSuccess] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  // Hydrate preference from localStorage
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("nakshatra_chart_style");
-      if (saved === "north" || saved === "south") {
-        setChartStyle(saved);
-      }
-    } catch {
-      // Ignore storage restrictions
-    }
-  }, []);
-
-  const handleStyleChange = (style: "north" | "south") => {
-    setChartStyle(style);
-    try {
-      localStorage.setItem("nakshatra_chart_style", style);
-    } catch {
-      // Ignore storage restrictions
-    }
-  };
-
   const handleExport = async (format: "png" | "svg") => {
     if (!svgRef.current) return;
     setExporting(format);
-    const filename = `nakshatra_${selectedVarga.toLowerCase()}_${chartStyle}_chart`;
+    const filename = `nakshatra_${selectedVarga.toLowerCase()}_chart`;
 
     try {
       if (format === "png") {
@@ -89,29 +66,11 @@ export const KundaliView: React.FC<Props> = ({
           borderRadius: "var(--radius-md)",
         }}
       >
-        {/* Chart Style Switcher */}
+        {/* Chart Format Label */}
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
-          <span style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", marginRight: "var(--space-1)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-            {lang === "ne" ? "शैली" : "Style"}:
+          <span style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+            ⟐ {lang === "ne" ? "उत्तर भारतीय कुण्डली" : "North Indian Kundali"}
           </span>
-          <button
-            type="button"
-            onClick={() => handleStyleChange("north")}
-            className={`chip${chartStyle === "north" ? " active" : ""}`}
-            style={{ fontSize: "var(--type-micro)", padding: "3px 8px" }}
-            title="North Indian diamond format"
-          >
-            ⟐ {lang === "ne" ? "उत्तर" : "North"}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleStyleChange("south")}
-            className={`chip${chartStyle === "south" ? " active" : ""}`}
-            style={{ fontSize: "var(--type-micro)", padding: "3px 8px" }}
-            title="South Indian square grid format"
-          >
-            ⊞ {lang === "ne" ? "दक्षिण" : "South"}
-          </button>
         </div>
 
         {/* Quick Export Actions */}
@@ -189,12 +148,8 @@ export const KundaliView: React.FC<Props> = ({
         ))}
       </div>
 
-      {/* Render Chart Format */}
-      {chartStyle === "north" ? (
-        <NorthIndianChart ref={svgRef} chart={chart} varga={selectedVarga} size={size} />
-      ) : (
-        <SouthIndianChart ref={svgRef} chart={chart} varga={selectedVarga} size={size} />
-      )}
+      {/* Render North Indian Chart */}
+      <NorthIndianChart ref={svgRef} chart={chart} varga={selectedVarga} size={size} />
     </div>
   );
 };

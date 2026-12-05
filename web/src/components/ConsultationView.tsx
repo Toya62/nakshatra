@@ -1,18 +1,16 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { BirthDataInput, RAGAnswer, SearchReference, DomainPrediction, getBirthKey } from "@/lib/types";
+import { BirthDataInput, DomainPrediction, getBirthKey } from "@/lib/types";
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
-import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
+import { BookOpen, Send, Sparkles, User, Bot, ShieldCheck, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
 interface Message {
   role: "user" | "assistant";
   text: string;
-  citations?: RAGAnswer["citations"];
   model?: string;
-  references?: SearchReference[];
   isStreaming?: boolean;
 }
 
@@ -84,10 +82,6 @@ export const ConsultationView: React.FC<Props> = ({
       cancelled = true;
     };
   }, [birth]);
-
-  // Explainable "Why" Inspection Modal State
-  const [inspectingMessage, setInspectingMessage] = useState<Message | null>(null);
-  const [activeTab, setActiveTab] = useState<"pramana" | "yukti" | "dharma">("pramana");
 
   // Auto-scroll & streaming abort refs
   const threadEndRef = useRef<HTMLDivElement>(null);
@@ -249,7 +243,6 @@ export const ConsultationView: React.FC<Props> = ({
                 updated[updated.length - 1] = {
                   ...last,
                   model: initData.model,
-                  references: initData.references,
                 };
               }
               return updated;
@@ -275,7 +268,6 @@ export const ConsultationView: React.FC<Props> = ({
               if (last && last.role === "assistant") {
                 updated[updated.length - 1] = {
                   ...last,
-                  citations: doneData.citations,
                   model: doneData.model || last.model,
                   isStreaming: false,
                 };
@@ -733,29 +725,8 @@ export const ConsultationView: React.FC<Props> = ({
                     }}
                   >
                     <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
-                      Synthesizer: {m.model || "Gemini"} • Swiss Ephemeris C-Core
+                      Swiss Ephemeris C-Core
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInspectingMessage(m);
-                        setActiveTab("pramana");
-                      }}
-                      className="chip active"
-                      style={{
-                        cursor: "pointer",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "var(--space-1)",
-                        fontSize: "var(--type-micro)",
-                        padding: "3px 9px",
-                      }}
-                      aria-label="Inspect scriptural pramana and astrological basis"
-                    >
-                      <HelpCircle size={12} color="var(--gold-vivid)" aria-hidden="true" />
-                      <span>Why? Inspect Astrological Basis</span>
-                    </button>
                   </div>
                 )}
 
@@ -918,191 +889,6 @@ export const ConsultationView: React.FC<Props> = ({
           </button>
         )}
       </form>
-
-      {/* Explainable "Why" Inspection Modal / Bottom Sheet */}
-      {inspectingMessage && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "var(--bg-overlay)",
-            backdropFilter: "blur(8px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 300,
-            padding: "var(--space-4)",
-          }}
-          onClick={() => setInspectingMessage(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="inspector-modal-title"
-        >
-          <div
-            className="card"
-            style={{
-              width: "100%",
-              maxWidth: "760px",
-              maxHeight: "85vh",
-              overflowY: "auto",
-              padding: "var(--space-6)",
-              border: "1px solid var(--gold-border)",
-              boxShadow: "var(--card-shadow-hover)",
-              background: "var(--bg-elevated, var(--bg-card))",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "var(--space-4)", borderBottom: "1px solid var(--border-subtle)", paddingBottom: "var(--space-3)" }}>
-              <div>
-                <h3 id="inspector-modal-title" style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
-                  <Compass size={18} color="var(--gold-vivid)" aria-hidden="true" />
-                  Astrological Explainability Inspector
-                </h3>
-                <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-                  Pramana (Scriptural Evidence) &amp; Yukti (Chart Grounding) Behind This Reading
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInspectingMessage(null)}
-                style={{ background: "transparent", border: "none", color: "var(--text-mid)", cursor: "pointer", padding: "4px" }}
-                aria-label="Close explainability inspector"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Modal Tabs */}
-            <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--space-4)", borderBottom: "1px solid var(--border-subtle)", paddingBottom: "var(--space-2)", flexWrap: "wrap" }} role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "pramana"}
-                onClick={() => setActiveTab("pramana")}
-                className={`chip${activeTab === "pramana" ? " active" : ""}`}
-              >
-                1. Scriptural Pramana ({inspectingMessage.citations?.length || 0})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "yukti"}
-                onClick={() => setActiveTab("yukti")}
-                className={`chip${activeTab === "yukti" ? " active" : ""}`}
-              >
-                2. Natal Chart Grounding
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "dharma"}
-                onClick={() => setActiveTab("dharma")}
-                className={`chip${activeTab === "dharma" ? " active" : ""}`}
-              >
-                3. Ethical / Dharma Guardrail
-              </button>
-            </div>
-
-            {/* Tab 1: Scriptural Pramana */}
-            {activeTab === "pramana" && (
-              <div role="tabpanel">
-                <div style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", marginBottom: "var(--space-3)" }}>
-                  The AI was strictly grounded by these canonical Sanskrit verses retrieved from indexed works:
-                </div>
-                {inspectingMessage.citations && inspectingMessage.citations.length > 0 ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-                    {inspectingMessage.citations.map((c, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          background: "var(--bg-subtle)",
-                          border: "1px solid var(--gold-border)",
-                          borderRadius: "var(--radius-sm)",
-                          padding: "var(--space-3) var(--space-4)",
-                        }}
-                      >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-1)", flexWrap: "wrap", gap: "var(--space-2)" }}>
-                          <span style={{ fontWeight: 600, color: "var(--gold-vivid)", fontSize: "var(--type-body)" }}>
-                            [{i + 1}] {c.work}
-                          </span>
-                          <span className="badge badge-cyan">
-                            Chapter {c.chapter || "N/A"}, Verse {c.verse || "N/A"}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: "var(--type-label)", color: "var(--text-high)", fontStyle: "italic", lineHeight: 1.6 }}>
-                          "{c.text}"
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div style={{ color: "var(--text-mid)", fontSize: "var(--type-body)" }}>
-                    No classical verses were retrieved for this response (corpus index may be unavailable or query matched no indexed passages).
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Tab 2: Natal Chart Grounding */}
-            {activeTab === "yukti" && (
-              <div role="tabpanel">
-                <div style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", marginBottom: "var(--space-3)" }}>
-                  Mathematical Astronomical Ground Truth supplied to LLM from Swiss Ephemeris engine:
-                </div>
-                {birth ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", fontSize: "var(--type-label)" }}>
-                    <div style={{ background: "var(--bg-subtle)", padding: "var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
-                      <strong style={{ color: "var(--gold-bright)" }}>Epoch:</strong> {birth.year}-{birth.month}-{birth.day} {birth.hour}:{birth.minute} ({birth.timezone})
-                    </div>
-                    <div style={{ background: "var(--bg-subtle)", padding: "var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
-                      <strong style={{ color: "var(--gold-bright)" }}>Coordinates:</strong> {birth.latitude}° N, {birth.longitude}° E ({birth.place_name || "Custom"})
-                    </div>
-                    <div style={{ background: "var(--bg-subtle)", padding: "var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
-                      <strong style={{ color: "var(--gold-bright)" }}>Lineage Calibration:</strong> Sidereal Zodiac • {birth.ayanamsa || "jhora_lahiri"} Ayanamsa • {birth.house_system || "WholeSign"} Houses
-                    </div>
-                    <div style={{ background: "var(--cyan-dim)", padding: "var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid rgba(56,189,248,0.2)", color: "var(--cyan-vivid)" }}>
-                      <strong>Calculation Outsource Enforcement:</strong> The model is hard-coded to never perform mental astronomical trigonometry. Planetary coordinates and dashas are computed deterministically.
-                    </div>
-                  </div>
-                ) : (
-                  <div style={{ color: "var(--text-mid)", fontSize: "var(--type-body)" }}>
-                    No birth chart attached to this session. Answer was synthesized from general classical principles. Toggle "Chart Context: Active" above to evaluate personal coordinates.
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Tab 3: Ethical / Dharma Guardrail */}
-            {activeTab === "dharma" && (
-              <div role="tabpanel">
-                <div style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", marginBottom: "var(--space-3)" }}>
-                  Jyotish Counseling Ethics &amp; Anti-Fatalism Policy:
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", fontSize: "var(--type-body)" }}>
-                  <div style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.25)", borderRadius: "var(--radius-sm)", padding: "var(--space-3) var(--space-4)" }}>
-                    <div style={{ fontWeight: 600, color: "var(--emerald)", marginBottom: "var(--space-1)" }}>
-                      Anti-Fatalistic Reframing
-                    </div>
-                    <div style={{ color: "var(--text-high)", lineHeight: 1.5, fontSize: "var(--type-label)" }}>
-                      Vedic astrology reveals karma and cycles for conscious navigation, never unalterable doom. All challenging transits (Sade Sati, Maraka periods) are translated into opportunities for discipline, self-correction, and spiritual remedies.
-                    </div>
-                  </div>
-
-                  <div style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", padding: "var(--space-3) var(--space-4)" }}>
-                    <div style={{ fontWeight: 600, color: "var(--gold-bright)", marginBottom: "var(--space-1)" }}>
-                      Professional Counseling Boundary
-                    </div>
-                    <div style={{ color: "var(--text-mid)", lineHeight: 1.5, fontSize: "var(--type-label)" }}>
-                      Jyotish consultation does not diagnose or replace licensed human medical, psychiatric, or legal counsel.
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

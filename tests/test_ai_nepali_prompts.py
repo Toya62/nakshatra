@@ -101,7 +101,7 @@ class TestNeSystemPromptsAllIntents:
         assert "४३ दिन" in ne and "सूर्योदयदेखि सूर्यास्त" in ne
         assert "जीव सेवा" in ne
         assert "कडा सावधानी (निषेध)" in ne
-        assert "सन्दर्भ सूची नदोहोर्‍याउनुहोस्" in ne
+        assert "सन्दर्भ सूची वा [१], [२] नदोहोर्‍याउनुहोस्" in ne
 
     def test_ne_career_mirrors_en_career(self):
         ne = get_system_prompt("ne", ConsultationIntent.CAREER_FINANCE)
@@ -121,8 +121,8 @@ class TestNeSystemPromptsAllIntents:
         ne = get_system_prompt("ne", ConsultationIntent.CONCEPTUAL)
         assert "शास्त्रीय परिभाषा र ग्रन्थीय आधार" in ne
         assert "भङ्ग" in ne  # cancellations (bhanga)
-        assert "[१], [२]" in ne
-        assert "नक्कली सन्दर्भ" in ne  # cite only provided verses
+        assert "नक्कली सन्दर्भ" in ne  # never invent claims/references
+        assert "[१], [२] सन्दर्भ अङ्क नराख्नुहोस्" in ne
 
     def test_en_prompts_unchanged(self):
         assert get_system_prompt("en", ConsultationIntent.REMEDIAL) == SYSTEM_PROMPT_REMEDIAL

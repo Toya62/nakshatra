@@ -87,7 +87,7 @@ class TestBuildPrompt:
 
     def test_citation_instruction(self):
         prompt = build_prompt("Q", [_result()])
-        assert "citing them with bracketed numbers" in prompt
+        assert "do NOT output [1], [2] brackets or a reference list" in prompt
 
     def test_verse_only_chunk_label(self):
         chunk = _chunk(chapter="", verse="12")
@@ -97,18 +97,14 @@ class TestBuildPrompt:
 
     def test_4_pillar_prediction_architecture_in_prompt(self):
         prompt = build_prompt("When will I get promoted?", [_result()])
-        assert "### 1. Direct Verdict & Timing" in prompt
-        assert "### 2. Astrological Mechanism & Calculation Proof" in prompt
-        assert "### 3. Concrete Timeline Windows" in prompt
-        assert "### 4. Classical Lal Kitab Prescription" in prompt
-        assert "Zero conversational fluff" in prompt
+        assert "CONSULTATION STYLE GUIDANCE" in prompt
+        assert "active Mahadasha" in prompt
+        assert "no [1]/[2] citation brackets" in prompt
 
     def test_nepali_4_pillar_instruction_in_prompt(self):
         prompt = build_prompt("मेरो जागिर कहिले हुन्छ?", [_result()], language="ne")
-        assert "### १. प्रत्यक्ष फलादेश र मुख्य निर्णय" in prompt
-        assert "### २. ज्योतिषीय आधार र गणितीय प्रमाण" in prompt
-        assert "### ३. यकिन समय-तालिका" in prompt
-        assert "### ४. प्रामाणिक लाल किताब उपाय तथा सावधानी" in prompt
+        assert "सक्रिय महादशा, अन्तर्दशा" in prompt
+        assert "[१], [२] जस्ता सन्दर्भ अङ्क वा सन्दर्भ सूची कहिल्यै नराख्नुहोस्" in prompt
 
     def test_lal_kitab_remedies_in_birth_summary(self):
         birth_context = {
@@ -137,41 +133,33 @@ class TestBuildPrompt:
 
     def test_natal_identity_architecture_in_prompt(self):
         prompt = build_prompt("tell me about myself", [_result()])
-        assert "NATAL IDENTITY & COSMIC PROFILE DIRECTIVE" in prompt
-        assert "### 1. Cosmic Blueprint & Ascendant Archetype" in prompt
-        assert "### 2. Emotional Landscape & Mind (Chandra & Nakshatra)" in prompt
-        assert "### 3. Soul Purpose & Driving Vitality (Surya & Karakas)" in prompt
-        assert "### 4. Key Strengths, Yogas & Karmic Evolution" in prompt
-        assert "Do NOT invent job application windows" in prompt
-        assert "dog-feeding" in prompt
+        assert "NATAL IDENTITY CONSULTATION GUIDANCE" in prompt
+        assert "Lagna and Lagna lord" in prompt
+        assert "Moon sign/Nakshatra/Pada" in prompt
+        assert "Sun & Atmakaraka" in prompt
+        assert "Do not invent job windows" in prompt
 
     def test_nepali_natal_identity_architecture_in_prompt(self):
         prompt = build_prompt("आफ्नो बारेमा भन्नुहोस्", [_result()], language="ne")
-        assert "### १. कुण्डलीको मूल संरचना र लग्न स्वरूप" in prompt
-        assert "### २. मानसिक-भावनात्मक धरातल र चन्द्र-नक्षत्र" in prompt
-        assert "### ३. आत्मिक उद्देश्य र आत्मकारक ग्रह" in prompt
-        assert "### ४. मुख्य सामर्थ्य, शुभ योग र आत्म-विकास" in prompt
+        assert "आत्म-स्वरूप तथा कुण्डली परिचय निर्देशन" in prompt
+        assert "लग्न र लग्नेश" in prompt
+        assert "चन्द्र र नक्षत्र" in prompt
+        assert "सूर्य र आत्मकारक" in prompt
 
     def test_health_wellness_architecture_in_prompt(self):
         prompt = build_prompt("tell me about health prediction in future", [_result()])
-        assert "HEALTH & WELLNESS CONSULTATION DIRECTIVE" in prompt
-        assert "### 1. Vitality Constitution & Physical Health Verdict" in prompt
-        assert "### 2. Astrological Mechanism & Vulnerability Mapping" in prompt
-        assert "### 3. Chronobiological & Health Sensitivity Windows" in prompt
-        assert "### 4. Classical Ayurvedic & Lal Kitab Health Regimen" in prompt
-        assert "Window 1: Vitality Consolidation & Preventative Window" in prompt
-        assert "Window 2: Peak Energy & Wellness Recovery Window" in prompt
-        assert "Window 3: Sensitivity & Rest Phase" in prompt
+        assert "HEALTH & WELLNESS CONSULTATION GUIDANCE" in prompt
+        assert "Vata/Pitta/Kapha" in prompt
+        assert "1st/6th/8th/12th houses" in prompt
         assert "Preparation & Application Window" not in prompt
-        assert "sunrise and sunset" in prompt
-        assert "medical diagnosis" in prompt or "licensed physicians" in prompt
+        assert "daytime-only 43-day regimen" in prompt
+        assert "not medical diagnosis" in prompt
 
     def test_nepali_health_wellness_architecture_in_prompt(self):
         prompt = build_prompt("मेरो स्वास्थ्य कस्तो रहला?", [_result()], language="ne")
-        assert "### १. शारीरिक प्रकृति, रोग प्रतिरोधात्मक क्षमता र मुख्य फलादेश" in prompt
-        assert "### २. ज्योतिषीय आधार र संवेदनशील अङ्ग विश्लेषण" in prompt
-        assert "### ३. स्वास्थ्य समय-तालिका" in prompt
-        assert "### ४. शास्त्रीय आयुर्वेदिक दिनचर्या र लाल किताब उपाय" in prompt
+        assert "स्वास्थ्य तथा कल्याण परामर्श निर्देशन" in prompt
+        assert "वात/पित्त/कफ" in prompt
+        assert "४३ दिने स्वास्थ्य दिनचर्या" in prompt
         assert "Preparation & Application Window" not in prompt
 
 
@@ -393,7 +381,7 @@ class TestLLMSynthesizer:
         synthesizer = StubSynthesizer()
         answer = synthesizer.synthesize("Q", [])
         assert answer.citations == []
-        assert "References:" in build_prompt("Q", [])
+        assert "References:" not in build_prompt("Q", [])
 
     def test_strip_trailing_references(self):
         from nakshatra.ai.synthesize import _strip_trailing_references
