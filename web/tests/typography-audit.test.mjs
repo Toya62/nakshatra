@@ -73,4 +73,21 @@ assert.doesNotMatch(
   "NorthIndianChart.tsx must not hardcode 'JetBrains Mono'"
 );
 
+// 4. IBM Plex Sans instead of Outfit, and no gold-gradient-text on functional headings
+const layoutTsx = fs.readFileSync(path.join(webRoot, "src/app/layout.tsx"), "utf8");
+assert.match(layoutTsx, /IBM_Plex_Sans/, "layout.tsx must import IBM_Plex_Sans");
+assert.doesNotMatch(layoutTsx, /\bOutfit\b/, "layout.tsx must not import Outfit");
+assert.match(globalsCss, /--font-ibm-plex-sans/, "globals.css must reference --font-ibm-plex-sans");
+assert.doesNotMatch(globalsCss, /--font-outfit/, "globals.css must not reference --font-outfit");
+
+for (const rel of [
+  "src/app/page.tsx",
+  "src/components/CompatibilityView.tsx",
+  "src/components/TimelineView.tsx",
+  "src/components/MuhurthaView.tsx",
+]) {
+  const src = fs.readFileSync(path.join(webRoot, rel), "utf8");
+  assert.doesNotMatch(src, /gold-gradient-text/, `${rel} must not use gold-gradient-text on functional headings`);
+}
+
 console.log("Typography audit checks passed.");

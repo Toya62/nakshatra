@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, JetBrains_Mono, Outfit, Noto_Sans_Devanagari } from "next/font/google";
+import { Cinzel, JetBrains_Mono, IBM_Plex_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import { LanguageProvider } from "@/context/LanguageContext";
 import "./globals.css";
 
@@ -22,9 +22,9 @@ const cinzel = Cinzel({
   display: "swap",
 });
 
-const outfit = Outfit({
+const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-ibm-plex-sans",
   weight: ["300", "400", "500", "600", "700"],
   display: "swap",
 });
@@ -64,7 +64,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${cinzel.variable} ${outfit.variable} ${jetbrainsMono.variable} ${notoSansDevanagari.variable}`}
+      className={`${cinzel.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable} ${notoSansDevanagari.variable}`}
       suppressHydrationWarning
     >
       <head>

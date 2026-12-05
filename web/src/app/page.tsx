@@ -361,8 +361,7 @@ export default function Home() {
               }}
             >
               <h3
-                className="title-serif gold-gradient-text"
-                style={{ fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "var(--space-2)" }}
+                style={{ fontSize: "1.15rem", fontWeight: 600, color: "var(--text-high)", display: "flex", alignItems: "center", gap: "var(--space-2)" }}
               >
                 <Sparkles size={18} color="var(--gold-vivid)" aria-hidden="true" />
                 Legal, Licensing &amp; Classical Rights

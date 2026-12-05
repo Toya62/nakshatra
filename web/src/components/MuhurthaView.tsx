@@ -114,7 +114,7 @@ export const MuhurthaView: React.FC<Props> = ({
            >
              <Sun size={18} color="var(--gold-bright)" />
            </div>
-           <h2 className="title-serif gold-gradient-text" style={{ fontSize: "1.4rem", fontWeight: 700 }}>
+           <h2 style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--text-high)" }}>
              {t.muhurtha.title}
            </h2>
          </div>

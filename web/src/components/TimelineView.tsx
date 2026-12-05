@@ -145,7 +145,7 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
               <Clock size={22} color="var(--gold-vivid)" />
-              <h2 className="title-serif gold-gradient-text" style={{ fontSize: "1.35rem", fontWeight: 700 }}>
+              <h2 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--text-high)" }}>
                 {t.dasha.title}
               </h2>
             </div>

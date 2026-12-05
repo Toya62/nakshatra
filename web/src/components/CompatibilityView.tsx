@@ -85,7 +85,7 @@ Recommendation: ${report.recommendation}
           >
             <Heart size={20} color="#ffffff" />
           </div>
-          <h2 className="title-serif gold-gradient-text" style={{ fontSize: "var(--type-title)", fontWeight: 700 }}>
+          <h2 style={{ fontSize: "var(--type-title)", fontWeight: 700, color: "var(--text-high)" }}>
             {t.compatibility.title}
           </h2>
         </div>
