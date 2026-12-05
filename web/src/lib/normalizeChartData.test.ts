@@ -8,18 +8,20 @@ import { buildFormattedChartExport } from "./exportChartJson.ts";
 // nakshatra/core.py): birth input under `birth_data`, ayanamsa as a plain
 // string plus a numeric `ayanamsa_value` — not the `birth` /
 // `ayanamsa: { name, value }` shape the frontend `ChartData` type declares.
+// Synthetic fixture only: not a real person's chart. Values are arbitrary
+// and chosen so the assertions below stay readable.
 const rawChart = {
   birth_data: {
-    year: 1990,
-    month: 5,
-    day: 15,
-    hour: 14,
-    minute: 30,
+    year: 2000,
+    month: 1,
+    day: 1,
+    hour: 12,
+    minute: 0,
     second: 0,
-    latitude: 27.7172,
-    longitude: 85.324,
-    timezone: "Asia/Kathmandu",
-    place_name: "Kathmandu, Nepal",
+    latitude: 0,
+    longitude: 0,
+    timezone: "UTC",
+    place_name: "Test City",
     house_system: "WholeSign",
   },
   ayanamsa: "jhora_lahiri",
@@ -78,8 +80,8 @@ const rawChart = {
 
 test("normalizeChartData maps the raw API shape to ChartData", () => {
   const chart = normalizeChartData(rawChart);
-  assert.equal(chart.birth.year, 1990);
-  assert.equal(chart.birth.place_name, "Kathmandu, Nepal");
+  assert.equal(chart.birth.year, 2000);
+  assert.equal(chart.birth.place_name, "Test City");
   assert.equal(chart.birth.house_system, "WholeSign");
   assert.deepEqual(chart.ayanamsa, { name: "jhora_lahiri", value: "23.72" });
 });
@@ -90,7 +92,7 @@ test("normalizeChartData leaves an already-typed chart unchanged", () => {
     birth: rawChart.birth_data,
     ayanamsa: { name: "jhora_lahiri", value: "23.72" },
   });
-  assert.equal(chart.birth.year, 1990);
+  assert.equal(chart.birth.year, 2000);
   assert.deepEqual(chart.ayanamsa, { name: "jhora_lahiri", value: "23.72" });
 });
 
@@ -106,7 +108,7 @@ test("JSON export works on a chart normalized from the raw API shape", () => {
     specialLagnas: null,
     varshaphal: null,
   });
-  assert.equal(out.native.year, 1990);
+  assert.equal(out.native.year, 2000);
   assert.equal(out.lineage.ayanamsa, "jhora_lahiri");
   assert.equal(out.lineage.ayanamsa_value, "23.72");
   assert.equal(out.lineage.house_system, "WholeSign");
