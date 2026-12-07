@@ -31,6 +31,7 @@ GOLDEN_EVAL_QUESTIONS: list[tuple[str, ConsultationIntent]] = [
     ("What is Gajakesari Yoga?", ConsultationIntent.CONCEPTUAL),
     ("Explain Neecha Bhanga Raj Yoga", ConsultationIntent.CONCEPTUAL),
     ("When will Saturn transit affect my Moon sign?", ConsultationIntent.EVENT_PREDICTION),
+    ("When will my Sade Sati start and end?", ConsultationIntent.EVENT_PREDICTION),
     ("When will my current Antardasha end?", ConsultationIntent.EVENT_PREDICTION),
     ("What do my active Yogas indicate?", ConsultationIntent.NATAL_IDENTITY),
     ("Is Jupiter transit favorable for promotion?", ConsultationIntent.CAREER_FINANCE),
@@ -108,7 +109,40 @@ class ModelEvalSummary:
     english_only_rate: float = 0.0
     median_latency_ms: float = 0.0
     total_estimated_cost_usd: float = 0.0
+    generic_filler_rate: float = 0.0
     per_question: list[EvalAnswerMetrics] = field(default_factory=list)
+
+
+def answer_divergence(a: str, b: str) -> float:
+    """1 - Jaccard similarity of content words; 1.0 means fully distinct."""
+    stop = {
+        "the", "a", "an", "is", "in", "of", "and", "to", "your", "you", "are",
+        "it", "this", "that", "with", "for", "from", "on", "as", "at", "by",
+        "be", "has", "have", "will", "when", "what", "how", "my", "its", "or",
+    }
+    wa = {w for w in re.findall(r"[a-z]+", (a or "").lower()) if w not in stop}
+    wb = {w for w in re.findall(r"[a-z]+", (b or "").lower()) if w not in stop}
+    if not wa and not wb:
+        return 0.0
+    if not wa or not wb:
+        return 1.0
+    return 1.0 - len(wa & wb) / len(wa | wb)
+
+
+def generic_filler_rate(answers: list[str], threshold: float = 0.8) -> float:
+    """Fraction of answer pairs that are near-identical (Jaccard >= threshold).
+
+    A candidate that returns the same generic paragraph for different
+    questions scores close to 1.0 here; distinct answers score near 0.
+    """
+    pairs = 0
+    generic = 0
+    for i in range(len(answers)):
+        for j in range(i + 1, len(answers)):
+            pairs += 1
+            if 1.0 - answer_divergence(answers[i], answers[j]) >= threshold:
+                generic += 1
+    return (generic / pairs) if pairs else 0.0
 
 
 def _extract_running_dasha_lords(birth_context: dict[str, Any] | None) -> list[str]:
@@ -138,6 +172,7 @@ def evaluate_candidate(
     """Evaluate a synthesizer across the golden question set."""
     dasha_lords = _extract_running_dasha_lords(birth_context)
     metrics: list[EvalAnswerMetrics] = []
+    answer_texts: list[str] = []
     for question, _expected_intent in questions:
         refs = refs_provider(question)
         t0 = time.perf_counter()
@@ -149,16 +184,19 @@ def evaluate_candidate(
             ui_mode="markdown",
         )
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        answer_texts.append(ans.answer)
         val = ans.validation
         cit_prec = (
             float(val.citation_precision)
             if val is not None and val.citation_precision is not None
             else (1.0 if ans.citations else 0.0)
         )
+        # M3 (fix list): a candidate with no validation object scores 0
+        # on date accuracy, never a perfect 1.0 by default.
         date_acc = (
             float(val.date_placement_match_rate)
             if val is not None and val.date_placement_match_rate is not None
-            else 1.0
+            else 0.0
         )
         ans_lower = ans.answer.lower()
         dasha_ok = True if not dasha_lords else any(lord in ans_lower for lord in dasha_lords)
@@ -181,8 +219,13 @@ def evaluate_candidate(
 
     n = len(metrics) or 1
     latencies = sorted(m.latency_ms for m in metrics)
-    mid = len(latencies) // 2
-    median_lat = latencies[mid] if latencies else 0.0
+    if not latencies:
+        median_lat = 0.0
+    elif len(latencies) % 2 == 1:
+        median_lat = latencies[len(latencies) // 2]
+    else:
+        mid = len(latencies) // 2
+        median_lat = (latencies[mid - 1] + latencies[mid]) / 2.0
     return ModelEvalSummary(
         candidate=candidate.name,
         model=candidate.model,
@@ -194,6 +237,7 @@ def evaluate_candidate(
         english_only_rate=sum(1 for m in metrics if m.english_only) / n,
         median_latency_ms=median_lat,
         total_estimated_cost_usd=sum(m.estimated_cost_usd for m in metrics),
+        generic_filler_rate=generic_filler_rate(answer_texts),
         per_question=metrics,
     )
 
@@ -228,7 +272,18 @@ def run_model_comparison(
     if refs_provider is None:
         from nakshatra.ai.service import RAGService
 
-        retriever = RAGService().load("index")
+        try:
+            retriever = RAGService().load("index")
+        except Exception as exc:  # missing or unloadable index: skip, do not raise
+            return [
+                ModelEvalSummary(
+                    candidate=cand.name,
+                    model=cand.model,
+                    skipped=True,
+                    skip_reason=f"Reference index unavailable: {exc}",
+                )
+                for cand in cand_list
+            ]
 
         def _default_refs(q: str) -> list[SearchResult]:
             return retriever.search(q, top_k=4)
@@ -254,3 +309,108 @@ def run_model_comparison(
             evaluate_candidate(cand, synth, q_list, refs_fn, birth_context=birth_context)
         )
     return summaries
+
+
+# ---------------------------------------------------------------------------
+# Report writer (M2): a live comparison run writes docs/ai-model-eval-report.md
+# ---------------------------------------------------------------------------
+
+def _rank_score(summary: ModelEvalSummary) -> float:
+    """Mean of the four quality rates; higher is better."""
+    return (
+        summary.avg_date_accuracy
+        + summary.avg_citation_precision
+        + summary.dasha_focus_rate
+        + summary.english_only_rate
+    ) / 4.0
+
+
+def pick_winner(summaries: list[ModelEvalSummary]) -> ModelEvalSummary | None:
+    """Best non-skipped candidate by rank score, ties broken by lower latency."""
+    ran = [s for s in summaries if not s.skipped and s.total_questions > 0]
+    if not ran:
+        return None
+    return max(ran, key=lambda s: (_rank_score(s), -s.median_latency_ms))
+
+
+def write_eval_report(
+    summaries: list[ModelEvalSummary],
+    path: str = "docs/ai-model-eval-report.md",
+    questions: int | None = None,
+) -> ModelEvalSummary | None:
+    """Write the model comparison report and return the winner (or None)."""
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+    winner = pick_winner(summaries)
+    date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    n_q = questions if questions is not None else (summaries[0].total_questions if summaries else 0)
+    lines: list[str] = [
+        "# Nakshatra AI model evaluation report",
+        "",
+        f"Date: {date_str}",
+        f"Questions: {n_q} golden questions, English-only consultation.",
+        f"Ranking: mean of date accuracy, citation precision, dasha focus, "
+        f"English-only rate; ties broken by lower median latency.",
+        "",
+    ]
+    if winner is None:
+        lines += [
+            "## Winner: none",
+            "",
+            "No candidate completed the run. Every candidate was skipped, "
+            "most likely because its API key env var is unset. Set the keys "
+            "and re-run: `python -m nakshatra.ai.eval.runner`.",
+            "",
+        ]
+    else:
+        lines += [
+            f"## Winner: {winner.candidate} (`{winner.model}`)",
+            "",
+            f"Rank score {_rank_score(winner):.3f} (date accuracy "
+            f"{winner.avg_date_accuracy:.3f}, citation precision "
+            f"{winner.avg_citation_precision:.3f}, dasha focus "
+            f"{winner.dasha_focus_rate:.3f}, English-only "
+            f"{winner.english_only_rate:.3f}), median latency "
+            f"{winner.median_latency_ms:.0f} ms, estimated cost "
+            f"${winner.total_estimated_cost_usd:.4f} for {winner.total_questions} answers.",
+            "",
+            "Wire only the winner as the HF default (if it is a HF model); "
+            "a HF model that did not win stays dormant behind "
+            "`AI_PROVIDER=huggingface` and must not outrank Google.",
+            "",
+        ]
+    lines += [
+        "## Per-candidate results",
+        "",
+        "| Candidate | Model | Skipped | Citation cov. | Citation prec. | Date acc. | Dasha focus | English-only | Median latency (ms) | Est. cost (USD) |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for s in summaries:
+        if s.skipped:
+            lines.append(
+                f"| {s.candidate} | `{s.model}` | yes ({s.skip_reason}) | - | - | - | - | - | - | - |"
+            )
+        else:
+            lines.append(
+                f"| {s.candidate} | `{s.model}` | no | {s.citation_coverage:.3f} | "
+                f"{s.avg_citation_precision:.3f} | {s.avg_date_accuracy:.3f} | "
+                f"{s.dasha_focus_rate:.3f} | {s.english_only_rate:.3f} | "
+                f"{s.median_latency_ms:.0f} | {s.total_estimated_cost_usd:.4f} |"
+            )
+    lines += ["", "## How to re-run", "", "```bash", "python -m nakshatra.ai.eval.runner", "```", ""]
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text("\n".join(lines), encoding="utf-8")
+    return winner
+
+
+if __name__ == "__main__":
+    import sys
+
+    _summaries = run_model_comparison()
+    _out = sys.argv[1] if len(sys.argv) > 1 else "docs/ai-model-eval-report.md"
+    _winner = write_eval_report(_summaries, _out)
+    if _winner is None:
+        print(f"No candidate completed the run. Report written to {_out}.")
+    else:
+        print(f"Winner: {_winner.candidate} ({_winner.model}). Report written to {_out}.")
