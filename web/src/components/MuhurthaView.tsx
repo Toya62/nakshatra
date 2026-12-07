@@ -12,7 +12,7 @@ import {
   Activity,
 } from "lucide-react";
 import { BirthDataInput, MuhurthaReport } from "@/lib/types";
-import { fetchMuhurtha } from "@/lib/api";
+import { fetchMuhurtha, fetchMuhurthaFinder, type MuhurthaFinderResult } from "@/lib/api";
 import { DEFAULT_LOCATION } from "@/config/defaults";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -20,12 +20,14 @@ interface Props {
   defaultLat?: number;
   defaultLon?: number;
   defaultTz?: string;
+  birth?: BirthDataInput;
 }
 
 export const MuhurthaView: React.FC<Props> = ({
   defaultLat = DEFAULT_LOCATION.lat || 28.6139,
   defaultLon = DEFAULT_LOCATION.lon || 77.209,
   defaultTz = DEFAULT_LOCATION.tz || "Asia/Kolkata",
+  birth,
 }) => {
   const { t, lang, num } = useLanguage();
   const [input, setInput] = useState<BirthDataInput>({
@@ -44,6 +46,11 @@ export const MuhurthaView: React.FC<Props> = ({
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<MuhurthaReport | null>(null);
   const [timelineTab, setTimelineTab] = useState<"horas" | "choghadiyas">("horas");
+  const [finderEvent, setFinderEvent] = useState("business start");
+  const [finderDays, setFinderDays] = useState(7);
+  const [finderResult, setFinderResult] = useState<MuhurthaFinderResult | null>(null);
+  const [finderLoading, setFinderLoading] = useState(false);
+  const [finderError, setFinderError] = useState<string | null>(null);
 
   const loadMuhurtha = async (params: BirthDataInput) => {
     setLoading(true);
@@ -213,6 +220,74 @@ export const MuhurthaView: React.FC<Props> = ({
        {error && (
          <div className="card" style={{ padding: "var(--space-3)", color: "var(--rose)", borderColor: "var(--rose)" }} role="alert">
            {error}
+         </div>
+       )}
+
+       {/* ── Muhurtha Finder (Phase 7, M7): needs the native's birth chart ── */}
+       {birth && (
+         <div className="card" style={{ padding: "var(--space-4) var(--space-5)" }}>
+           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+             <Calendar size={17} color="var(--gold-vivid)" />
+             <h3 style={{ fontSize: "var(--type-body)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+               {lang === "ne" ? "शुभ मुहूर्त खोज्नुहोस्" : "Find Auspicious Windows"}
+             </h3>
+             {finderResult && (
+               <span className="chip" style={{ fontSize: "var(--type-micro)", marginLeft: "auto" }}>
+                 {finderResult.explanation_source === "llm" ? "AI explanation" : "Template explanation"}
+               </span>
+             )}
+           </div>
+           <form
+             onSubmit={async (e) => {
+               e.preventDefault();
+               setFinderLoading(true);
+               setFinderError(null);
+               try {
+                 const start = `${input.year}-${String(input.month).padStart(2, "0")}-${String(input.day).padStart(2, "0")}`;
+                 const res = await fetchMuhurthaFinder(finderEvent, start, finderDays, birth);
+                 setFinderResult(res);
+               } catch (err: unknown) {
+                 setFinderError((err as Error).message);
+               } finally {
+                 setFinderLoading(false);
+               }
+             }}
+             style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}
+           >
+             <select value={finderEvent} onChange={(e) => setFinderEvent(e.target.value)} style={{ height: "40px", padding: "0 var(--space-2)", background: "var(--bg-input)", color: "var(--text-high)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)" }}>
+               <option value="business start">Business start</option>
+               <option value="marriage">Marriage</option>
+               <option value="travel">Travel</option>
+               <option value="property purchase">Property purchase</option>
+               <option value="medical treatment">Medical treatment</option>
+               <option value="finance">Finance / investment</option>
+             </select>
+             <label style={{ fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
+               Days
+               <input type="number" min={1} max={30} value={finderDays} onChange={(e) => setFinderDays(Math.max(1, Math.min(30, Number(e.target.value) || 7)))} style={{ width: "64px", height: "40px", marginLeft: "var(--space-1)", padding: "0 var(--space-2)", background: "var(--bg-input)", color: "var(--text-high)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)" }} />
+             </label>
+             <button type="submit" disabled={finderLoading} className="btn-primary" style={{ height: "40px", padding: "0 var(--space-4)" }}>
+               {finderLoading ? "Searching..." : "Find windows"}
+             </button>
+           </form>
+           {finderError && (
+             <p style={{ color: "var(--rose)", fontSize: "var(--type-small)", marginTop: "var(--space-2)" }} role="alert">{finderError}</p>
+           )}
+           {finderResult && (
+             <div style={{ marginTop: "var(--space-3)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+               <p style={{ fontSize: "var(--type-small)", color: "var(--text-bright)" }}>{finderResult.trade_off_explanation}</p>
+               {finderResult.top_windows.map((w) => (
+                 <div key={`${w.date}-${w.time}`} style={{ background: "var(--bg-input)", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)", fontSize: "var(--type-small)" }}>
+                   <strong style={{ color: "var(--gold-vivid)" }}>{w.date} {w.time}</strong>
+                   <span style={{ color: "var(--text-bright)" }}> · {w.score}/100 ({w.verdict})</span>
+                   <span style={{ display: "block", color: "var(--text-mid)", marginTop: "2px" }}>
+                     Tara Bala: {w.tara_bala}{w.event_suitable === null ? "" : w.event_suitable ? " · Suitable for this event" : " · Not ideal for this event"} · Abhijit {w.abhijit_window} · Avoid Rahu Kalam ({w.rahu_kalam})
+                   </span>
+                   <span style={{ display: "block", color: "var(--text-muted)", marginTop: "2px" }}>{w.explanation}</span>
+                 </div>
+               ))}
+             </div>
+           )}
          </div>
        )}
 
