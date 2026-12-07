@@ -48,9 +48,31 @@ def test_current_ad_carries_pratyantardashas():
     assert d.current_ad.subs is not None
     assert len(d.current_ad.subs) == 9
     assert d.current_ad.subs[0].lord == "Saturn"
-    # A pratyantardasha (level 3) has no further subdivisions.
+    # A pratyantardasha (level 3) now carries its Sookshma dashas (level 4).
     assert d.current_pd is not None
-    assert d.current_pd.subs is None
+    assert d.current_pd.subs is not None
+    assert len(d.current_pd.subs) == 9
+
+
+def test_current_pd_carries_sookshma_dashas():
+    d = _live_example_chart().dashas
+    assert d.current_pd is not None
+    assert d.current_pd.subs is not None
+    sds = d.current_pd.subs
+    assert len(sds) == 9
+    assert all(sd.level == 4 for sd in sds)
+    # Sookshma lords cycle in Vimshottari order starting from the PD lord.
+    assert sds[0].lord == d.current_pd.lord
+    # The SDs tile the PD exactly: contiguous, first starts at the PD start,
+    # last ends at the PD end.
+    assert sds[0].start == d.current_pd.start
+    assert sds[-1].end == d.current_pd.end
+    assert all(a.end == b.start for a, b in zip(sds, sds[1:]))
+    # The current Sookshma pointer resolves inside the current PD.
+    assert d.current_sd is not None
+    assert d.current_sd.level == 4
+    assert d.current_sd.start >= d.current_pd.start
+    assert d.current_sd.end <= d.current_pd.end
 
 
 def test_mahadasha_tree_intact():
