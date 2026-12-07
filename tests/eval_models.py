@@ -35,7 +35,7 @@ def test_eval_models_offline_comparison(monkeypatch):
     assert len(summaries) == 4
     for s in summaries:
         assert not s.skipped
-        assert s.total_questions == 20
+        assert s.total_questions == 21
         assert s.citation_coverage == 1.0
         assert s.dasha_focus_rate == 1.0
         assert s.english_only_rate == 1.0
