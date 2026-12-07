@@ -293,3 +293,85 @@ def test_phase5_current_period_first_and_invented_date_flagged(monkeypatch):
     assert ans.validation is not None
     assert ans.validation.valid is False
     assert any(f.kind in ("date_mismatch", "dasha_mismatch") for f in ans.validation.flags)
+
+
+def test_phase6_session_memory_and_history_cap(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from nakshatra import api as api_mod
+    from nakshatra.ai.synthesize import (
+        PROMPT_TOKEN_BUDGET,
+        Answer,
+        build_prompt,
+        estimate_prompt_tokens,
+    )
+    from nakshatra.ai.validate import ValidationResult
+
+    captured_histories: list[list[dict]] = []
+
+    def fake_ask(question, **kwargs):
+        captured_histories.append(list(kwargs.get("chat_history") or []))
+        ans_text = f"Answering '{question}' grounded in your chart [1]."
+        return (
+            Answer(
+                question=question,
+                answer=ans_text,
+                citations=[],
+                model="golden-mock",
+                validation=ValidationResult(valid=True, cleaned_answer=ans_text),
+            ),
+            [],
+        )
+
+    monkeypatch.setattr(api_mod._rag_service, "ask", fake_ask)
+    client = TestClient(api_mod.app)
+
+    birth_a = {
+        "year": 1995,
+        "month": 5,
+        "day": 15,
+        "hour": 10,
+        "minute": 30,
+        "latitude": 27.7172,
+        "longitude": 85.324,
+        "timezone": "Asia/Kathmandu",
+    }
+    birth_b = {**birth_a, "year": 1996}
+
+    r1 = client.post(
+        "/rag/ask",
+        json={"question": "How is my career?", "birth": birth_a, "session_id": "sess-p6"},
+    )
+    assert r1.status_code == 200
+    assert captured_histories[-1] == []
+
+    # Follow-up with no client chat_history still receives Turn 1 from server memory
+    r2 = client.post(
+        "/rag/ask",
+        json={"question": "and what about next year?", "birth": birth_a, "session_id": "sess-p6"},
+    )
+    assert r2.status_code == 200
+    assert len(captured_histories[-1]) == 2
+    assert captured_histories[-1][0]["content"] == "How is my career?"
+
+    # Changed birth chart resets session memory
+    r3 = client.post(
+        "/rag/ask",
+        json={"question": "New chart question", "birth": birth_b, "session_id": "sess-p6"},
+    )
+    assert r3.status_code == 200
+    assert captured_histories[-1] == []
+
+    # Long conversation history is capped and never crowds out chart contract
+    huge_history = [
+        {"role": "user" if i % 2 == 0 else "assistant", "content": f"Turn {i} " + ("x" * 600)}
+        for i in range(40)
+    ]
+    bounded = build_prompt(
+        "Career?",
+        _golden_refs(),
+        birth_context=_golden_chart(),
+        chat_history=huge_history,
+    )
+    assert "Lagna (Ascendant):" in bounded
+    assert estimate_prompt_tokens(bounded) <= PROMPT_TOKEN_BUDGET

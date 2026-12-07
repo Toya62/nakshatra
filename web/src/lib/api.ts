@@ -257,7 +257,8 @@ export async function askConsultationStream(
   signal?: AbortSignal,
   language: string = "en",
   uiMode: "markdown" | "openui" = "markdown",
-  chatHistory?: ChatMessage[]
+  chatHistory?: ChatMessage[],
+  sessionId?: string
 ): Promise<void> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -267,6 +268,9 @@ export async function askConsultationStream(
     language,
     ui_mode: uiMode,
   };
+  if (sessionId) {
+    body.session_id = sessionId;
+  }
 
   if (birth) {
     body.birth = {

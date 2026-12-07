@@ -87,6 +87,20 @@ export const ConsultationView: React.FC<Props> = ({
   // Explainable "Why" Inspection Modal State
   const [inspectingMessage, setInspectingMessage] = useState<Message | null>(null);
 
+  const sessionIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    try {
+      let sid = localStorage.getItem("nakshatra_session_id");
+      if (!sid) {
+        sid = typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem("nakshatra_session_id", sid);
+      }
+      sessionIdRef.current = sid;
+    } catch {}
+  }, []);
+
   // Auto-scroll & streaming abort refs
   const threadEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -318,7 +332,8 @@ export const ConsultationView: React.FC<Props> = ({
         controller.signal,
         "en",
         uiMode,
-        chatHistory
+        chatHistory,
+        sessionIdRef.current
       );
     } catch (e: unknown) {
       const err = e as Error;

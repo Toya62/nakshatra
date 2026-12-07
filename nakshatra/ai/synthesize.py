@@ -314,17 +314,24 @@ def build_prompt(
             "time, and location to calculate personalized date ranges down to specific months and weeks.]\n"
         )
 
-    # Include conversation history for multi-turn context
+    # Include conversation history for multi-turn context (bounded so history never crowds out chart contract)
     if chat_history:
-        lines.append("\nConversation History (most recent last):")
-        for msg in chat_history[-10:]:  # Last 10 messages max
+        max_history_chars = 3200
+        selected_lines: list[str] = []
+        used_chars = 0
+        for msg in reversed(chat_history[-20:]):
             role = msg.get("role", "user") if isinstance(msg, dict) else getattr(msg, "role", "user")
-            content = msg.get("content", "") if isinstance(msg, dict) else getattr(msg, "content", "")
-            if role == "user":
-                lines.append(f"Seeker: {content}")
-            else:
-                lines.append(f"Jyotishi: {content}")
-        lines.append("")
+            content = str(msg.get("content", "") if isinstance(msg, dict) else getattr(msg, "content", ""))
+            prefix = "Seeker: " if role == "user" else "Jyotishi: "
+            entry = prefix + content[:800]
+            if used_chars + len(entry) > max_history_chars and selected_lines:
+                break
+            selected_lines.append(entry)
+            used_chars += len(entry)
+        if selected_lines:
+            lines.append("\nConversation History (most recent last):")
+            lines.extend(reversed(selected_lines))
+            lines.append("")
 
     lines.append(f"Question: {question}")
 

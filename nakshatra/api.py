@@ -33,6 +33,7 @@ from nakshatra.additional_lagnas import (
 )
 from nakshatra.ai.corpus import IngestResult
 from nakshatra.ai.embeddings import SearchResult
+from nakshatra.ai.memory import compute_chart_hash, default_session_memory
 from nakshatra.ai.service import RAGService, validate_birth_context
 from nakshatra.ai.synthesize import Answer
 from nakshatra.calendar_bs import (
@@ -442,6 +443,9 @@ class RAGAskRequest(BaseModel):
     # Each message has role ("user" | "assistant") and content.
     chat_history: list[ChatMessage] = Field(
         default_factory=list, description="Previous conversation messages"
+    )
+    session_id: str | None = Field(
+        None, description="Optional client session ID for server-side conversation memory"
     )
     # Task 13 step 8: only "en"/"ne" are accepted. Anything else is a
     # validation error, surfaced as 400 by the handler below instead of
@@ -1669,6 +1673,12 @@ async def rag_ask(
             chart = _build_chart(request.birth)
             birth_context = chart.model_dump()
             missing_parts = _attach_chart_derived_context(chart, birth_context)
+        chart_hash = compute_chart_hash(birth_context)
+        merged_history = default_session_memory.get_merged_history(
+            request.session_id,
+            chart_hash,
+            [m.model_dump() for m in request.chat_history],
+        )
         answer, references = _rag_service.ask(
             request.question,
             index_dir=request.index_dir,
@@ -1676,7 +1686,13 @@ async def rag_ask(
             birth_context=birth_context,
             language="en",
             ui_mode=request.ui_mode,
-            chat_history=[m.model_dump() for m in request.chat_history],
+            chat_history=merged_history,
+        )
+        default_session_memory.append_turn(
+            request.session_id,
+            chart_hash,
+            request.question,
+            answer.answer,
         )
         meta: dict[str, Any] = {
             "index_dir": request.index_dir,
@@ -1726,6 +1742,13 @@ async def rag_ask_stream(
         birth_context = chart.model_dump()
         _attach_chart_derived_context(chart, birth_context)
 
+    chart_hash = compute_chart_hash(birth_context)
+    merged_history = default_session_memory.get_merged_history(
+        request.session_id,
+        chart_hash,
+        [m.model_dump() for m in request.chat_history],
+    )
+
     async def event_generator() -> AsyncIterator[str]:
         try:
             stream, references, synthesizer = _rag_service.ask_stream(
@@ -1735,7 +1758,7 @@ async def rag_ask_stream(
                 birth_context=birth_context,
                 language="en",
                 ui_mode=request.ui_mode,
-                chat_history=[m.model_dump() for m in request.chat_history],
+                chat_history=merged_history,
             )
             ref_data = [
                 {
@@ -1772,6 +1795,12 @@ async def rag_ask_stream(
                 references,
                 birth_context,
                 ui_mode=request.ui_mode,
+            )
+            default_session_memory.append_turn(
+                request.session_id,
+                chart_hash,
+                request.question,
+                cleaned_answer,
             )
             citation_data = [
                 {
