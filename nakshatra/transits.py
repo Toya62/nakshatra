@@ -827,12 +827,17 @@ def scan_sade_sati_and_double_transit(
     years_back: int = 10,
     years_forward: int = 10,
 ) -> dict:
-    """Day-stepped scan for Sade Sati periods and double-transit windows.
+    """Ingress-based scan for Sade Sati periods and double-transit windows.
 
     Scans from ``years_back`` years before ``reference_date`` to
     ``years_forward`` years after it (defaults: 10 years each way, about
-    20 years total), stepping one day at a time and reading only Saturn
-    and Jupiter longitudes with ``swe.calc_ut``.
+    20 years total). Instead of stepping one day at a time, Saturn's and
+    Jupiter's sign ingresses are found by monthly sampling bisected to
+    the day, and the periods/windows are derived from the resulting sign
+    timelines. Within any interval between consecutive ingresses both
+    planets' signs are fixed, so the aspect condition is evaluated once
+    per interval. This needs only a few hundred ``swe.calc_ut`` calls
+    instead of about 7,300 days x 2 planets.
 
     Parameters:
         natal_chart: Seeker's natal ChartData (Moon sign drives Sade Sati,
@@ -875,6 +880,94 @@ def scan_sade_sati_and_double_transit(
         _restore_sidereal_mode(prev_ayanamsa)
 
 
+def _sign_at_noon(day_index: int, jd_0: float, planet: int, ayan_offset: float) -> int:
+    """Sidereal sign index (0-11) of ``planet`` at noon on ``jd_0 + day_index``.
+
+    Mirrors the old day-step scan's longitude read exactly: the same
+    ``swe.calc_ut`` flags and the same JHora ayanamsa offset.
+    """
+    res, _ = swe.calc_ut(
+        jd_0 + day_index, planet, swe.FLG_SIDEREAL | swe.FLG_SWIEPH | swe.FLG_SPEED
+    )
+    return int(((res[0] + ayan_offset) % 360.0) // 30)
+
+
+def _sign_timeline(
+    planet: int,
+    total_days: int,
+    jd_0: float,
+    ayan_offset: float,
+    coarse_step_days: int = 30,
+) -> list[tuple[int, int]]:
+    """Sign timeline of ``planet`` over ``[0, total_days]`` as (start_day, sign) segments.
+
+    The sign is sampled monthly, and every sign change is bisected to the
+    exact day, so the timeline matches a day-by-day scan except for a sign
+    excursion that starts and ends inside one monthly bracket (a full
+    out-and-back crossing shorter than the coarse step), which monthly
+    sampling cannot see. Saturn and Jupiter move slowly enough that such
+    an excursion is not expected in practice.
+    """
+    sample_days = list(range(0, total_days + 1, coarse_step_days))
+    if sample_days[-1] != total_days:
+        sample_days.append(total_days)
+    sample_signs = [_sign_at_noon(d, jd_0, planet, ayan_offset) for d in sample_days]
+    segments: list[tuple[int, int]] = [(0, sample_signs[0])]
+    for k in range(len(sample_days) - 1):
+        d0, d1 = sample_days[k], sample_days[k + 1]
+        s0, s1 = sample_signs[k], sample_signs[k + 1]
+        lo_day, lo_sign = d0, s0
+        while lo_sign != s1:
+            # Bisect the first day in (lo_day, d1] whose sign differs from lo_sign.
+            # Track the sign of b so the ingress day is not evaluated twice.
+            a, b, b_sign = lo_day, d1, s1
+            while b - a > 1:
+                mid = (a + b) // 2
+                mid_sign = _sign_at_noon(mid, jd_0, planet, ayan_offset)
+                if mid_sign == lo_sign:
+                    a = mid
+                else:
+                    b, b_sign = mid, mid_sign
+            new_sign = b_sign
+            segments.append((b, new_sign))
+            lo_day, lo_sign = b, new_sign
+    return segments
+
+
+def _double_transit_houses(sat_idx: int, jup_idx: int, natal_asc_idx: int) -> tuple[int, ...]:
+    """Houses from natal Lagna aspected by BOTH Saturn and Jupiter.
+
+    Same aspect sets as calculate_transits and the old day-step scan:
+    Saturn aspects its sign plus 3rd, 7th, 10th; Jupiter aspects its sign
+    plus 5th, 7th, 9th.
+    """
+    sat_aspected = {
+        sat_idx,
+        (sat_idx + 2) % 12,
+        (sat_idx + 6) % 12,
+        (sat_idx + 9) % 12,
+    }
+    jup_aspected = {
+        jup_idx,
+        (jup_idx + 4) % 12,
+        (jup_idx + 6) % 12,
+        (jup_idx + 8) % 12,
+    }
+    return tuple(
+        sorted(((s_idx - natal_asc_idx) % 12) + 1 for s_idx in sat_aspected & jup_aspected)
+    )
+
+
+def _sign_on_day(segments: list[tuple[int, int]], day: int) -> int:
+    """Sign in force on ``day`` from a (start_day, sign) segment timeline."""
+    sign = segments[0][1]
+    for start_day, seg_sign in segments:
+        if start_day > day:
+            break
+        sign = seg_sign
+    return sign
+
+
 def _scan_sade_sati_and_double_transit_impl(
     natal_chart: ChartData,
     reference_date: datetime | None,
@@ -882,7 +975,14 @@ def _scan_sade_sati_and_double_transit_impl(
     years_forward: int,
 ) -> dict:
     """Scan implementation; assumes the natal sidereal mode is already set
-    by scan_sade_sati_and_double_transit (which also restores it)."""
+    by scan_sade_sati_and_double_transit (which also restores it).
+
+    Ingress-based: Saturn's and Jupiter's sign timelines are built from
+    monthly samples bisected to the day, and the periods/windows are
+    derived from those timelines. Within any interval between consecutive
+    ingresses both planets' signs are fixed, so the aspect condition is
+    evaluated once per interval instead of once per day.
+    """
     if reference_date is None:
         ref_utc = datetime.now(ZoneInfo("UTC"))
     elif reference_date.tzinfo is None:
@@ -906,104 +1006,62 @@ def _scan_sade_sati_and_double_transit_impl(
     # 12th = Rising, 1st = Peak (Janma Shani), 2nd = Setting.
     sade_sati_phase_by_house = {12: "Rising", 1: "Peak", 2: "Setting"}
 
+    sat_timeline = _sign_timeline(swe.SATURN, total_days, jd_0, ayan_offset)
+    jup_timeline = _sign_timeline(swe.JUPITER, total_days, jd_0, ayan_offset)
+
+    # --- Sade Sati: one period per Saturn-sign segment in 12th/1st/2nd from Moon ---
+    # The phase is a function of Saturn's sign, so adjacent segments never
+    # share a phase and no merging across segments is needed.
     sade_sati_periods: list[dict] = []
-    current_ss: dict | None = None
-    double_transit_windows: list[dict] = []
-    current_dt: dict | None = None
-
-    for d in range(total_days + 1):
-        jd_d = jd_0 + d
-        day = start_date + timedelta(days=d)
-        date_str = day.isoformat()
-
-        sat_res, _ = swe.calc_ut(
-            jd_d, swe.SATURN, swe.FLG_SIDEREAL | swe.FLG_SWIEPH | swe.FLG_SPEED
-        )
-        jup_res, _ = swe.calc_ut(
-            jd_d, swe.JUPITER, swe.FLG_SIDEREAL | swe.FLG_SWIEPH | swe.FLG_SPEED
-        )
-        sat_idx = int(((sat_res[0] + ayan_offset) % 360.0) // 30)
-        jup_idx = int(((jup_res[0] + ayan_offset) % 360.0) // 30)
-
-        # --- Sade Sati: Saturn in 12th / 1st / 2nd from natal Moon ---
+    for i, (seg_start, sat_idx) in enumerate(sat_timeline):
         sat_house_from_moon = ((sat_idx - natal_moon_idx) % 12) + 1
         phase = sade_sati_phase_by_house.get(sat_house_from_moon)
         if phase is None:
-            if current_ss is not None:
-                sade_sati_periods.append(current_ss)
-                current_ss = None
-        else:
-            # Same phase implies the same Saturn sign (the house from the
-            # Moon only changes on a Saturn ingress), so the running
-            # period's saturn_sign stays valid while it is extended.
-            if current_ss is not None and current_ss["phase"] == phase:
-                current_ss["end"] = date_str
-            else:
-                if current_ss is not None:
-                    sade_sati_periods.append(current_ss)
-                current_ss = {
-                    "phase": phase,
-                    "start": date_str,
-                    "end": date_str,
-                    "saturn_sign": ZODIAC_SIGNS[sat_idx],
-                }
-
-        # --- Double transit: signs aspected by BOTH Saturn and Jupiter ---
-        # Saturn aspects its sign plus 3rd, 7th, 10th; Jupiter aspects its
-        # sign plus 5th, 7th, 9th (same sets as calculate_transits).
-        sat_aspected = {
-            sat_idx,
-            (sat_idx + 2) % 12,
-            (sat_idx + 6) % 12,
-            (sat_idx + 9) % 12,
-        }
-        jup_aspected = {
-            jup_idx,
-            (jup_idx + 4) % 12,
-            (jup_idx + 6) % 12,
-            (jup_idx + 8) % 12,
-        }
-        houses = tuple(
-            sorted(((s_idx - natal_asc_idx) % 12) + 1 for s_idx in sat_aspected & jup_aspected)
-        )
-        if not houses:
-            if current_dt is not None:
-                double_transit_windows.append(
-                    {
-                        "houses": list(current_dt["houses"]),
-                        "start": current_dt["start"],
-                        "end": current_dt["end"],
-                    }
-                )
-                current_dt = None
-        elif current_dt is not None and current_dt["houses"] == houses:
-            current_dt["end"] = date_str
-        else:
-            if current_dt is not None:
-                double_transit_windows.append(
-                    {
-                        "houses": list(current_dt["houses"]),
-                        "start": current_dt["start"],
-                        "end": current_dt["end"],
-                    }
-                )
-            current_dt = {"houses": houses, "start": date_str, "end": date_str}
-
-    if current_ss is not None:
-        sade_sati_periods.append(current_ss)
-    if current_dt is not None:
-        double_transit_windows.append(
+            continue
+        seg_end = sat_timeline[i + 1][0] - 1 if i + 1 < len(sat_timeline) else total_days
+        sade_sati_periods.append(
             {
-                "houses": list(current_dt["houses"]),
-                "start": current_dt["start"],
-                "end": current_dt["end"],
+                "phase": phase,
+                "start": (start_date + timedelta(days=seg_start)).isoformat(),
+                "end": (start_date + timedelta(days=seg_end)).isoformat(),
+                "saturn_sign": ZODIAC_SIGNS[sat_idx],
             }
         )
+
+    # --- Double transit: evaluate the aspect rule once per interval between ingresses ---
+    double_transit_windows: list[dict] = []
+    breaks = sorted(
+        {d for d, _ in sat_timeline} | {d for d, _ in jup_timeline} | {total_days + 1}
+    )
+    current_dt: dict | None = None
+    for k in range(len(breaks) - 1):
+        day = breaks[k]
+        interval_end = breaks[k + 1] - 1
+        sat_idx = _sign_on_day(sat_timeline, day)
+        jup_idx = _sign_on_day(jup_timeline, day)
+        houses = _double_transit_houses(sat_idx, jup_idx, natal_asc_idx)
+        if not houses:
+            if current_dt is not None:
+                double_transit_windows.append(current_dt)
+                current_dt = None
+        elif current_dt is not None and tuple(current_dt["houses"]) == houses:
+            current_dt["end"] = (start_date + timedelta(days=interval_end)).isoformat()
+        else:
+            if current_dt is not None:
+                double_transit_windows.append(current_dt)
+            current_dt = {
+                "houses": list(houses),
+                "start": (start_date + timedelta(days=day)).isoformat(),
+                "end": (start_date + timedelta(days=interval_end)).isoformat(),
+            }
+    if current_dt is not None:
+        double_transit_windows.append(current_dt)
 
     return {
         "sade_sati_periods": sade_sati_periods,
         "double_transit_windows": double_transit_windows,
     }
+
 
 
 # The 8 kakshyas divide each 30-degree sign into 3°45' arcs, ruled in the
