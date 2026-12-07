@@ -532,7 +532,7 @@ def validate_stream_output(
                 cleaned_program, results, validation.citations_dropped
             )
             return cleaned_program, citations, validation
-    clean_answer = _strip_trailing_references(full_text)
+    clean_answer = _clean_answer_text(full_text)
     validation = validate_answer(clean_answer, birth_context, results)
     citations = _resolve_citations(
         validation.cleaned_answer, results, validation.citations_dropped
@@ -540,7 +540,7 @@ def validate_stream_output(
     return validation.cleaned_answer, citations, validation
 
 
-def _strip_trailing_references(text: str) -> str:
+def _clean_answer_text(text: str) -> str:
     """Normalize repeated LLM phrases while keeping any emitted References section for validation."""
     return _clean_repeated_phrases(text).rstrip()
 
@@ -612,7 +612,7 @@ class LLMSynthesizer(BaseSynthesizer):
                         validation=validation,
                     )
                 # Malformed OpenUI output: do not return unvalidated; validate via markdown path.
-            clean_answer = _strip_trailing_references(text)
+            clean_answer = _clean_answer_text(text)
             # Task 13 step 1: validate the LLM answer against the chart
             # context it was given; drop unsupported/out-of-range citations
             # and flag any placement/date/yoga/Sade Sati mismatch.
