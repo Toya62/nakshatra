@@ -79,6 +79,19 @@ VIMSHOTTARI_CYCLE: tuple[tuple[str, int], ...] = (
 NAKSHATRA_SPAN_DEG = 360.0 / 27.0
 TOTAL_VIMSHOTTARI_YEARS = 120.0
 
+# The nine bodies KP significator rules are evaluated for.
+PLANETS: tuple[str, ...] = (
+    "Sun",
+    "Moon",
+    "Mars",
+    "Mercury",
+    "Jupiter",
+    "Venus",
+    "Saturn",
+    "Rahu",
+    "Ketu",
+)
+
 
 class KPDesignation(BaseModel):
     """KP Sign-Star-Sub lord tuple for a sidereal longitude."""
@@ -89,10 +102,11 @@ class KPDesignation(BaseModel):
     nakshatra: str
     star_lord: str
     sub_lord: str
+    sub_sub_lord: str
 
 
 def get_kp_designation(sidereal_deg: float) -> KPDesignation:
-    """Compute KP Sign Lord, Star Lord, and Sub-Lord for a sidereal longitude [0, 360)."""
+    """Compute KP Sign Lord, Star Lord, Sub-Lord and Sub-Sub-Lord for a sidereal longitude [0, 360)."""
     lon = sidereal_deg % 360.0
     sign_idx = int(lon // 30.0) % 12
     nak_idx = int(lon // NAKSHATRA_SPAN_DEG) % 27
@@ -103,11 +117,31 @@ def get_kp_designation(sidereal_deg: float) -> KPDesignation:
 
     acc_deg = 0.0
     sub_lord = star_lord
+    sub_cycle_idx = star_cycle_start
+    sub_start_deg = 0.0
+    sub_span_deg = 0.0
     for offset in range(9):
         lord, years = VIMSHOTTARI_CYCLE[(star_cycle_start + offset) % 9]
+        slice_start = acc_deg
         acc_deg += NAKSHATRA_SPAN_DEG * (years / TOTAL_VIMSHOTTARI_YEARS)
         if star_offset_deg < acc_deg or offset == 8:
             sub_lord = lord
+            sub_cycle_idx = (star_cycle_start + offset) % 9
+            sub_start_deg = slice_start
+            sub_span_deg = acc_deg - slice_start
+            break
+
+    # Sub-sub-lord: the same Vimshottari subdivision applied one level deeper.
+    # The sub-lord's slice of the nakshatra is divided once more into 9 slices
+    # proportional to years/120, starting the cycle from the sub-lord itself.
+    sub_sub_offset_deg = star_offset_deg - sub_start_deg
+    sub_sub_lord = sub_lord
+    acc_deg = 0.0
+    for offset in range(9):
+        lord, years = VIMSHOTTARI_CYCLE[(sub_cycle_idx + offset) % 9]
+        acc_deg += sub_span_deg * (years / TOTAL_VIMSHOTTARI_YEARS)
+        if sub_sub_offset_deg < acc_deg or offset == 8:
+            sub_sub_lord = lord
             break
 
     return KPDesignation(
@@ -117,4 +151,98 @@ def get_kp_designation(sidereal_deg: float) -> KPDesignation:
         nakshatra=NAKSHATRAS[nak_idx],
         star_lord=star_lord,
         sub_lord=sub_lord,
+        sub_sub_lord=sub_sub_lord,
     )
+
+
+def get_kp_cusps(cusp_longitudes: list[float]) -> list[dict]:
+    """Return the KP designation of each of the 12 Placidus house cusps.
+
+    ``cusp_longitudes`` is the list of 12 cusp longitudes in house order
+    (cusp 1 is the ascendant). Each entry carries the house number and the
+    full KP designation of the cusp longitude.
+    """
+    cusps: list[dict] = []
+    for i, cusp_lon in enumerate(cusp_longitudes):
+        d = get_kp_designation(cusp_lon)
+        cusps.append(
+            {
+                "house": i + 1,
+                "longitude": round(cusp_lon % 360.0, 6),
+                "sign": d.sign,
+                "sign_lord": d.sign_lord,
+                "nakshatra": d.nakshatra,
+                "star_lord": d.star_lord,
+                "sub_lord": d.sub_lord,
+                "sub_sub_lord": d.sub_sub_lord,
+            }
+        )
+    return cusps
+
+
+def get_kp_significators(
+    planet_longitudes: dict[str, float], cusp_longitudes: list[float]
+) -> dict[str, list[int]]:
+    """Return, for each of the nine bodies, the houses it signifies.
+
+    Standard KP significator rules. A planet signifies a house if any of
+    these hold for that house's cusp:
+      1. Occupancy: the planet's longitude falls in the cusp interval
+         [cusp[i], cusp[i+1]) (wrapping past 360 for the 12th house).
+      2. Ownership: the planet is the sign lord of the sign on the cusp.
+      3. Star lord: the planet is the star lord of the cusp.
+      4. Sub lord: the planet is the sub lord of the cusp.
+      5. Sub-sub lord: the planet is the sub-sub lord of the cusp.
+    Cusp lordship (rules 2-5) is taken from the cusp designation itself, so
+    a planet signifies a house even when it is not present in
+    ``planet_longitudes``. Returns {planet: sorted list of house numbers}
+    for all nine bodies.
+    """
+    cusps = get_kp_cusps(cusp_longitudes)
+    n = len(cusps)
+    significators: dict[str, set[int]] = {planet: set() for planet in PLANETS}
+
+    for i, cusp in enumerate(cusps):
+        house = cusp["house"]
+        # Rules 2-5: cusp lordship.
+        for lord in (
+            cusp["sign_lord"],
+            cusp["star_lord"],
+            cusp["sub_lord"],
+            cusp["sub_sub_lord"],
+        ):
+            if lord in significators:
+                significators[lord].add(house)
+        # Rule 1: occupancy in [cusp[i], cusp[i+1]).
+        start = cusp["longitude"]
+        end = cusps[(i + 1) % n]["longitude"]
+        for planet, lon in planet_longitudes.items():
+            if planet not in significators:
+                continue
+            p_lon = lon % 360.0
+            if start <= end:
+                in_house = start <= p_lon < end
+            else:  # interval wraps past 360 degrees
+                in_house = p_lon >= start or p_lon < end
+            if in_house:
+                significators[planet].add(house)
+
+    return {planet: sorted(significators[planet]) for planet in PLANETS}
+
+
+def build_kp_section(
+    planet_longitudes: dict[str, float], cusp_longitudes: list[float]
+) -> dict:
+    """Build the KP section for JSON export.
+
+    Returns {"designations": {planet: KPDesignation dict}, "cusps": [...],
+    "significators": {planet: [house numbers]}}.
+    """
+    return {
+        "designations": {
+            planet: get_kp_designation(lon).model_dump()
+            for planet, lon in planet_longitudes.items()
+        },
+        "cusps": get_kp_cusps(cusp_longitudes),
+        "significators": get_kp_significators(planet_longitudes, cusp_longitudes),
+    }
