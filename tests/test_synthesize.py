@@ -384,7 +384,7 @@ class TestLLMSynthesizer:
         assert "References:" not in build_prompt("Q", [])
 
     def test_strip_trailing_references(self):
-        from nakshatra.ai.synthesize import _strip_trailing_references
+        from nakshatra.ai.synthesize import _clean_answer_text
 
         text = (
             "You have great career potential with 10th lord Moon [1].\n\n"
@@ -392,7 +392,7 @@ class TestLLMSynthesizer:
             "[1] Phaladeepika Ch. 10 Verse 1\n"
             "[2] Saravali Ch. 32 Verse 2\n"
         )
-        cleaned = _strip_trailing_references(text)
+        cleaned = _clean_answer_text(text)
         assert "You have great career potential with 10th lord Moon [1]." in cleaned
         assert "References:" in cleaned
 
@@ -401,7 +401,7 @@ class TestLLMSynthesizer:
             "सन्दर्भहरू:\n"
             "[१] फलदीपिका च. १०\n"
         )
-        cleaned_ne = _strip_trailing_references(text_ne)
+        cleaned_ne = _clean_answer_text(text_ne)
         assert "तपाईंको वैवाहिक जीवन उत्तम रहनेछ [१]।" in cleaned_ne
         assert "सन्दर्भहरू:" in cleaned_ne
 

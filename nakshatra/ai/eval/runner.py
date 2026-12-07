@@ -350,8 +350,8 @@ def write_eval_report(
         "",
         f"Date: {date_str}",
         f"Questions: {n_q} golden questions, English-only consultation.",
-        f"Ranking: mean of date accuracy, citation precision, dasha focus, "
-        f"English-only rate; ties broken by lower median latency.",
+        "Ranking: mean of date accuracy, citation precision, dasha focus, "
+        "English-only rate; ties broken by lower median latency.",
         "",
     ]
     if winner is None:

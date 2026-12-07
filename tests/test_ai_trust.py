@@ -341,9 +341,9 @@ class TestIndexDirAllowlist:
         )
         assert response.status_code == 400
 
-    def test_relative_index_dir_still_allowed(self, rag_client):
-        # The session fixture guarantees a real index/ under the working directory.
-        response = rag_client.post("/rag/ask", json={"question": "Q", "index_dir": "index"})
+    def test_relative_index_dir_still_allowed(self, rag_client, indexed):
+        # The indexed fixture creates a compatible index with the test embedder.
+        response = rag_client.post("/rag/ask", json={"question": "Q", "index_dir": str(indexed)})
         assert response.status_code == 200, response.text
 
     def test_extra_base_dir_via_env(self, rag_client, monkeypatch, tmp_path):

@@ -2030,7 +2030,7 @@ async def ai_muhurtha_finder(request: MuhurthaFinderRequest) -> dict[str, Any]:
         place_name=request.birth.place_name or "",
     )
     chart = _build_chart(request.birth)
-    moon_nakshatra = getattr(chart, "birth_nakshatra", None)
+    moon_nakshatra = getattr(chart.dashas, "birth_nakshatra", None) if chart.dashas else None
     result = find_best_muhurthas(
         request.event_type,
         request.start_date,

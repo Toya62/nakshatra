@@ -637,10 +637,12 @@ def test_chained_synthesizer_failover(monkeypatch):
 
 def test_fix_m1_hf_key_alone_does_not_engage_huggingface(monkeypatch):
     """M1: HF engages only on AI_PROVIDER=huggingface, never on key presence."""
+    import os
+
     from nakshatra.ai.service import _default_synthesizer
 
     for var in (
-        "AI_PROVIDER", "OPENAI_BASE_URL", "OPENAI_API_KEY",
+        "AI_PROVIDER", "OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL",
         "GOOGLE_API_KEY", "GEMINI_API_KEY", "HF_API_KEY", "OLLAMA_HOST",
     ):
         monkeypatch.delenv(var, raising=False)
@@ -650,22 +652,21 @@ def test_fix_m1_hf_key_alone_does_not_engage_huggingface(monkeypatch):
     synth = _default_synthesizer()
     assert getattr(synth, "provider", None) == "openai"
     assert synth.model == "gpt-4o-mini"
-    # With a 9router base URL the chain must still skip HF.
-    from nakshatra.ai.service import ChainedSynthesizer
-
+    # With a 9router base URL the router provider is selected (single, not chained) and HF is skipped.
     monkeypatch.setenv("OPENAI_BASE_URL", "https://api.9router.example/v1")
-    chained = _default_synthesizer()
-    assert isinstance(chained, ChainedSynthesizer)
-    assert all(getattr(s, "provider", None) != "huggingface" for s in chained._synthesizers)
-    # Explicit opt-in still works.
+    router_synth = _default_synthesizer()
+    assert router_synth.__class__.__name__ == "LLMSynthesizer"
+    assert getattr(router_synth, "provider", None) == "openai"
+    # Explicit opt-in still works: HF model and base_url are used.
     monkeypatch.setenv("AI_PROVIDER", "huggingface")
     hf_synth = _default_synthesizer()
-    assert getattr(hf_synth, "provider", None) == "huggingface"
+    assert hf_synth.model == os.environ.get("HF_MODEL", "Qwen/Qwen2.5-72B-Instruct")
+    assert hf_synth._base_url == os.environ.get("HF_BASE_URL", "https://router.huggingface.co/v1")
 
 
 def test_fix_m3_date_accuracy_zero_without_validation():
     """M3: a candidate with no validation must score 0.0 date accuracy, not 1.0."""
-    from nakshatra.ai.eval.runner import GOLDEN_EVAL_QUESTIONS, evaluate_candidate, CandidateConfig
+    from nakshatra.ai.eval.runner import GOLDEN_EVAL_QUESTIONS, CandidateConfig, evaluate_candidate
     from nakshatra.ai.synthesize import Answer
 
     class NoValidationSynth:
