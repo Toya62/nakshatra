@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { BirthDataInput, RemediesReport } from "@/lib/types";
-import { fetchRemedies } from "@/lib/api";
+import { fetchRemedies, fetchRemedyPlan, fetchSavedRemedyPlan, type RemedyPlan } from "@/lib/api";
 import { EmptyState } from "./EmptyState";
 import { useLanguage } from "@/context/LanguageContext";
 import {
@@ -25,6 +25,8 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "high" | "moderate">("all");
   const [showPrecautions, setShowPrecautions] = useState(true);
+  const [plan, setPlan] = useState<RemedyPlan | null>(null);
+  const [planLoading, setPlanLoading] = useState(false);
 
   useEffect(() => {
     if (!birth) {
@@ -50,6 +52,39 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
         if (!cancelled) setLoading(false);
       });
 
+    return () => {
+      cancelled = true;
+    };
+  }, [birth]);
+
+  // Dated remedy plan (Phase 7, M6): saved plan first, otherwise generate one.
+  useEffect(() => {
+    if (!birth) {
+      setPlan(null);
+      return;
+    }
+    let cancelled = false;
+    setPlanLoading(true);
+    let sid: string | undefined;
+    try {
+      sid = localStorage.getItem("nakshatra_session_id") || undefined;
+    } catch {}
+    const loadPlan = async () => {
+      try {
+        const saved = sid ? await fetchSavedRemedyPlan(birth, sid) : null;
+        if (!cancelled && saved) {
+          setPlan(saved);
+          return;
+        }
+        const fresh = await fetchRemedyPlan(birth, sid);
+        if (!cancelled) setPlan(fresh);
+      } catch {
+        // The plan is optional; the remedies below still show.
+      } finally {
+        if (!cancelled) setPlanLoading(false);
+      }
+    };
+    loadPlan();
     return () => {
       cancelled = true;
     };
@@ -157,6 +192,59 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
           </div>
         )}
       </div>
+
+      {/* ── Dated Remedy Plan (Phase 7, M6) ── */}
+      {(plan || planLoading) && (
+        <div className="card" style={{ padding: "var(--space-4) var(--space-5)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+            <Sparkles size={17} color="var(--gold-vivid)" />
+            <h3 style={{ fontSize: "var(--type-body)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+              {lang === "ne" ? "मितियुक्त उपाय योजना" : "Dated Remedy Plan"}
+            </h3>
+            {plan && (
+              <span className="chip" style={{ fontSize: "var(--type-micro)", marginLeft: "auto" }}>
+                {plan.explanation_source === "llm" ? "AI explanation" : "Template explanation"}
+              </span>
+            )}
+          </div>
+          {planLoading && !plan && (
+            <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
+              {lang === "ne" ? "योजना बनाइँदैछ..." : "Building your dated plan..."}
+            </p>
+          )}
+          {plan && (
+            <>
+              <p style={{ fontSize: "var(--type-small)", color: "var(--text-bright)" }}>
+                {plan.start_date} to {plan.end_date} ({plan.duration_days} days)
+                {plan.active_dasha ? ` · Dasha: ${plan.active_dasha}` : ""}
+              </p>
+              <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-1)" }}>
+                {plan.explanation}
+              </p>
+              {plan.steps.length === 0 ? (
+                <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-2)" }}>
+                  {plan.message}
+                </p>
+              ) : (
+                <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-3)" }}>
+                  {plan.steps.map((s) => (
+                    <div key={s.planet} style={{ background: "var(--bg-input)", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)", fontSize: "var(--type-small)" }}>
+                      <strong style={{ color: "var(--gold-vivid)" }}>{s.planet}</strong>
+                      <span style={{ color: "var(--text-mid)" }}> · {s.action}</span>
+                      <span style={{ display: "block", color: "var(--text-mid)", marginTop: "2px" }}>
+                        Seva: {s.seva} · {s.frequency} · {s.start_date} to {s.end_date}
+                      </span>
+                      <span style={{ display: "block", color: "var(--text-muted)", marginTop: "2px" }}>
+                        Avoid: {s.savdhani}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {/* ── Lal Kitab Golden Rules & Strict Precautions Card ── */}
       <div

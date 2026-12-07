@@ -3,85 +3,180 @@
     {
       "work": "BPHS",
       "files": 2,
-      "chunks": 3363,
-      "verse_chunks": 3360,
+      "chunks": 3475,
+      "verse_chunks": 3472,
       "paragraph_chunks": 3,
       "translator": "R. Santhanam",
-      "license": "Sanskrit original public domain; English translation (R. Santhanam, 1984) freely distributed via Internet Archive"
+      "license": "Sanskrit original public domain; English translation (R. Santhanam, 1984) freely distributed via Internet Archive",
+      "ocr": {
+        "work": "BPHS",
+        "total_lines": 46951,
+        "kept_lines": 24970,
+        "dropped_lines": 21981,
+        "dropped_fraction": 0.4681689420885604,
+        "by_reason": {
+          "running_header": 146,
+          "short_fragment": 3451,
+          "consonant_cluster": 1620,
+          "numbers_punctuation_only": 12223,
+          "no_words": 274,
+          "caret_glyph_noise": 2266,
+          "junk_ocr_word": 390,
+          "control_characters": 898,
+          "short_no_vowel_word": 231,
+          "symbol_density": 420,
+          "chapter_page_header": 62
+        }
+      }
     },
     {
       "work": "Ancient Hindu Astrology",
       "files": 1,
-      "chunks": 7,
-      "verse_chunks": 6,
+      "chunks": 11,
+      "verse_chunks": 10,
       "paragraph_chunks": 1,
       "translator": "James T. Braha",
-      "license": "Educational excerpt / Modern synthesis reference"
+      "license": "Educational excerpt / Modern synthesis reference",
+      "ocr": {
+        "work": "Ancient Hindu Astrology",
+        "total_lines": 12,
+        "kept_lines": 12,
+        "dropped_lines": 0,
+        "dropped_fraction": 0.0,
+        "by_reason": {}
+      }
     },
     {
       "work": "Hindu Science of the Future",
       "files": 1,
-      "chunks": 11,
-      "verse_chunks": 11,
-      "paragraph_chunks": 0,
+      "chunks": 15,
+      "verse_chunks": 14,
+      "paragraph_chunks": 1,
       "translator": "Harihar Majumdar",
-      "license": "Public reference / Classical commentary excerpt"
+      "license": "Public reference / Classical commentary excerpt",
+      "ocr": {
+        "work": "Hindu Science of the Future",
+        "total_lines": 17,
+        "kept_lines": 17,
+        "dropped_lines": 0,
+        "dropped_fraction": 0.0,
+        "by_reason": {}
+      }
     },
     {
       "work": "Jaimini Upadesha Sutras",
       "files": 1,
-      "chunks": 10,
-      "verse_chunks": 10,
+      "chunks": 13,
+      "verse_chunks": 13,
       "paragraph_chunks": 0,
       "translator": "Classical Translation based on Maharshi Jaimini / B. Suryanarain Rao",
-      "license": "Public domain classical Sanskrit aphorisms (Maharshi Jaimini); classical commentary freely distributed"
+      "license": "Public domain classical Sanskrit aphorisms (Maharshi Jaimini); classical commentary freely distributed",
+      "ocr": {
+        "work": "Jaimini Upadesha Sutras",
+        "total_lines": 9,
+        "kept_lines": 9,
+        "dropped_lines": 0,
+        "dropped_fraction": 0.0,
+        "by_reason": {}
+      }
     },
     {
       "work": "Lal Kitab",
       "files": 2,
-      "chunks": 3200,
-      "verse_chunks": 3198,
+      "chunks": 3483,
+      "verse_chunks": 3481,
       "paragraph_chunks": 2,
       "translator": "Pt. Beni Madhav Goswami & Pt. Laxmi Kant Vashisth / Pt. Roop Chand Joshi (1952 Edition)",
-      "license": "Public domain classical treatise; educational compilation of traditional household Upayas and precautions"
+      "license": "Public domain classical treatise; educational compilation of traditional household Upayas and precautions",
+      "ocr": {
+        "work": "Lal Kitab",
+        "total_lines": 27868,
+        "kept_lines": 25725,
+        "dropped_lines": 2143,
+        "dropped_fraction": 0.0768982345342328,
+        "by_reason": {
+          "short_fragment": 1147,
+          "symbol_density": 83,
+          "no_words": 42,
+          "numbers_punctuation_only": 807,
+          "short_no_vowel_word": 3,
+          "consonant_cluster": 3,
+          "control_characters": 33,
+          "caret_glyph_noise": 18,
+          "junk_ocr_word": 7
+        }
+      }
     },
     {
       "work": "Phaladeepika",
       "files": 1,
-      "chunks": 29,
-      "verse_chunks": 29,
+      "chunks": 58,
+      "verse_chunks": 58,
       "paragraph_chunks": 0,
       "translator": "V. Subrahmanya Sastri (Classical 1937 Translation)",
-      "license": "Public domain classical Sanskrit treatise (Mantreswara); English translation published 1937 public domain"
+      "license": "Public domain classical Sanskrit treatise (Mantreswara); English translation published 1937 public domain",
+      "ocr": {
+        "work": "Phaladeepika",
+        "total_lines": 35,
+        "kept_lines": 35,
+        "dropped_lines": 0,
+        "dropped_fraction": 0.0,
+        "by_reason": {}
+      }
     },
     {
       "work": "Saravali",
       "files": 1,
-      "chunks": 22,
-      "verse_chunks": 22,
+      "chunks": 26,
+      "verse_chunks": 26,
       "paragraph_chunks": 0,
       "translator": "R. Santhanam (Classical English Translation)",
-      "license": "Public domain classical Sanskrit treatise (Kalyana Varma); English translation published 1983 freely distributed"
+      "license": "Public domain classical Sanskrit treatise (Kalyana Varma); English translation published 1983 freely distributed",
+      "ocr": {
+        "work": "Saravali",
+        "total_lines": 25,
+        "kept_lines": 25,
+        "dropped_lines": 0,
+        "dropped_fraction": 0.0,
+        "by_reason": {}
+      }
     },
     {
       "work": "Uttara Kalamrita",
       "files": 1,
-      "chunks": 4,
-      "verse_chunks": 4,
+      "chunks": 9,
+      "verse_chunks": 9,
       "paragraph_chunks": 0,
       "translator": "Classical Translation based on Mahakavi Kalidasa",
-      "license": "Public domain classical Sanskrit treatise (Kalidasa); classical commentary freely distributed"
+      "license": "Public domain classical Sanskrit treatise (Kalidasa); classical commentary freely distributed",
+      "ocr": {
+        "work": "Uttara Kalamrita",
+        "total_lines": 6,
+        "kept_lines": 6,
+        "dropped_lines": 0,
+        "dropped_fraction": 0.0,
+        "by_reason": {}
+      }
     },
     {
       "work": "Vedic Classical Rules",
       "files": 1,
-      "chunks": 44,
-      "verse_chunks": 43,
+      "chunks": 57,
+      "verse_chunks": 56,
       "paragraph_chunks": 1,
       "translator": "Classical Compilation (BPHS, Phaladeepika, Saravali, Jaimini Upadesha Sutras)",
-      "license": "Public domain classical scriptures; curated canon of deterministic predictive aphorisms"
+      "license": "Public domain classical scriptures; curated canon of deterministic predictive aphorisms",
+      "ocr": {
+        "work": "Vedic Classical Rules",
+        "total_lines": 57,
+        "kept_lines": 57,
+        "dropped_lines": 0,
+        "dropped_fraction": 0.0,
+        "by_reason": {}
+      }
     }
   ],
-  "total_chunks": 6690,
-  "total_files": 11
+  "total_chunks": 7147,
+  "total_files": 11,
+  "embedding_model": "intfloat/multilingual-e5-base"
 }

@@ -11,6 +11,7 @@ import {
   PlaceResult,
   RAGAnswer,
   SearchReference,
+  ValidationResult,
   TimezoneOffsetInfo,
   TransitReport,
   YogaResult,
@@ -189,7 +190,8 @@ export async function askConsultation(
   topK: number = 4,
   language: string = "en",
   uiMode: "markdown" | "openui" = "markdown",
-  chatHistory?: ChatMessage[]
+  chatHistory?: ChatMessage[],
+  sessionId?: string
 ): Promise<{ answer: RAGAnswer; references: SearchReference[] }> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -218,6 +220,10 @@ export async function askConsultation(
     body.chat_history = chatHistory;
   }
 
+  if (sessionId) {
+    body.session_id = sessionId;
+  }
+
   const res = await fetch(`${baseUrl}/rag/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -225,6 +231,9 @@ export async function askConsultation(
   });
 
   if (!res.ok) {
+    if (res.status === 404) {
+      throw new Error("Scripture library not loaded");
+    }
     const err = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(err.detail || "Consultation query failed");
   }
@@ -239,7 +248,12 @@ export async function askConsultation(
 export interface StreamHandlers {
   onInit?: (data: { model: string; references: SearchReference[] }) => void;
   onToken?: (token: string) => void;
-  onDone?: (data: { citations: RAGAnswer["citations"]; model: string }) => void;
+  onDone?: (data: {
+    citations: RAGAnswer["citations"];
+    model: string;
+    validation?: ValidationResult | null;
+    cleaned_answer?: string;
+  }) => void;
   onError?: (err: string) => void;
 }
 
@@ -251,7 +265,8 @@ export async function askConsultationStream(
   signal?: AbortSignal,
   language: string = "en",
   uiMode: "markdown" | "openui" = "markdown",
-  chatHistory?: ChatMessage[]
+  chatHistory?: ChatMessage[],
+  sessionId?: string
 ): Promise<void> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -261,6 +276,9 @@ export async function askConsultationStream(
     language,
     ui_mode: uiMode,
   };
+  if (sessionId) {
+    body.session_id = sessionId;
+  }
 
   if (birth) {
     body.birth = {
@@ -288,6 +306,9 @@ export async function askConsultationStream(
   });
 
   if (!res.ok) {
+    if (res.status === 404) {
+      throw new Error("Scripture library not loaded");
+    }
     const err = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(err.detail || "Streaming consultation failed");
   }
@@ -834,4 +855,268 @@ export async function fetchSapanaFal(
   }
   const json = await res.json();
   return json.data || [];
+}
+
+export interface ProactiveAlert {
+  kind: string;
+  title: string;
+  detail: string;
+}
+
+export async function fetchProactiveAlerts(
+  birth: BirthDataInput,
+  sessionId?: string
+): Promise<ProactiveAlert[]> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/ai/alerts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      birth: {
+        year: birth.year,
+        month: birth.month,
+        day: birth.day,
+        hour: birth.hour,
+        minute: birth.minute,
+        second: birth.second ?? 0,
+        latitude: birth.latitude,
+        longitude: birth.longitude,
+        timezone: birth.timezone,
+        place_name: birth.place_name,
+        ayanamsa: birth.ayanamsa || "jhora_lahiri",
+        house_system: birth.house_system || "WholeSign",
+      },
+      session_id: sessionId,
+    }),
+  });
+  if (!res.ok) return [];
+  const json = await res.json();
+  return json.data?.alerts || [];
+}
+
+export interface ProactiveAlertsData {
+  alerts: ProactiveAlert[];
+  snapshot: Record<string, unknown>;
+  baseline_known: boolean;
+  chart_hash: string;
+}
+
+export async function fetchProactiveAlertsFull(
+  birth: BirthDataInput,
+  sessionId?: string
+): Promise<ProactiveAlertsData> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/ai/alerts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      birth: {
+        year: birth.year,
+        month: birth.month,
+        day: birth.day,
+        hour: birth.hour,
+        minute: birth.minute,
+        second: birth.second ?? 0,
+        latitude: birth.latitude,
+        longitude: birth.longitude,
+        timezone: birth.timezone,
+        place_name: birth.place_name,
+        ayanamsa: birth.ayanamsa || "jhora_lahiri",
+        house_system: birth.house_system || "WholeSign",
+      },
+      session_id: sessionId,
+    }),
+  });
+  if (!res.ok) return { alerts: [], snapshot: {}, baseline_known: false, chart_hash: "default" };
+  const json = await res.json();
+  return {
+    alerts: json.data?.alerts || [],
+    snapshot: json.data?.snapshot || {},
+    baseline_known: Boolean(json.data?.baseline_known),
+    chart_hash: json.data?.chart_hash || "default",
+  };
+}
+
+export async function acknowledgeAlerts(
+  sessionId: string,
+  chartHash: string,
+  snapshot: Record<string, unknown>
+): Promise<boolean> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/ai/alerts/acknowledge`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sessionId, chart_hash: chartHash, snapshot }),
+  });
+  if (!res.ok) return false;
+  const json = await res.json();
+  return Boolean(json.success);
+}
+
+export interface RemedyPlanStep {
+  planet: string;
+  house: number;
+  severity: string;
+  action: string;
+  seva: string;
+  savdhani: string;
+  frequency: string;
+  duration_days: number;
+  start_date: string;
+  end_date: string;
+  dasha_window_end: string;
+}
+
+export interface RemedyPlan {
+  active_dasha: string;
+  start_date: string;
+  end_date: string;
+  duration_days: number;
+  steps: RemedyPlanStep[];
+  explanation: string;
+  explanation_source: "llm" | "template";
+  message: string;
+}
+
+function birthBody(birth: BirthDataInput): Record<string, unknown> {
+  return {
+    year: birth.year,
+    month: birth.month,
+    day: birth.day,
+    hour: birth.hour,
+    minute: birth.minute,
+    second: birth.second ?? 0,
+    latitude: birth.latitude,
+    longitude: birth.longitude,
+    timezone: birth.timezone,
+    place_name: birth.place_name,
+    ayanamsa: birth.ayanamsa || "jhora_lahiri",
+    house_system: birth.house_system || "WholeSign",
+  };
+}
+
+export async function fetchRemedyPlan(
+  birth: BirthDataInput,
+  sessionId?: string
+): Promise<RemedyPlan> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/ai/remedy-plan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ birth: birthBody(birth), session_id: sessionId }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "Failed to build remedy plan");
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+export async function fetchSavedRemedyPlan(
+  birth: BirthDataInput,
+  sessionId: string
+): Promise<RemedyPlan | null> {
+  const baseUrl = getApiBaseUrl();
+  const q = new URLSearchParams({
+    session_id: sessionId,
+    year: String(birth.year),
+    month: String(birth.month),
+    day: String(birth.day),
+    hour: String(birth.hour),
+    minute: String(birth.minute),
+    latitude: String(birth.latitude),
+    longitude: String(birth.longitude),
+    timezone: birth.timezone,
+  });
+  const res = await fetch(`${baseUrl}/ai/remedy-plan?${q.toString()}`);
+  if (!res.ok) return null;
+  const json = await res.json();
+  return json.success ? json.data : null;
+}
+
+export interface MuhurthaWindow {
+  date: string;
+  time: string;
+  score: number;
+  base_score: number;
+  verdict: string;
+  tara_bala: string;
+  tara_favourable: boolean | null;
+  event_suitable: boolean | null;
+  abhijit_window: string;
+  rahu_kalam: string;
+  explanation: string;
+}
+
+export interface MuhurthaFinderResult {
+  event_type: string;
+  start_date: string;
+  days_evaluated: number;
+  windows_evaluated: number;
+  top_windows: MuhurthaWindow[];
+  trade_off_explanation: string;
+  explanation_source: "llm" | "template";
+}
+
+export async function fetchMuhurthaFinder(
+  eventType: string,
+  startDate: string,
+  days: number,
+  birth: BirthDataInput
+): Promise<MuhurthaFinderResult> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/ai/muhurtha-finder`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: eventType,
+      start_date: startDate,
+      days,
+      birth: birthBody(birth),
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "Failed to find Muhurtha windows");
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+export interface CompatibilityExplanation {
+  total_score: number;
+  max_score: number;
+  percentage: number;
+  verdict: string;
+  summary: string;
+  matched_kootas: string[];
+  mismatched_kootas: string[];
+  ai_explanation: string;
+  explanation_source: "llm" | "template";
+}
+
+export async function fetchCompatibilityExplain(
+  bride: BirthDataInput,
+  groom: BirthDataInput,
+  brideName?: string,
+  groomName?: string
+): Promise<CompatibilityExplanation> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/ai/compatibility-explain`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      bride: birthBody(bride),
+      groom: birthBody(groom),
+      bride_name: brideName,
+      groom_name: groomName,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "Failed to explain compatibility");
+  }
+  const json = await res.json();
+  return json.data;
 }

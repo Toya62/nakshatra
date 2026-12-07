@@ -53,3 +53,5 @@ Thumbs.db
 node_modules/
 .next/
 
+# Runtime data written by the server, never commit
+data/alert_snapshots.json

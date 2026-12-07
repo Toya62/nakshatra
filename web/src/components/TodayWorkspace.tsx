@@ -66,6 +66,7 @@ export const TodayWorkspace: React.FC<Props> = ({
           defaultLat={birthData.latitude}
           defaultLon={birthData.longitude}
           defaultTz={birthData.timezone}
+          birth={birthData}
         />
       )}
 

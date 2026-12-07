@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
@@ -36,10 +37,22 @@ class BaseEmbedder(ABC):
     def embed(self, texts: list[str]) -> np.ndarray:
         """Embed a batch of texts into a (n, dim) array."""
 
+    def embed_passages(self, texts: list[str]) -> np.ndarray:
+        """Embed a batch of corpus passages (allows model-specific prefixes)."""
+        return self.embed(texts)
+
     def embed_query(self, text: str) -> np.ndarray:
         """Embed a single query string."""
         vector: np.ndarray = self.embed([text])[0]
         return vector
+
+
+DEFAULT_EMBEDDING_MODEL = "intfloat/multilingual-e5-base"
+
+
+def get_default_embedding_model() -> str:
+    """Return configured embedding model name (env EMBEDDING_MODEL or multilingual E5 base)."""
+    return os.environ.get("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL
 
 
 class SentenceTransformerEmbedder(BaseEmbedder):
@@ -48,7 +61,7 @@ class SentenceTransformerEmbedder(BaseEmbedder):
     Requires the optional [ai] extra: pip install 'nakshatra[ai]'
     """
 
-    def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
+    def __init__(self, model_name: str | None = None) -> None:
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError as e:
@@ -56,18 +69,34 @@ class SentenceTransformerEmbedder(BaseEmbedder):
                 "sentence-transformers is required for semantic embeddings. "
                 "Install it with: pip install 'nakshatra[ai]'"
             ) from e
-        self.model_name = model_name
-        self._model = SentenceTransformer(model_name)
+        self.model_name = model_name or get_default_embedding_model()
+        self._model = SentenceTransformer(self.model_name)
 
     @property
     def dim(self) -> int:
-        return int(self._model.get_sentence_embedding_dimension())
+        return int(self._model.get_sentence_embedding_dimension() or 0)
+
+    def _uses_e5_prefixes(self) -> bool:
+        return "e5" in self.model_name.lower()
 
     def embed(self, texts: list[str]) -> np.ndarray:
         if not texts:
             return np.zeros((0, self.dim), dtype=np.float32)
         vectors = self._model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
         return np.asarray(vectors, dtype=np.float32)
+
+    def embed_passages(self, texts: list[str]) -> np.ndarray:
+        if not texts:
+            return np.zeros((0, self.dim), dtype=np.float32)
+        if self._uses_e5_prefixes():
+            texts = [t if t.startswith("passage: ") else f"passage: {t}" for t in texts]
+        return self.embed(texts)
+
+    def embed_query(self, text: str) -> np.ndarray:
+        if self._uses_e5_prefixes() and not text.startswith("query: "):
+            text = f"query: {text}"
+        vector: np.ndarray = self.embed([text])[0]
+        return vector
 
 
 class HashingEmbedder(BaseEmbedder):
@@ -161,7 +190,7 @@ class EmbeddingStore:
         texts = [chunk.text for chunk in chunks]
         for start in range(0, len(texts), batch_size):
             batch = texts[start : start + batch_size]
-            vectors = embedder.embed(batch)
+            vectors = embedder.embed_passages(batch)
             self.add(chunks[start : start + batch_size], vectors)
 
     def search(self, query: np.ndarray, top_k: int = 5) -> list[SearchResult]:
@@ -181,6 +210,10 @@ class EmbeddingStore:
         if not self._records or self._vectors.size == 0:
             return []
         query_vec = np.asarray(query, dtype=np.float32).ravel()
+        if self._dim and query_vec.shape[0] != self._dim:
+            raise ValueError(
+                f"Query embedding dimension mismatch: store has dim={self._dim}, got dim={query_vec.shape[0]}"
+            )
         norm = float(np.linalg.norm(query_vec))
         if norm == 0.0:
             return []

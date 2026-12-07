@@ -10,6 +10,7 @@ synthesizer can be injected for tests or alternative backends.
 from __future__ import annotations
 
 import importlib.util
+import logging
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -32,6 +33,8 @@ from nakshatra.ai.synthesize import (
     OllamaSynthesizer,
     SupportedLanguage,
 )
+
+logger = logging.getLogger(__name__)
 
 try:
     from dotenv import load_dotenv
@@ -106,44 +109,144 @@ def _default_embedder() -> BaseEmbedder | None:
     return None
 
 
+DEFAULT_HF_MODEL = "Qwen/Qwen2.5-72B-Instruct"
+DEFAULT_HF_BASE_URL = "https://router.huggingface.co/v1"
+
+
+class ChainedSynthesizer(BaseSynthesizer):
+    """Try configured LLM synthesizers in priority order before falling back."""
+
+    def __init__(self, providers: list[BaseSynthesizer]) -> None:
+        self.providers = providers
+        self.model = getattr(providers[0], "model", "chained") if providers else "fallback"
+        self.provider = getattr(providers[0], "provider", "chained") if providers else "fallback"
+
+    def synthesize(
+        self,
+        question: str,
+        results: list[SearchResult],
+        birth_context: dict[str, Any] | None = None,
+        language: SupportedLanguage = "en",
+        ui_mode: UiMode = "markdown",
+        chat_history: list[dict] | None = None,
+    ) -> Answer:
+        for synth in self.providers:
+            ans = synth.synthesize(
+                question,
+                results,
+                birth_context=birth_context,
+                language=language,
+                ui_mode=ui_mode,
+                chat_history=chat_history,
+            )
+            if ans.model != "fallback":
+                self.model = ans.model
+                self.provider = getattr(synth, "provider", self.provider)
+                return ans
+        return FallbackSynthesizer().synthesize(
+            question,
+            results,
+            birth_context=birth_context,
+            language=language,
+            ui_mode=ui_mode,
+            chat_history=chat_history,
+        )
+
+    def synthesize_stream(
+        self,
+        question: str,
+        results: list[SearchResult],
+        birth_context: dict[str, Any] | None = None,
+        language: SupportedLanguage = "en",
+        ui_mode: UiMode = "markdown",
+        chat_history: list[dict] | None = None,
+    ) -> Iterator[str]:
+        for synth in self.providers:
+            buffered: list[str] = []
+            try:
+                for token in synth.synthesize_stream(
+                    question,
+                    results,
+                    birth_context=birth_context,
+                    language=language,
+                    ui_mode=ui_mode,
+                    chat_history=chat_history,
+                ):
+                    if not buffered and "service temporarily unavailable" in token:
+                        # Primary degraded to FallbackSynthesizer notice; try next configured provider first.
+                        buffered = []
+                        raise RuntimeError("Primary degraded to fallback")
+                    buffered.append(token)
+                    yield token
+                if buffered:
+                    self.model = getattr(synth, "model", self.model)
+                    self.provider = getattr(synth, "provider", self.provider)
+                    return
+            except Exception:
+                if buffered:
+                    return
+                continue
+        fb = FallbackSynthesizer()
+        self.model = "fallback"
+        self.provider = "fallback"
+        yield from fb.synthesize_stream(
+            question,
+            results,
+            birth_context=birth_context,
+            language=language,
+            ui_mode=ui_mode,
+            chat_history=chat_history,
+        )
+
+
 def _default_synthesizer() -> BaseSynthesizer:
-    """LLM synthesizer priority: explicit 9router/router -> Google GenAI -> OpenAI -> Ollama -> Fallback."""
+    """LLM synthesizer priority: 9router/router -> HuggingFace -> Google GenAI -> OpenAI -> Ollama -> Fallback."""
     ai_provider = (os.environ.get("AI_PROVIDER") or "").lower().strip()
     google_key = os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY")
     openai_base_url = os.environ.get("OPENAI_BASE_URL")
+    openai_api_key = os.environ.get("OPENAI_API_KEY")
+    hf_api_key = os.environ.get("HF_API_KEY")
 
-    # Priority 1: 9router / custom OpenAI router
+    providers: list[BaseSynthesizer] = []
+
     if (
         ai_provider in ("9router", "router")
-        or (openai_base_url and ai_provider not in ("google", "openai"))
+        or (openai_base_url and ai_provider not in ("google", "openai", "huggingface", "hf"))
     ) and _module_available("openai"):
-        model = os.environ.get("OPENAI_MODEL", "nakshatra-combo")
-        api_key = os.environ.get("OPENAI_API_KEY")
-        return LLMSynthesizer(
-            provider="openai", model=model, api_key=api_key, base_url=openai_base_url
+        providers.append(
+            LLMSynthesizer(
+                provider="openai",
+                model=os.environ.get("OPENAI_MODEL", "nakshatra-combo"),
+                api_key=openai_api_key,
+                base_url=openai_base_url,
+            )
         )
 
-    # Priority 2: Direct Google GenAI (only with real Google AI Studio key, ignore session tokens)
+    # M1 (fix list): HF engages only when explicitly selected. Key presence
+    # alone must not switch production off Google/Gemini.
+    if ai_provider in ("huggingface", "hf") and hf_api_key and _module_available("openai"):
+        providers.append(
+            LLMSynthesizer(
+                provider="openai",
+                model=os.environ.get("HF_MODEL", DEFAULT_HF_MODEL),
+                api_key=hf_api_key,
+                base_url=os.environ.get("HF_BASE_URL", DEFAULT_HF_BASE_URL),
+            )
+        )
+
     is_session_token = bool(google_key and google_key.startswith("AQ."))
-    if (
-        ai_provider == "google"
-        or (
-            google_key
-            and not is_session_token
-            and ai_provider not in ("openai", "router", "9router")
+    if google_key and not is_session_token and _module_available("google.genai"):
+        providers.append(
+            LLMSynthesizer(provider="google", model="gemini-3.8-flash", api_key=google_key)
         )
-    ) and _module_available("google.genai"):
-        if google_key and not is_session_token:
-            return LLMSynthesizer(provider="google", model="gemini-3.8-flash", api_key=google_key)
 
-    # Priority 3: Explicit OpenAI or OpenAI-compatible endpoint
-    if (
-        openai_base_url or ai_provider == "openai" or os.environ.get("OPENAI_API_KEY")
-    ) and _module_available("openai"):
-        model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
-        api_key = os.environ.get("OPENAI_API_KEY")
-        return LLMSynthesizer(
-            provider="openai", model=model, api_key=api_key, base_url=openai_base_url
+    if (ai_provider == "openai" or openai_api_key) and not openai_base_url and _module_available("openai"):
+        providers.append(
+            LLMSynthesizer(
+                provider="openai",
+                model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+                api_key=openai_api_key,
+            )
         )
 
     if (
@@ -151,12 +254,18 @@ def _default_synthesizer() -> BaseSynthesizer:
         or os.environ.get("OLLAMA_HOST")
         or os.environ.get("OLLAMA_MODEL")
     ) and _module_available("openai"):
-        return OllamaSynthesizer(
-            model=os.environ.get("OLLAMA_MODEL", "qwen2.5:3b"),
-            base_url=os.environ.get("OLLAMA_HOST", "http://localhost:11434/v1"),
+        providers.append(
+            OllamaSynthesizer(
+                model=os.environ.get("OLLAMA_MODEL", "qwen2.5:3b"),
+                base_url=os.environ.get("OLLAMA_HOST", "http://localhost:11434/v1"),
+            )
         )
 
-    return FallbackSynthesizer()
+    if not providers:
+        return FallbackSynthesizer()
+    if len(providers) == 1:
+        return providers[0]
+    return ChainedSynthesizer(providers)
 
 
 def _read_corpus_chunks(index_dir: str | Path) -> list[CorpusChunk]:
@@ -212,6 +321,11 @@ class RAGService:
         """The active embedder (None in BM25-only mode)."""
         return self._get_embedder()
 
+    @property
+    def synthesizer(self) -> BaseSynthesizer:
+        """The active synthesizer (LLM chain, or deterministic fallback)."""
+        return self._get_synthesizer()
+
     def ingest(
         self,
         corpus_dir: str | Path = DEFAULT_CORPUS_DIR,
@@ -252,8 +366,37 @@ class RAGService:
                     )
                 store = EmbeddingStore()
                 store.add_records(chunks)
-            self._retrievers[key] = HybridRetriever(store, embedder=self._get_embedder())
+            embedder = self._get_embedder()
+            if embedder is not None and store._vectors.size > 0 and store.dim != embedder.dim:
+                raise ValueError(
+                    f"Embedding dimension mismatch for index '{index_dir}': "
+                    f"stored dim={store.dim}, embedder dim={embedder.dim}. Rebuild index."
+                )
+            if embedder is None or store._vectors.size == 0:
+                logger.warning(
+                    "Retrieval for index '%s' running in bm25-only mode (embedder=%s, vectors=%s).",
+                    index_dir,
+                    "present" if embedder is not None else "missing",
+                    store._vectors.shape,
+                )
+            self._retrievers[key] = HybridRetriever(store, embedder=embedder)
         return self._retrievers[key]
+
+    def retrieval_mode(self, index_dir: str | Path = DEFAULT_INDEX_DIR) -> str:
+        """Return active retrieval mode ('hybrid', 'bm25-only', or 'not-loaded').
+
+        'not-loaded' means load() has never run for this index, so no mode
+        claim can be made yet; callers must not read it as degraded mode.
+        """
+        key = str(Path(index_dir).resolve())
+        retriever = self._retrievers.get(key)
+        if retriever is None:
+            return "not-loaded"
+        vectors = getattr(retriever._store, "_vectors", None)
+        has_vectors = vectors is not None and vectors.size > 0
+        if retriever._embedder is not None and has_vectors:
+            return "hybrid"
+        return "bm25-only"
 
     def ask(
         self,

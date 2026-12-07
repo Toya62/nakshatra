@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/ai-consultation]
   pull_request:
     branches: [main]
 
@@ -37,6 +37,21 @@ jobs:
       - name: Run Mypy Type Check
         run: |
           mypy nakshatra/
+
+      - name: Run AI Golden Eval
+        run: |
+          pytest tests/test_golden_eval.py -v
+
+      - name: Check No validation=None In synthesize.py
+        run: |
+          if grep -n "validation=None" nakshatra/ai/synthesize.py; then
+            echo "validation=None found in synthesize.py"
+            exit 1
+          fi
+
+      - name: Verify Index Manifest Matches Committed Vectors
+        run: |
+          python -c 'import json, numpy as np; from pathlib import Path; m = json.loads(Path("index/manifest.json").read_text()); v = np.load("index/vectors.npy"); assert v.shape[0] == m["total_chunks"], (v.shape, m["total_chunks"]); print("Index manifest verified:", v.shape, m["embedding_model"])'
 
       - name: Run Pytest (Deterministic Swiss Ephemeris & Concordance Suite)
         run: |

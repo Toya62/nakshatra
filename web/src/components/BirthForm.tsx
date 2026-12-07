@@ -193,6 +193,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onCancel, lo
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showManualCoords, setShowManualCoords] = useState(false);
   const [tzInfo, setTzInfo] = useState<TimezoneOffsetInfo | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -214,7 +215,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onCancel, lo
     if (initialData.house_system) setHouseSystem(initialData.house_system);
   }, [initialData]);
 
-  // Auto-resolve timezone offset whenever date or timezone changes
+  // Auto-resolve timezone offset whenever date or timezone changes (debounced)
   useEffect(() => {
     let active = true;
     const y = parseInt(year, 10);
@@ -223,15 +224,19 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onCancel, lo
     const h = parseInt(hour, 10);
     const min = parseInt(minute, 10);
 
-    if (!isNaN(y) && !isNaN(m) && !isNaN(d) && y > 1000 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+    if (isNaN(y) || isNaN(m) || isNaN(d) || y <= 1000 || m < 1 || m > 12 || d < 1 || d > 31) {
+      return;
+    }
+    const timer = setTimeout(() => {
       fetchTimezoneOffset(tz, y, m, d, isNaN(h) ? 0 : h, isNaN(min) ? 0 : min)
         .then((info) => {
           if (active && info) setTzInfo(info);
         })
         .catch(() => {});
-    }
+    }, 250);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [tz, year, month, day, hour, minute]);
 
@@ -392,11 +397,17 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onCancel, lo
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     let currentY = year;
     let currentM = month;
     let currentD = day;
@@ -418,9 +429,26 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onCancel, lo
       }
     }
 
-    const y = parseInt(currentY, 10) || 2000;
-    const m = Math.min(12, Math.max(1, parseInt(currentM, 10) || 1));
-    const d = Math.min(31, Math.max(1, parseInt(currentD, 10) || 1));
+    const y = parseInt(currentY, 10);
+    const m = parseInt(currentM, 10);
+    const d = parseInt(currentD, 10);
+    const dtCheck = new Date(Date.UTC(y, m - 1, d));
+    if (
+      isNaN(y) ||
+      isNaN(m) ||
+      isNaN(d) ||
+      y < 1000 ||
+      m < 1 ||
+      m > 12 ||
+      d < 1 ||
+      d > 31 ||
+      dtCheck.getUTCFullYear() !== y ||
+      dtCheck.getUTCMonth() !== m - 1 ||
+      dtCheck.getUTCDate() !== d
+    ) {
+      setFormError(`Invalid calendar date: ${currentY}-${currentM}-${currentD}`);
+      return;
+    }
     const h = Math.min(23, Math.max(0, parseInt(hour, 10) || 0));
     const min = Math.min(59, Math.max(0, parseInt(minute, 10) || 0));
     const s = Math.min(59, Math.max(0, parseInt(second, 10) || 0));
@@ -507,6 +535,22 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onCancel, lo
           ))}
         </div>
       </div>
+
+      {formError && (
+        <div
+          role="alert"
+          style={{
+            marginBottom: "var(--space-3)",
+            padding: "var(--space-2) var(--space-3)",
+            borderRadius: "var(--radius-sm)",
+            border: "1px solid var(--rose)",
+            color: "var(--rose)",
+            fontSize: "var(--type-small)",
+          }}
+        >
+          {formError}
+        </div>
+      )}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "var(--space-4)" }}>
         {/* Date */}

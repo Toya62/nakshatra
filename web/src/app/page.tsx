@@ -13,7 +13,7 @@ import { ConsultWorkspace } from "@/components/ConsultWorkspace";
 import { CheenaPrintView } from "@/components/CheenaPrintView";
 import { BottomNav } from "@/components/BottomNav";
 import { BirthDataInput, ChartData, getBirthKey } from "@/lib/types";
-import { fetchChart, checkApiHealth } from "@/lib/api";
+import { fetchChart, checkApiHealth, acknowledgeAlerts, fetchProactiveAlertsFull, ProactiveAlert } from "@/lib/api";
 import { normalizeChartData } from "@/lib/chartData";
 import { Sparkles } from "lucide-react";
 import { getRandomBirthData, NEUTRAL_SSR_BIRTH_DATA, isPersonalDob } from "@/lib/randomBirth";
@@ -49,6 +49,32 @@ export default function Home() {
   const [loadingChart, setLoadingChart] = useState(false);
   const [chartError, setChartError] = useState<string | null>(null);
   const [printNotice, setPrintNotice] = useState<string | null>(null);
+  const [alerts, setAlerts] = useState<ProactiveAlert[]>([]);
+  const [alertsDismissed, setAlertsDismissed] = useState(false);
+  const [alertSnapshot, setAlertSnapshot] = useState<Record<string, unknown> | null>(null);
+  const [alertChartHash, setAlertChartHash] = useState("default");
+
+  useEffect(() => {
+    if (!chartData) return;
+    let cancelled = false;
+    let sid: string | undefined;
+    try {
+      sid = localStorage.getItem("nakshatra_session_id") || undefined;
+    } catch {}
+    fetchProactiveAlertsFull(birthData, sid)
+      .then((data) => {
+        if (!cancelled) {
+          setAlerts(data.alerts);
+          setAlertSnapshot(data.snapshot);
+          setAlertChartHash(data.chart_hash);
+          setAlertsDismissed(false);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [birthData, chartData]);
 
   useEffect(() => {
     checkApiHealth().then(({ status }) => {
@@ -208,7 +234,7 @@ export default function Home() {
   const handlePrintCheena = () => {
     if (typeof window !== "undefined") {
       setPrintNotice(
-        "Opening print dialog — choose 'Save as PDF' to export Cheena. If blocked, allow popups/print for this site."
+        "Opening print dialog. Choose 'Save as PDF' to export Cheena. If blocked, allow popups/print for this site."
       );
       window.setTimeout(() => setPrintNotice(null), 5000);
       window.print();
@@ -273,6 +299,49 @@ export default function Home() {
             role="alert"
           >
             Failed to compute chart: {chartError}
+          </div>
+        )}
+
+        {!alertsDismissed && alerts.length > 0 && (
+          <div
+            className="card"
+            style={{
+              padding: "var(--space-3) var(--space-4)",
+              borderColor: "var(--border-gold)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "var(--space-3)",
+              flexWrap: "wrap",
+              fontSize: "var(--type-small)",
+            }}
+            role="region"
+            aria-label="Active period alerts"
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", flex: 1 }}>
+              {alerts.map((a) => (
+                <div key={a.kind} style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                  <strong style={{ color: "var(--gold-bright)" }}>{a.title}</strong>
+                  <span style={{ color: "var(--text-mid)" }}>{a.detail}</span>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="native-btn"
+              onClick={async () => {
+                try {
+                  const sid = localStorage.getItem("nakshatra_session_id") || undefined;
+                  if (sid && alertSnapshot) {
+                    await acknowledgeAlerts(sid, alertChartHash, alertSnapshot);
+                  }
+                } catch {}
+                setAlertsDismissed(true);
+              }}
+              style={{ padding: "2px 8px" }}
+            >
+              Dismiss
+            </button>
           </div>
         )}
 

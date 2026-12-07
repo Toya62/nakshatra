@@ -12,6 +12,7 @@ export const LanguageToggle: React.FC = () => {
       type="button"
       onClick={toggleLang}
       className="btn-icon"
+      aria-pressed={lang === "ne"}
       aria-label={`Switch language, currently ${lang === "en" ? "English" : "Nepali"}`}
       title={lang === "en" ? "नेपाली भाषामा बदल्नुहोस् (Switch to Nepali)" : "Switch to English"}
       style={{

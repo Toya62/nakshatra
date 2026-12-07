@@ -11,9 +11,10 @@ Sanskrit Devanagari nomenclature, and RAG corpus consultation as JSON or formatt
 from __future__ import annotations
 
 import json
+import logging
 import os
-import re
 import tempfile
+import time
 from calendar import monthrange
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -34,6 +35,7 @@ from nakshatra.additional_lagnas import (
 )
 from nakshatra.ai.corpus import IngestResult
 from nakshatra.ai.embeddings import SearchResult
+from nakshatra.ai.memory import compute_chart_hash, default_session_memory
 from nakshatra.ai.service import RAGService, validate_birth_context
 from nakshatra.ai.synthesize import Answer
 from nakshatra.calendar_bs import (
@@ -106,6 +108,8 @@ from nakshatra.yogas import (
 )
 
 load_dotenv()
+
+_ai_obs_logger = logging.getLogger("nakshatra.ai.observability")
 
 SUPPORTED_FORMATS = ("json", "table", "markdown", "csv", "diagram")
 
@@ -443,6 +447,9 @@ class RAGAskRequest(BaseModel):
     # Each message has role ("user" | "assistant") and content.
     chat_history: list[ChatMessage] = Field(
         default_factory=list, description="Previous conversation messages"
+    )
+    session_id: str | None = Field(
+        None, description="Optional client session ID for server-side conversation memory"
     )
     # Task 13 step 8: only "en"/"ne" are accepted. Anything else is a
     # validation error, surfaced as 400 by the handler below instead of
@@ -1670,24 +1677,42 @@ async def rag_ask(
             chart = _build_chart(request.birth)
             birth_context = chart.model_dump()
             missing_parts = _attach_chart_derived_context(chart, birth_context)
-        effective_language = (
-            "ne"
-            if re.search(r"[\u0900-\u097F]", request.question)
-            else request.language
+        chart_hash = compute_chart_hash(birth_context)
+        merged_history = default_session_memory.get_merged_history(
+            request.session_id,
+            chart_hash,
+            [m.model_dump() for m in request.chat_history],
         )
+        t_start = time.perf_counter()
         answer, references = _rag_service.ask(
             request.question,
             index_dir=request.index_dir,
             top_k=request.top_k,
             birth_context=birth_context,
-            language=effective_language,
+            language="en",
             ui_mode=request.ui_mode,
-            chat_history=[m.model_dump() for m in request.chat_history],
+            chat_history=merged_history,
+        )
+        latency_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
+        retrieval_mode = _rag_service.retrieval_mode(request.index_dir)
+        _ai_obs_logger.info(
+            f"rag_ask provider={os.environ.get('AI_PROVIDER') or 'auto'} "
+            f"model={answer.model} retrieval_mode={retrieval_mode} "
+            f"retrieval_chunks={len(references)} citation_count={len(answer.citations)} "
+            f"validation_valid={answer.validation.valid if answer.validation is not None else 'none'} "
+            f"latency_ms={latency_ms:.1f} is_fallback={answer.model == 'fallback'}"
+        )
+        default_session_memory.append_turn(
+            request.session_id,
+            chart_hash,
+            request.question,
+            answer.answer,
         )
         meta: dict[str, Any] = {
             "index_dir": request.index_dir,
             "top_k": request.top_k,
             "model": answer.model,
+            "retrieval_mode": retrieval_mode,
         }
         if missing_parts:
             meta["partial_context"] = missing_parts
@@ -1731,22 +1756,26 @@ async def rag_ask_stream(
         birth_context = chart.model_dump()
         _attach_chart_derived_context(chart, birth_context)
 
-    effective_language = (
-        "ne"
-        if re.search(r"[\u0900-\u097F]", request.question)
-        else request.language
+    chart_hash = compute_chart_hash(birth_context)
+    merged_history = default_session_memory.get_merged_history(
+        request.session_id,
+        chart_hash,
+        [m.model_dump() for m in request.chat_history],
     )
 
     async def event_generator() -> AsyncIterator[str]:
+        t_start = time.perf_counter()
+        accumulated_tokens: list[str] = []
+        turn_stored = False
         try:
             stream, references, synthesizer = _rag_service.ask_stream(
                 request.question,
                 index_dir=request.index_dir,
                 top_k=request.top_k,
                 birth_context=birth_context,
-                language=effective_language,
+                language="en",
                 ui_mode=request.ui_mode,
-                chat_history=[m.model_dump() for m in request.chat_history],
+                chat_history=merged_history,
             )
             ref_data = [
                 {
@@ -1759,19 +1788,37 @@ async def rag_ask_stream(
                 for r in references
             ]
             model_name = getattr(synthesizer, "model", "synthesizer")
-            init_payload = json.dumps({"type": "init", "model": model_name, "references": ref_data})
+            init_payload = json.dumps(
+                {
+                    "type": "init",
+                    "model": model_name,
+                    "retrieval_mode": _rag_service.retrieval_mode(request.index_dir),
+                    "references": ref_data,
+                }
+            )
             yield f"data: {init_payload}\n\n"
 
-            accumulated_tokens: list[str] = []
             for token in stream:
                 accumulated_tokens.append(token)
                 token_payload = json.dumps({"type": "token", "token": token})
                 yield f"data: {token_payload}\n\n"
 
             full_text = "".join(accumulated_tokens)
-            from nakshatra.ai.synthesize import extract_citations
+            from nakshatra.ai.synthesize import validate_stream_output
 
-            citations = extract_citations(full_text, references)
+            cleaned_answer, citations, validation = validate_stream_output(
+                full_text,
+                references,
+                birth_context,
+                ui_mode=request.ui_mode,
+            )
+            default_session_memory.append_turn(
+                request.session_id,
+                chart_hash,
+                request.question,
+                cleaned_answer,
+            )
+            turn_stored = True
             citation_data = [
                 {
                     "work": c.work,
@@ -1782,11 +1829,21 @@ async def rag_ask_stream(
                 for c in citations
             ]
             final_model = getattr(synthesizer, "model", model_name)
+            latency_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
+            _ai_obs_logger.info(
+                f"rag_ask_stream provider={getattr(synthesizer, 'provider', 'fallback')} "
+                f"model={final_model} retrieval_mode={_rag_service.retrieval_mode(request.index_dir)} "
+                f"retrieval_chunks={len(references)} citation_count={len(citations)} "
+                f"validation_valid={validation.valid} latency_ms={latency_ms:.1f} "
+                f"is_fallback={final_model == 'fallback'}"
+            )
             done_payload = json.dumps(
                 {
                     "type": "done",
                     "citations": citation_data,
                     "model": final_model,
+                    "validation": validation.model_dump(),
+                    "cleaned_answer": cleaned_answer,
                 }
             )
             yield f"data: {done_payload}\n\n"
@@ -1795,6 +1852,16 @@ async def rag_ask_stream(
             yield f"data: {err_payload}\n\n"
             done_payload = json.dumps({"type": "done", "citations": [], "model": "fallback"})
             yield f"data: {done_payload}\n\n"
+        finally:
+            # S6: a client disconnect mid-stream (or any error after some
+            # tokens) must not lose the turn; store what was streamed.
+            if not turn_stored and accumulated_tokens:
+                default_session_memory.append_turn(
+                    request.session_id,
+                    chart_hash,
+                    request.question,
+                    "".join(accumulated_tokens),
+                )
 
     return StreamingResponse(
         event_generator(),
@@ -1805,6 +1872,216 @@ async def rag_ask_stream(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+def _explain_with_llm(prompt: str) -> str | None:
+    """Ask the configured synthesizer to explain; None when unavailable.
+
+    Used for Phase 7 explanations (remedy plan, muhurtha trade-offs,
+    compatibility). Dates and scores always come from the engine; the LLM
+    only writes prose. A fallback-model answer (or any failure) means the
+    deterministic template is used instead.
+    """
+    try:
+        synth = _rag_service.synthesizer
+        ans = synth.synthesize(prompt, [], language="en", ui_mode="markdown")
+        text = (ans.answer or "").strip()
+        if ans.model == "fallback" or len(text) < 40:
+            return None
+        return text
+    except Exception:
+        return None
+
+
+class ProactiveAlertsRequest(BaseModel):
+    birth: ChartRequest
+    session_id: str | None = None
+
+
+class RemedyPlanRequest(BaseModel):
+    birth: ChartRequest
+    session_id: str | None = None
+
+
+class AlertsAcknowledgeRequest(BaseModel):
+    session_id: str
+    chart_hash: str = "default"
+    snapshot: dict[str, Any]
+
+
+class MuhurthaFinderRequest(BaseModel):
+    event_type: str = Field(..., min_length=1)
+    start_date: str = Field(..., description="YYYY-MM-DD start date")
+    days: int = Field(7, ge=1, le=30)
+    birth: ChartRequest
+
+
+@app.post("/ai/alerts", tags=["AI Proactive"])
+async def ai_proactive_alerts(request: ProactiveAlertsRequest) -> dict[str, Any]:
+    """Return engine-derived dasha and transit alerts for the active chart."""
+    from nakshatra.ai.proactive import build_proactive_alerts
+
+    chart = _build_chart(request.birth)
+    transits = calculate_transits(chart)
+    chart_hash = compute_chart_hash(chart.model_dump())
+    data = build_proactive_alerts(
+        chart,
+        transits,
+        session_id=request.session_id,
+        chart_hash=chart_hash,
+    )
+    data["chart_hash"] = chart_hash
+    return {"success": True, "data": data}
+
+
+@app.post("/ai/alerts/acknowledge", tags=["AI Proactive"])
+async def ai_alerts_acknowledge(request: AlertsAcknowledgeRequest) -> dict[str, Any]:
+    """Mark the current alert snapshot as seen (M9): future checks compare against it."""
+    from nakshatra.ai.proactive import acknowledge_alerts
+
+    return {
+        "success": acknowledge_alerts(request.session_id, request.chart_hash, request.snapshot),
+    }
+
+
+@app.post("/ai/remedy-plan", tags=["AI Proactive"])
+async def ai_remedy_plan(request: RemedyPlanRequest) -> dict[str, Any]:
+    """Return a dated remedy plan anchored on the active Dasha calendar (M6).
+
+    Saved per session when session_id is given; retrieve it later with
+    GET /ai/remedy-plan.
+    """
+    from nakshatra.ai.proactive import build_remedy_plan, save_remedy_plan
+
+    chart = _build_chart(request.birth)
+    transits = calculate_transits(chart)
+    remedies = chart.get_remedies(transits=transits)
+    plan = build_remedy_plan(
+        chart, remedies, timezone=request.birth.timezone or "UTC"
+    )
+    if plan["steps"]:
+        steps_text = "; ".join(
+            f"{s['planet']} (house {s['house']}): {s['action']} daily "
+            f"{s['start_date']} to {s['end_date']}"
+            for s in plan["steps"]
+        )
+        llm_text = _explain_with_llm(
+            f"Explain this dated Vedic remedy plan in plain English in 2-4 sentences. "
+            f"The dates are fixed by the chart, do not change them. Steps: {steps_text}. "
+            f"Current dasha: {plan['active_dasha']}."
+        )
+        if llm_text:
+            plan["explanation"] = llm_text
+            plan["explanation_source"] = "llm"
+    if request.session_id:
+        chart_hash = compute_chart_hash(chart.model_dump())
+        save_remedy_plan(request.session_id, chart_hash, plan)
+    return {"success": True, "data": plan}
+
+
+@app.get("/ai/remedy-plan", tags=["AI Proactive"])
+async def ai_remedy_plan_saved(
+    session_id: str,
+    year: int,
+    month: int,
+    day: int,
+    hour: int = 0,
+    minute: int = 0,
+    latitude: float = 0.0,
+    longitude: float = 0.0,
+    timezone: str = "UTC",
+) -> dict[str, Any]:
+    """Return the remedy plan saved for this session and chart, if any."""
+    from nakshatra.ai.proactive import get_remedy_plan
+
+    chart_hash = compute_chart_hash(
+        {
+            "birth_data": {
+                "year": year,
+                "month": month,
+                "day": day,
+                "hour": hour,
+                "minute": minute,
+                "latitude": latitude,
+                "longitude": longitude,
+                "timezone": timezone,
+            }
+        }
+    )
+    plan = get_remedy_plan(session_id, chart_hash)
+    return {"success": plan is not None, "data": plan}
+
+
+@app.post("/ai/muhurtha-finder", tags=["AI Proactive"])
+async def ai_muhurtha_finder(request: MuhurthaFinderRequest) -> dict[str, Any]:
+    """Rank candidate Muhurtha windows across a date range with explanations."""
+    from nakshatra.ai.proactive import find_best_muhurthas
+
+    birth_data = BirthData(
+        year=request.birth.year,
+        month=request.birth.month,
+        day=request.birth.day,
+        hour=request.birth.hour,
+        minute=request.birth.minute,
+        second=request.birth.second,
+        latitude=request.birth.latitude,
+        longitude=request.birth.longitude,
+        timezone=request.birth.timezone,
+        place_name=request.birth.place_name or "",
+    )
+    chart = _build_chart(request.birth)
+    moon_nakshatra = getattr(chart.dashas, "birth_nakshatra", None) if chart.dashas else None
+    result = find_best_muhurthas(
+        request.event_type,
+        request.start_date,
+        request.days,
+        birth_data,
+        moon_nakshatra=moon_nakshatra,
+    )
+    top = result["top_windows"]
+    if top:
+        windows_text = "; ".join(
+            f"{w['date']} {w['time']} ({w['score']}/100, {w['verdict']}, "
+            f"Tara Bala {w['tara_bala']}, Abhijit {w['abhijit_window']}, Rahu Kalam {w['rahu_kalam']})"
+            for w in top
+        )
+        llm_text = _explain_with_llm(
+            f"Compare these 3 best Muhurtha windows for {request.event_type} and explain "
+            f"the trade-offs in plain English in 3-5 sentences. Recommend one window and "
+            f"say what is given up by choosing it. Windows: {windows_text}."
+        )
+        if llm_text:
+            result["trade_off_explanation"] = llm_text
+            result["explanation_source"] = "llm"
+    return {"success": True, "data": result}
+
+
+@app.post("/ai/compatibility-explain", tags=["AI Proactive"])
+async def ai_compatibility_explain(request: CompatibilityRequest) -> dict[str, Any]:
+    """Explain Ashtakoota compatibility scores and koota mismatches in plain English."""
+    from nakshatra.ai.proactive import explain_compatibility
+
+    b_chart = _build_chart(request.bride)
+    g_chart = _build_chart(request.groom)
+    report = default_engine.compatibility(
+        b_chart,
+        g_chart,
+        bride_name=request.bride_name,
+        groom_name=request.groom_name,
+    )
+    explained = explain_compatibility(report)
+    matched_text = "; ".join(explained["matched_kootas"]) or "none"
+    mismatched_text = "; ".join(explained["mismatched_kootas"]) or "none"
+    llm_text = _explain_with_llm(
+        f"Explain this Vedic compatibility result in plain English in 3-5 sentences. "
+        f"Total score {explained['total_score']}/36, verdict {explained['verdict']}. "
+        f"Matched kootas: {matched_text}. Mismatched kootas: {mismatched_text}. "
+        f"Explain what the mismatches mean in practice."
+    )
+    if llm_text:
+        explained["ai_explanation"] = llm_text
+        explained["explanation_source"] = "llm"
+    return {"success": True, "data": explained}
 
 
 @app.get("/", tags=["System"])
