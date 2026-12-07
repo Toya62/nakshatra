@@ -13,7 +13,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { BirthDataInput, CompatibilityReport } from "@/lib/types";
-import { fetchCompatibility } from "@/lib/api";
+import { fetchCompatibility, fetchCompatibilityExplain, type CompatibilityExplanation } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { getRandomBirthData } from "@/lib/randomBirth";
 
@@ -39,6 +39,8 @@ export const CompatibilityView: React.FC<Props> = ({ defaultBride, defaultGroom 
   const [report, setReport] = useState<CompatibilityReport | null>(null);
   const [copied, setCopied] = useState(false);
   const [showExtended, setShowExtended] = useState(false);
+  const [explanation, setExplanation] = useState<CompatibilityExplanation | null>(null);
+  const [explanationLoading, setExplanationLoading] = useState(false);
 
   const handleCalculate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,6 +49,11 @@ export const CompatibilityView: React.FC<Props> = ({ defaultBride, defaultGroom 
     try {
       const res = await fetchCompatibility(brideData, groomData, brideName, groomName);
       setReport(res);
+      setExplanationLoading(true);
+      fetchCompatibilityExplain(brideData, groomData, brideName, groomName)
+        .then((exp) => setExplanation(exp))
+        .catch(() => setExplanation(null))
+        .finally(() => setExplanationLoading(false));
     } catch (err: unknown) {
       setError((err as Error).message);
     } finally {
@@ -394,6 +401,34 @@ Recommendation: ${report.recommendation}
               </button>
             </div>
           </div>
+
+          {/* ── AI Explanation (Phase 7, M8) ── */}
+          {(explanation || explanationLoading) && (
+            <div className="card" style={{ padding: "var(--space-5)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+                <Sparkles size={17} color="var(--gold-vivid)" />
+                <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-bright)" }}>
+                  {lang === "ne" ? "यो मिलानको अर्थ" : "What this match means"}
+                </h3>
+                {explanation && (
+                  <span className="chip" style={{ fontSize: "var(--type-micro)", marginLeft: "auto" }}>
+                    {explanation.explanation_source === "llm" ? "AI explanation" : "Template explanation"}
+                  </span>
+                )}
+              </div>
+              {explanationLoading && !explanation && (
+                <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
+                  {lang === "ne" ? "व्याख्या तयार हुँदैछ..." : "Writing the explanation..."}
+                </p>
+              )}
+              {explanation && (
+                <>
+                  <p style={{ fontSize: "var(--type-small)", color: "var(--text-bright)" }}>{explanation.ai_explanation}</p>
+                  <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-2)" }}>{explanation.summary}</p>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Couple Moon Sign / Nakshatra Cards */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "var(--space-4-5)" }}>
