@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Calendar, X } from "lucide-react";
 import { NakshatraLogo } from "@/components/NakshatraLogo";
 import { useLanguage } from "@/context/LanguageContext";
@@ -83,19 +83,53 @@ export const Sidebar: React.FC<Props> = ({
 }) => {
   const { lang } = useLanguage();
   const isNe = lang === "ne";
+  const asideRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const aside = asideRef.current;
+    if (!aside) return;
+    const focusables = aside.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    first?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCloseMobile();
+        return;
+      }
+      if (e.key === "Tab" && focusables.length > 0) {
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
 
   return (
     <>
       {mobileOpen && (
         <div
-          className="mobile-drawer-backdrop"
+          className="sidebar-backdrop"
           onClick={onCloseMobile}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`app-sidebar${mobileOpen ? " mobile-open" : ""}`}
+        ref={asideRef}
+        className={`app-sidebar${mobileOpen ? " open" : ""}`}
+        role={mobileOpen ? "dialog" : undefined}
+        aria-modal={mobileOpen ? true : undefined}
         aria-label={isNe ? "मुख्य कार्यक्षेत्र" : "Primary workspaces"}
         style={{
           position: "fixed",
@@ -107,7 +141,6 @@ export const Sidebar: React.FC<Props> = ({
           borderRight: "1px solid var(--border-subtle)",
           display: "flex",
           flexDirection: "column",
-          zIndex: 120,
           transition: "width 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 180ms cubic-bezier(0.16, 1, 0.3, 1)",
           overflowY: "auto",
           overflowX: "hidden",

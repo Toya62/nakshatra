@@ -616,9 +616,25 @@ export const ConsultationView: React.FC<Props> = ({
           gap: "var(--space-4)",
         }}
         role="log"
-        aria-live="polite"
+        aria-live={loading ? "off" : "polite"}
         aria-label="Consultation conversation"
       >
+        {(!birth || !includeChart) && (
+          <div
+            style={{
+              padding: "var(--space-3)",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border-gold)",
+              background: "var(--bg-subtle)",
+              fontSize: "var(--type-small)",
+              color: "var(--text-mid)",
+            }}
+          >
+            {!birth
+              ? "Enter your birth details above to get personalized chart, dasha, and transit readings."
+              : "Chart Context is currently off. Enable 'Chart Context: Active' above to ground answers in your natal chart."}
+          </div>
+        )}
         {messages.map((m, idx) => {
           const isUser = m.role === "user";
           return (

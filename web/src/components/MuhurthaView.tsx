@@ -244,7 +244,13 @@ export const MuhurthaView: React.FC<Props> = ({
                setFinderError(null);
                try {
                  const start = `${input.year}-${String(input.month).padStart(2, "0")}-${String(input.day).padStart(2, "0")}`;
-                 const res = await fetchMuhurthaFinder(finderEvent, start, finderDays, birth);
+                 const finderBirth: BirthDataInput = {
+                   ...(birth || input),
+                   latitude: input.latitude,
+                   longitude: input.longitude,
+                   timezone: input.timezone,
+                 };
+                 const res = await fetchMuhurthaFinder(finderEvent, start, finderDays, finderBirth);
                  setFinderResult(res);
                } catch (err: unknown) {
                  setFinderError((err as Error).message);

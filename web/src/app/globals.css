@@ -245,14 +245,14 @@ html[lang="ne"] {
   /* Graha Palette Tokens — Light Mode Calibrated */
   --graha-asc: #92400e;
   --graha-sun: #b45309;
-  --graha-moon: #334155;
+  --graha-moon: #1e293b;
   --graha-mars: #b91c1c;
   --graha-mercury: #047857;
   --graha-jupiter: #a16207;
   --graha-venus: #be185d;
-  --graha-saturn: #3730a3;
+  --graha-saturn: #312e81;
   --graha-rahu: #6b21a8;
-  --graha-ketu: #475569;
+  --graha-ketu: #334155;
 }
 
 /* ─── Reset ─────────────────────────────────────────────────────────────── */
@@ -821,9 +821,9 @@ button:focus-visible {
 [data-theme="light"] .skeleton {
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.04) 25%,
-    rgba(0, 0, 0, 0.09) 50%,
-    rgba(0, 0, 0, 0.04) 75%
+    rgba(120, 88, 42, 0.08) 25%,
+    rgba(120, 88, 42, 0.16) 50%,
+    rgba(120, 88, 42, 0.08) 75%
   );
   background-size: 200% 100%;
 }
@@ -1220,6 +1220,9 @@ button:focus-visible {
 }
 
 .workspace-tab {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
   padding: 9px 14px;
   background: transparent;
   border: none;
@@ -1247,7 +1250,7 @@ button:focus-visible {
   gap: var(--space-4);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .dual-chart-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1265,6 +1268,9 @@ button:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .skeleton {
+    animation: none !important;
   }
 }
 

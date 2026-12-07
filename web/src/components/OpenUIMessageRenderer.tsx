@@ -74,7 +74,7 @@ export const OpenUIMessageRenderer: React.FC<Props> = ({
 
   return (
     <div className="markdown-chat-body" onClick={handleClick}>
-      <OpenUIErrorBoundary fallback={markdownFallback} resetKey={text}>
+      <OpenUIErrorBoundary fallback={markdownFallback} resetKey={`${isStreaming}:${text}`}>
         <Renderer
           library={nakshatraOpenUILibrary}
           response={normalizeOpenUIResponse(text)}
