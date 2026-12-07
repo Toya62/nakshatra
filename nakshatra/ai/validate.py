@@ -30,9 +30,12 @@ Design notes
   generic to judge and count as supported. This is the same rule the
   golden eval (``tests/test_ai_eval.py``) implements independently as
   its scoring instrument.
-* The validator never rewrites chart claims: a wrong house/sign/date
-  stays in the text and is *flagged*; only unsupported/out-of-range
-  citation markers are *dropped* from the text.
+* The validator flags wrong house/sign/yoga/Sade Sati claims but leaves
+  them in the text. Invented dates are different: a sentence that fails a
+  date check is *removed* from ``cleaned_answer`` (M4) so an invented
+  2099 Mahadasha window can never reach the user verbatim; the removed
+  dates are recorded on ``ValidationResult.dates_removed``. Unsupported or
+  out-of-range citation markers are *dropped* from the text.
 * The fallback synthesizer is deliberately NOT validated: it quotes
   classical verses verbatim, and verse text is not a claim about the
   seeker's chart. Validation is wired into ``LLMSynthesizer.synthesize``
@@ -146,6 +149,7 @@ class ValidationResult(BaseModel):
     citations_supported: int = 0
     citation_precision: float | None = None
     date_placement_match_rate: float | None = None
+    dates_removed: list[str] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -724,6 +728,15 @@ def chunk_supports_sentence(chunk_text: str, sentence: str) -> bool:
     return overlap >= 0.30
 
 
+def _normalize_sentence(sentence: str) -> str:
+    """Sentence key for matching: citation markers stripped, spacing and
+    space-before-punctuation normalized, so a sentence still matches after
+    its citation markers were dropped by _validate_citations."""
+    no_cites = re.sub(r"\[\d+\]", "", sentence)
+    no_cites = re.sub(r"\s+([.,!?;:])", r"\1", no_cites)
+    return re.sub(r"\s+", " ", no_cites).strip()
+
+
 def _validate_citations(answer: str, results: list[SearchResult],
                         flags: list[ValidationFlag],
                         result: ValidationResult) -> str:
@@ -798,7 +811,8 @@ def validate_answer(
     -------
     ValidationResult with flags for mismatched placements/dates/yogas/
     Sade Sati and for out-of-range/unsupported citations, plus
-    ``cleaned_answer`` with dropped citation markers removed.
+    ``cleaned_answer`` with dropped citation markers removed and with
+    sentences that failed a date check removed (see M4).
     """
     refs = citations if citations is not None else (results or [])
     flags: list[ValidationFlag] = []
@@ -812,6 +826,30 @@ def validate_answer(
         _check_sade_sati(answer, facts, flags, result)
 
     result.cleaned_answer = _validate_citations(answer, refs, flags, result)
+
+    # M4: invented dates are flagged AND cleaned. A sentence whose date
+    # check failed is removed from the cleaned answer; the removed dates
+    # are recorded so the frontend (and logs) can show what was cut.
+    bad_date_sentences = {
+        _normalize_sentence(f.detail)
+        for f in flags
+        if f.kind in ("date_mismatch", "date_unverifiable") and f.detail
+    }
+    if bad_date_sentences:
+        result.dates_removed = sorted(
+            {
+                m
+                for f in flags
+                if f.kind in ("date_mismatch", "date_unverifiable")
+                for m in re.findall(r"\d{4}-\d{2}-\d{2}", f.message)
+            }
+        )
+        kept = [
+            s
+            for s in _sentences(result.cleaned_answer)
+            if _normalize_sentence(s) not in bad_date_sentences
+        ]
+        result.cleaned_answer = " ".join(kept).strip()
 
     if result.claims_checked:
         result.date_placement_match_rate = (
