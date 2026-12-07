@@ -222,3 +222,36 @@ def test_phase3_retrieval_floor_and_embedding_config(monkeypatch):
     assert len(ret._store) == 6690
     assert ret.search("xyzzy quux blargh flibbertigibbet", top_k=4) == []
     assert svc.retrieval_mode("index") == "bm25-only"
+
+
+def test_phase4_20_question_set_and_hf_provider_fallback(monkeypatch):
+    from nakshatra.ai.eval.runner import GOLDEN_EVAL_QUESTIONS
+    from nakshatra.ai.service import _default_synthesizer
+
+    assert len(GOLDEN_EVAL_QUESTIONS) == 20
+    for q, expected_intent in GOLDEN_EVAL_QUESTIONS:
+        assert classify_intent(q) == expected_intent
+
+    for var in (
+        "AI_PROVIDER",
+        "OPENAI_BASE_URL",
+        "OPENAI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GEMINI_API_KEY",
+        "HF_API_KEY",
+        "USE_OLLAMA",
+        "OLLAMA_HOST",
+        "OLLAMA_MODEL",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+    monkeypatch.setenv("AI_PROVIDER", "huggingface")
+    monkeypatch.setenv("HF_API_KEY", "hf_test_key")
+    synth = _default_synthesizer()
+    assert isinstance(synth, LLMSynthesizer)
+    assert synth.model == "Qwen/Qwen2.5-72B-Instruct"
+
+    # Removing HF_API_KEY degrades gracefully to FallbackSynthesizer
+    monkeypatch.delenv("HF_API_KEY", raising=False)
+    fb = _default_synthesizer()
+    assert fb.__class__.__name__ == "FallbackSynthesizer"

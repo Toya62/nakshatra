@@ -109,21 +109,37 @@ def _default_embedder() -> BaseEmbedder | None:
     return None
 
 
+DEFAULT_HF_MODEL = "Qwen/Qwen2.5-72B-Instruct"
+DEFAULT_HF_BASE_URL = "https://router.huggingface.co/v1"
+
+
 def _default_synthesizer() -> BaseSynthesizer:
-    """LLM synthesizer priority: explicit 9router/router -> Google GenAI -> OpenAI -> Ollama -> Fallback."""
+    """LLM synthesizer priority: 9router/router -> HuggingFace -> Google GenAI -> OpenAI -> Ollama -> Fallback."""
     ai_provider = (os.environ.get("AI_PROVIDER") or "").lower().strip()
     google_key = os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY")
     openai_base_url = os.environ.get("OPENAI_BASE_URL")
+    hf_api_key = os.environ.get("HF_API_KEY")
 
     # Priority 1: 9router / custom OpenAI router
     if (
         ai_provider in ("9router", "router")
-        or (openai_base_url and ai_provider not in ("google", "openai"))
+        or (openai_base_url and ai_provider not in ("google", "openai", "huggingface", "hf"))
     ) and _module_available("openai"):
         model = os.environ.get("OPENAI_MODEL", "nakshatra-combo")
         api_key = os.environ.get("OPENAI_API_KEY")
         return LLMSynthesizer(
             provider="openai", model=model, api_key=api_key, base_url=openai_base_url
+        )
+
+    # Priority 1.5: Hugging Face Inference Endpoints (when configured)
+    if (
+        ai_provider in ("huggingface", "hf")
+        or (hf_api_key and ai_provider not in ("google", "openai", "router", "9router"))
+    ) and hf_api_key and _module_available("openai"):
+        model = os.environ.get("HF_MODEL", DEFAULT_HF_MODEL)
+        base_url = os.environ.get("HF_BASE_URL", DEFAULT_HF_BASE_URL)
+        return LLMSynthesizer(
+            provider="openai", model=model, api_key=hf_api_key, base_url=base_url
         )
 
     # Priority 2: Direct Google GenAI (only with real Google AI Studio key, ignore session tokens)
