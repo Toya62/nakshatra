@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
@@ -42,13 +43,21 @@ class BaseEmbedder(ABC):
         return vector
 
 
+DEFAULT_EMBEDDING_MODEL = "intfloat/multilingual-e5-base"
+
+
+def get_default_embedding_model() -> str:
+    """Return configured embedding model name (env EMBEDDING_MODEL or multilingual E5 base)."""
+    return os.environ.get("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL
+
+
 class SentenceTransformerEmbedder(BaseEmbedder):
     """Semantic embedder backed by sentence-transformers.
 
     Requires the optional [ai] extra: pip install 'nakshatra[ai]'
     """
 
-    def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
+    def __init__(self, model_name: str | None = None) -> None:
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError as e:
@@ -56,8 +65,8 @@ class SentenceTransformerEmbedder(BaseEmbedder):
                 "sentence-transformers is required for semantic embeddings. "
                 "Install it with: pip install 'nakshatra[ai]'"
             ) from e
-        self.model_name = model_name
-        self._model = SentenceTransformer(model_name)
+        self.model_name = model_name or get_default_embedding_model()
+        self._model = SentenceTransformer(self.model_name)
 
     @property
     def dim(self) -> int:

@@ -1682,6 +1682,7 @@ async def rag_ask(
             "index_dir": request.index_dir,
             "top_k": request.top_k,
             "model": answer.model,
+            "retrieval_mode": _rag_service.retrieval_mode(request.index_dir),
         }
         if missing_parts:
             meta["partial_context"] = missing_parts
@@ -1747,7 +1748,14 @@ async def rag_ask_stream(
                 for r in references
             ]
             model_name = getattr(synthesizer, "model", "synthesizer")
-            init_payload = json.dumps({"type": "init", "model": model_name, "references": ref_data})
+            init_payload = json.dumps(
+                {
+                    "type": "init",
+                    "model": model_name,
+                    "retrieval_mode": _rag_service.retrieval_mode(request.index_dir),
+                    "references": ref_data,
+                }
+            )
             yield f"data: {init_payload}\n\n"
 
             accumulated_tokens: list[str] = []

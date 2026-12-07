@@ -83,5 +83,6 @@
     }
   ],
   "total_chunks": 6690,
-  "total_files": 11
+  "total_files": 11,
+  "embedding_model": "intfloat/multilingual-e5-base"
 }

@@ -416,6 +416,7 @@ class IngestResult(BaseModel):
     reports: list[IngestReport] = Field(default_factory=list)
     total_chunks: int
     total_files: int
+    embedding_model: str = ""
 
 
 def _match_verse_header(line: str) -> re.Match[str] | None:
@@ -671,10 +672,13 @@ def ingest_corpus(corpus_dir: str | Path, out_dir: str | Path) -> IngestResult:
         for chunk in all_chunks:
             f.write(chunk.model_dump_json() + "\n")
 
+    from nakshatra.ai.embeddings import get_default_embedding_model
+
     result = IngestResult(
         reports=reports,
         total_chunks=len(all_chunks),
         total_files=total_files,
+        embedding_model=get_default_embedding_model(),
     )
     (out_path / "manifest.json").write_text(
         json.dumps(result.model_dump(), indent=2), encoding="utf-8"

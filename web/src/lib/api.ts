@@ -294,6 +294,9 @@ export async function askConsultationStream(
   });
 
   if (!res.ok) {
+    if (res.status === 404) {
+      throw new Error("Scripture library not loaded");
+    }
     const err = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(err.detail || "Streaming consultation failed");
   }

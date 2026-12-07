@@ -10,6 +10,7 @@ synthesizer can be injected for tests or alternative backends.
 from __future__ import annotations
 
 import importlib.util
+import logging
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -32,6 +33,8 @@ from nakshatra.ai.synthesize import (
     OllamaSynthesizer,
     SupportedLanguage,
 )
+
+logger = logging.getLogger(__name__)
 
 try:
     from dotenv import load_dotenv
@@ -252,8 +255,28 @@ class RAGService:
                     )
                 store = EmbeddingStore()
                 store.add_records(chunks)
-            self._retrievers[key] = HybridRetriever(store, embedder=self._get_embedder())
+            embedder = self._get_embedder()
+            if embedder is None or store._vectors.size == 0:
+                logger.warning(
+                    "Retrieval for index '%s' running in bm25-only mode (embedder=%s, vectors=%s).",
+                    index_dir,
+                    "present" if embedder is not None else "missing",
+                    store._vectors.shape,
+                )
+            self._retrievers[key] = HybridRetriever(store, embedder=embedder)
         return self._retrievers[key]
+
+    def retrieval_mode(self, index_dir: str | Path = DEFAULT_INDEX_DIR) -> str:
+        """Return active retrieval mode ('hybrid' or 'bm25-only') for an index."""
+        key = str(Path(index_dir).resolve())
+        retriever = self._retrievers.get(key)
+        if retriever is None:
+            return "bm25-only"
+        vectors = getattr(retriever._store, "_vectors", None)
+        has_vectors = vectors is not None and vectors.size > 0
+        if retriever._embedder is not None and has_vectors:
+            return "hybrid"
+        return "bm25-only"
 
     def ask(
         self,

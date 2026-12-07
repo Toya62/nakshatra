@@ -205,3 +205,20 @@ def test_consultation_english_only_enforced(monkeypatch):
     r2 = client.post("/rag/ask", json={"question": "Career?", "language": "ne"})
     assert r2.status_code == 200, r2.text
     assert captured_languages[-1] == "en"
+
+
+def test_phase3_retrieval_floor_and_embedding_config(monkeypatch):
+    from nakshatra.ai.embeddings import DEFAULT_EMBEDDING_MODEL, get_default_embedding_model
+    from nakshatra.ai.service import RAGService
+
+    assert DEFAULT_EMBEDDING_MODEL == "intfloat/multilingual-e5-base"
+    monkeypatch.setenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-large")
+    assert get_default_embedding_model() == "intfloat/multilingual-e5-large"
+    monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
+    assert get_default_embedding_model() == "intfloat/multilingual-e5-base"
+
+    svc = RAGService()
+    ret = svc.load("index")
+    assert len(ret._store) == 6690
+    assert ret.search("xyzzy quux blargh flibbertigibbet", top_k=4) == []
+    assert svc.retrieval_mode("index") == "bm25-only"
