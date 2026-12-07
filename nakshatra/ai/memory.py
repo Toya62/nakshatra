@@ -9,6 +9,14 @@ import time
 from typing import Any
 
 
+def _safe_coord(value: Any) -> float:
+    """Latitude/longitude as float; None or junk becomes 0.0 instead of a 500."""
+    try:
+        return round(float(value), 4)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def compute_chart_hash(birth_context: dict[str, Any] | None) -> str:
     """Compute a deterministic hash for the native's birth parameters."""
     if not isinstance(birth_context, dict):
@@ -23,8 +31,8 @@ def compute_chart_hash(birth_context: dict[str, Any] | None) -> str:
         "hour": bdata.get("hour"),
         "minute": bdata.get("minute"),
         "second": bdata.get("second", 0),
-        "latitude": round(float(bdata.get("latitude", 0.0)), 4),
-        "longitude": round(float(bdata.get("longitude", 0.0)), 4),
+        "latitude": _safe_coord(bdata.get("latitude", 0.0)),
+        "longitude": _safe_coord(bdata.get("longitude", 0.0)),
         "timezone": bdata.get("timezone", ""),
         "ayanamsa": birth_context.get("ayanamsa", bdata.get("ayanamsa", "jhora_lahiri")),
         "house_system": birth_context.get("house_system", bdata.get("house_system", "WholeSign")),
@@ -36,9 +44,15 @@ def compute_chart_hash(birth_context: dict[str, Any] | None) -> str:
 class SessionMemoryStore:
     """Session-scoped conversation memory with 24h TTL and chart-change reset."""
 
-    def __init__(self, ttl_seconds: int = 86400, max_exchanges: int = 10) -> None:
+    def __init__(
+        self,
+        ttl_seconds: int = 86400,
+        max_exchanges: int = 10,
+        max_sessions: int = 1000,
+    ) -> None:
         self._ttl_seconds = ttl_seconds
         self._max_messages = max_exchanges * 2
+        self._max_sessions = max_sessions
         self._lock = threading.Lock()
         # session_id -> {"chart_hash": str, "expires_at": float, "messages": list[dict[str, str]]}
         self._sessions: dict[str, dict[str, Any]] = {}
@@ -47,6 +61,11 @@ class SessionMemoryStore:
         expired = [sid for sid, entry in self._sessions.items() if entry["expires_at"] <= now]
         for sid in expired:
             del self._sessions[sid]
+        # Bound process memory: a client minting fresh session ids must not
+        # grow the store without limit; evict the oldest-expiring sessions.
+        while len(self._sessions) > self._max_sessions:
+            oldest = min(self._sessions, key=lambda s: self._sessions[s]["expires_at"])
+            del self._sessions[oldest]
 
     def get_merged_history(
         self,
@@ -69,6 +88,15 @@ class SessionMemoryStore:
             self._prune_expired(now)
             entry = self._sessions.get(session_id)
             if entry is None:
+                # First use of this session: seed the store from the client
+                # history so a server restart does not drop older context
+                # from the second request on.
+                self._sessions[session_id] = {
+                    "chart_hash": chart_hash,
+                    "expires_at": now + self._ttl_seconds,
+                    "messages": normalized_client,
+                }
+                self._prune_expired(now)
                 return normalized_client
             if entry["chart_hash"] != chart_hash:
                 # Chart changed: reset stored memory for this session.
