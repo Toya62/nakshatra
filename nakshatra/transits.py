@@ -815,3 +815,285 @@ def _scan_transit_window_impl(
         chandrashtama_periods=chandrashtama_periods,
         summary=" ".join(summary_parts),
     )
+
+
+# ---------------------------------------------------------------------------
+# Sade Sati / double-transit date scan and natal kakshya table
+# ---------------------------------------------------------------------------
+
+def scan_sade_sati_and_double_transit(
+    natal_chart: ChartData,
+    reference_date: datetime | None = None,
+    years_back: int = 10,
+    years_forward: int = 10,
+) -> dict:
+    """Day-stepped scan for Sade Sati periods and double-transit windows.
+
+    Scans from ``years_back`` years before ``reference_date`` to
+    ``years_forward`` years after it (defaults: 10 years each way, about
+    20 years total), stepping one day at a time and reading only Saturn
+    and Jupiter longitudes with ``swe.calc_ut``.
+
+    Parameters:
+        natal_chart: Seeker's natal ChartData (Moon sign drives Sade Sati,
+            Ascendant sign drives the double-transit houses).
+        reference_date: Centre of the scan window; defaults to now (UTC).
+            A naive datetime is read as UTC; an aware one is converted.
+        years_back: Years to scan before the reference date.
+        years_forward: Years to scan after the reference date.
+
+    Returns:
+        {"sade_sati_periods": [{"phase": "Rising" | "Peak" | "Setting",
+                                 "start": "YYYY-MM-DD", "end": "YYYY-MM-DD",
+                                 "saturn_sign": str}],
+         "double_transit_windows": [{"houses": [int],
+                                     "start": "YYYY-MM-DD",
+                                     "end": "YYYY-MM-DD"}]}
+        Consecutive days with the same Sade Sati phase, or the same set of
+        double-transited houses, are merged into one period/window. A
+        period is cut at the scan boundaries, so a period touching a
+        boundary may continue beyond the scanned window.
+
+    The scan uses the natal chart's ayanamsa (not a hardcoded Lahiri) and
+    restores the process-global sidereal mode afterwards, mirroring
+    ``scan_transit_window``.
+    """
+    base_ayanamsa = (
+        "lahiri"
+        if natal_chart.ayanamsa == Ayanamsa.JHORA_LAHIRI
+        else natal_chart.ayanamsa.value
+    )
+    natal_mode = vaya._swe_mode_for(base_ayanamsa)
+    with vaya._AYANAMSA_LOCK:
+        prev_ayanamsa = swe.get_ayanamsa_ut(_SIDEREAL_MODE_REF_JD)
+        swe.set_sid_mode(natal_mode)
+    try:
+        return _scan_sade_sati_and_double_transit_impl(
+            natal_chart, reference_date, years_back, years_forward
+        )
+    finally:
+        _restore_sidereal_mode(prev_ayanamsa)
+
+
+def _scan_sade_sati_and_double_transit_impl(
+    natal_chart: ChartData,
+    reference_date: datetime | None,
+    years_back: int,
+    years_forward: int,
+) -> dict:
+    """Scan implementation; assumes the natal sidereal mode is already set
+    by scan_sade_sati_and_double_transit (which also restores it)."""
+    if reference_date is None:
+        ref_utc = datetime.now(ZoneInfo("UTC"))
+    elif reference_date.tzinfo is None:
+        ref_utc = reference_date.replace(tzinfo=ZoneInfo("UTC"))
+    else:
+        ref_utc = reference_date.astimezone(ZoneInfo("UTC"))
+
+    # JHora offset for longitudes, matching the core.py convention
+    # (JHora Lahiri is 56.5318" smaller than standard Lahiri).
+    ayan_offset = (56.5318 / 3600.0) if natal_chart.ayanamsa == Ayanamsa.JHORA_LAHIRI else 0.0
+
+    start_date = ref_utc.date() - timedelta(days=years_back * 365)
+    total_days = (years_back + years_forward) * 365
+    jd_0 = swe.julday(start_date.year, start_date.month, start_date.day, 12.0)
+
+    natal_asc_idx = ZODIAC_SIGNS.index(natal_chart.ascendant.sign)
+    natal_moon = next(p for p in natal_chart.planets if p.name == "Moon")
+    natal_moon_idx = ZODIAC_SIGNS.index(natal_moon.sign)
+
+    # Sade Sati phase from Saturn's house from the natal Moon:
+    # 12th = Rising, 1st = Peak (Janma Shani), 2nd = Setting.
+    sade_sati_phase_by_house = {12: "Rising", 1: "Peak", 2: "Setting"}
+
+    sade_sati_periods: list[dict] = []
+    current_ss: dict | None = None
+    double_transit_windows: list[dict] = []
+    current_dt: dict | None = None
+
+    for d in range(total_days + 1):
+        jd_d = jd_0 + d
+        day = start_date + timedelta(days=d)
+        date_str = day.isoformat()
+
+        sat_res, _ = swe.calc_ut(
+            jd_d, swe.SATURN, swe.FLG_SIDEREAL | swe.FLG_SWIEPH | swe.FLG_SPEED
+        )
+        jup_res, _ = swe.calc_ut(
+            jd_d, swe.JUPITER, swe.FLG_SIDEREAL | swe.FLG_SWIEPH | swe.FLG_SPEED
+        )
+        sat_idx = int(((sat_res[0] + ayan_offset) % 360.0) // 30)
+        jup_idx = int(((jup_res[0] + ayan_offset) % 360.0) // 30)
+
+        # --- Sade Sati: Saturn in 12th / 1st / 2nd from natal Moon ---
+        sat_house_from_moon = ((sat_idx - natal_moon_idx) % 12) + 1
+        phase = sade_sati_phase_by_house.get(sat_house_from_moon)
+        if phase is None:
+            if current_ss is not None:
+                sade_sati_periods.append(current_ss)
+                current_ss = None
+        else:
+            # Same phase implies the same Saturn sign (the house from the
+            # Moon only changes on a Saturn ingress), so the running
+            # period's saturn_sign stays valid while it is extended.
+            if current_ss is not None and current_ss["phase"] == phase:
+                current_ss["end"] = date_str
+            else:
+                if current_ss is not None:
+                    sade_sati_periods.append(current_ss)
+                current_ss = {
+                    "phase": phase,
+                    "start": date_str,
+                    "end": date_str,
+                    "saturn_sign": ZODIAC_SIGNS[sat_idx],
+                }
+
+        # --- Double transit: signs aspected by BOTH Saturn and Jupiter ---
+        # Saturn aspects its sign plus 3rd, 7th, 10th; Jupiter aspects its
+        # sign plus 5th, 7th, 9th (same sets as calculate_transits).
+        sat_aspected = {
+            sat_idx,
+            (sat_idx + 2) % 12,
+            (sat_idx + 6) % 12,
+            (sat_idx + 9) % 12,
+        }
+        jup_aspected = {
+            jup_idx,
+            (jup_idx + 4) % 12,
+            (jup_idx + 6) % 12,
+            (jup_idx + 8) % 12,
+        }
+        houses = tuple(
+            sorted(((s_idx - natal_asc_idx) % 12) + 1 for s_idx in sat_aspected & jup_aspected)
+        )
+        if not houses:
+            if current_dt is not None:
+                double_transit_windows.append(
+                    {
+                        "houses": list(current_dt["houses"]),
+                        "start": current_dt["start"],
+                        "end": current_dt["end"],
+                    }
+                )
+                current_dt = None
+        elif current_dt is not None and current_dt["houses"] == houses:
+            current_dt["end"] = date_str
+        else:
+            if current_dt is not None:
+                double_transit_windows.append(
+                    {
+                        "houses": list(current_dt["houses"]),
+                        "start": current_dt["start"],
+                        "end": current_dt["end"],
+                    }
+                )
+            current_dt = {"houses": houses, "start": date_str, "end": date_str}
+
+    if current_ss is not None:
+        sade_sati_periods.append(current_ss)
+    if current_dt is not None:
+        double_transit_windows.append(
+            {
+                "houses": list(current_dt["houses"]),
+                "start": current_dt["start"],
+                "end": current_dt["end"],
+            }
+        )
+
+    return {
+        "sade_sati_periods": sade_sati_periods,
+        "double_transit_windows": double_transit_windows,
+    }
+
+
+# The 8 kakshyas divide each 30-degree sign into 3°45' arcs, ruled in the
+# fixed order Saturn, Jupiter, Mars, Sun, Venus, Mercury, Moon, Lagna
+# (mayaastrolib vav.KAKSHYA_LORDS, where the 8th lord is named
+# "Ascendant"). A kakshya holds a bindu for a planet when its lord, as an
+# Ashtakavarga contributor, places a bindu in that sign in the planet's
+# prastara; the 8 kakshya bindus of a sign therefore sum to the planet's
+# BAV bindus in that sign. Lagna's kakshya uses the ascendant longitude:
+# the Ascendant contributor's sign in the prastara comes from
+# asc_longitude.
+_KAKSHYA_LORD_DISPLAY = {vav.ASCENDANT: "Lagna"}
+
+
+def natal_kakshya_table(
+    planet_longitudes: dict[str, float],
+    bav_by_planet: dict[str, list[int]],
+    asc_longitude: float,
+) -> dict:
+    """Build the natal Ashtakavarga kakshya table for the 7 classical planets.
+
+    Each sign is split into its 8 kakshyas and each planet's BAV bindus in
+    that sign are distributed across them using the prastara: a kakshya
+    ruled by lord L holds a bindu (1) when contributor L places a bindu
+    in that sign for the planet, and 0 otherwise. The contributing
+    planets' natal longitudes supply their signs for the prastara, and
+    the ascendant longitude supplies the Lagna contributor's sign. This
+    mirrors the transit kakshya in calculate_transits and reuses
+    ``vav.bhinnashtakavarga_prastara`` and ``vav.kakshya_transit_active``
+    instead of reimplementing any bindu rule.
+
+    Parameters:
+        planet_longitudes: Natal sidereal longitudes of the 7 classical
+            planets (extra bodies are ignored).
+        bav_by_planet: The chart's (unreduced) Bhinnashtakavarga bindus
+            per planet, 12 cells per planet; used only to cross-check
+            that each sign's 8 kakshya bindus sum to the chart BAV.
+        asc_longitude: Natal sidereal longitude of the Ascendant (Lagna).
+
+    Returns:
+        {planet_name: [{"sign": str,
+                        "kakshyas": [{"lord": str, "bindus": int},
+                                     ... 8 entries, all lords,
+                                     zero counts allowed]}
+                       x 12 signs]}
+
+    Raises:
+        ValueError: If a classical planet's longitude is missing, or a
+            sign's kakshya bindus do not sum to the supplied BAV (which
+            means the longitudes and the BAV come from different charts,
+            or a reduced/shodhita BAV was passed instead of the plain BAV).
+    """
+    signs_for_prastara: dict[str, int] = {}
+    for planet in vav.ASHTAKAVARGA_PLANETS:
+        if planet not in planet_longitudes:
+            raise ValueError(f"planet_longitudes is missing {planet!r}")
+        signs_for_prastara[planet] = int((planet_longitudes[planet] % 360.0) // 30)
+    signs_for_prastara[vav.ASCENDANT] = int((asc_longitude % 360.0) // 30)
+
+    table: dict[str, list[dict]] = {}
+    for planet in vav.ASHTAKAVARGA_PLANETS:
+        prastara = vav.bhinnashtakavarga_prastara(planet, signs_for_prastara)
+        bav_row = bav_by_planet.get(planet) if bav_by_planet else None
+        if bav_row is not None and len(bav_row) != 12:
+            raise ValueError(f"bav_by_planet[{planet!r}] must have 12 cells, got {len(bav_row)}")
+        planet_rows: list[dict] = []
+        for sign_idx, sign_name in enumerate(ZODIAC_SIGNS):
+            kakshyas: list[dict] = []
+            for kak_idx in range(8):
+                # Midpoint longitude of this kakshya within the sign; the
+                # library maps it back to the kakshya lord and reports
+                # whether that lord contributes a bindu in this sign.
+                sample_lon = (
+                    sign_idx * 30.0
+                    + kak_idx * vav.KAKSHYA_WIDTH_DEG
+                    + vav.KAKSHYA_WIDTH_DEG / 2.0
+                )
+                lord, active = vav.kakshya_transit_active(prastara, sample_lon)
+                kakshyas.append(
+                    {
+                        "lord": _KAKSHYA_LORD_DISPLAY.get(lord, lord),
+                        "bindus": 1 if active else 0,
+                    }
+                )
+            if bav_row is not None and sum(k["bindus"] for k in kakshyas) != bav_row[sign_idx]:
+                raise ValueError(
+                    f"kakshya bindus for {planet} in {sign_name} sum to "
+                    f"{sum(k['bindus'] for k in kakshyas)} but bav_by_planet has "
+                    f"{bav_row[sign_idx]}; pass the unreduced BAV for the same chart"
+                )
+            planet_rows.append({"sign": sign_name, "kakshyas": kakshyas})
+        table[planet] = planet_rows
+    return table
