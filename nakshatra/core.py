@@ -11,13 +11,15 @@ Calculations:
 - Ashtakavarga: Sarvashtakavarga (337 bindus) and Bhinnashtakavarga for 7 planets
 - Shadbala: Sthana, Dig, Kala, Cheshta, Naisargika, and Drik balas with rupas
 - Upagrahas: Dhuma, Vyatipata, Parivesha, Indrachapa, and Upaketu
+- Bhava Chalit, KP significators, Lal Kitab upayas, and Sookshma dashas
+- Combustion state and natal Ashtakavarga kakshya
 """
 
 from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
@@ -122,6 +124,8 @@ class PlanetPosition(BaseModel):
     house: int
     retrograde: bool = False
     dignity: str | None = None
+    combust: bool = False
+    combustion_orb_deg: float | None = None
 
 
 class HouseCusp(BaseModel):
@@ -158,7 +162,7 @@ class VedicAspect(BaseModel):
 
 
 class DashaPeriod(BaseModel):
-    """Single Dasha period (Mahadasha, Antardasha, or Pratyantardasha)."""
+    """Single Dasha period (Mahadasha, Antardasha, Pratyantardasha, or Sookshma)."""
 
     lord: str
     start: str
@@ -178,6 +182,7 @@ class VimshottariDasha(BaseModel):
     current_md: DashaPeriod | None = None
     current_ad: DashaPeriod | None = None
     current_pd: DashaPeriod | None = None
+    current_sd: DashaPeriod | None = None
     mahadashas: list[DashaPeriod] = Field(default_factory=list)
 
 
@@ -205,6 +210,8 @@ class AshtakavargaData(BaseModel):
     bhinnashtakavarga: dict[str, list[int]]
     shodhita_sarvashtakavarga: list[int] | None = None
     shodhita_bhinnashtakavarga: dict[str, list[int]] | None = None
+    # Natal kakshya: {planet: [{sign, kakshyas: [{lord, bindus}]}]}
+    kakshya: dict | None = None
 
 
 class UpagrahaPosition(BaseModel):
@@ -215,6 +222,17 @@ class UpagrahaPosition(BaseModel):
     sign: str
     degree_in_sign: float
     house: int
+
+
+class BhavaChalitEntry(BaseModel):
+    """One planet's Bhava Chalit (house by Placidus cusp) placement."""
+
+    planet: str
+    longitude: float
+    rasi_sign: str
+    rasi_house: int
+    chalit_house: int
+    shifted: bool
 
 
 class ChartData(BaseModel):
@@ -243,6 +261,9 @@ class ChartData(BaseModel):
     panchanga: Any | None = None
     yogas: list[Any] | None = None
     vedic_aspects: list[VedicAspect] = Field(default_factory=list)
+    kp: dict | None = None
+    bhava_chalit: list[BhavaChalitEntry] | None = None
+    lal_kitab: dict | None = None
 
     def get_house_aspects_received(self) -> dict[int, list[VedicAspect]]:
         """Map of house number (1-12) to list of Vedic aspects received."""
@@ -678,6 +699,133 @@ def _active_period(period: vdasha.DashaPeriod | None) -> DashaPeriod | None:
     return _convert_dasha_period(period, include_subs=True)
 
 
+# Vimshottari lord cycle in order, with classical year lengths (total 120).
+# The dasha tree names the nodes "North Node"/"Rahu" as "North Node" and
+# "Ketu" as "South Node" (mayaastrolib convention); map both ways here.
+_VIMSHOTTARI_LORD_YEARS: tuple[tuple[str, float], ...] = (
+    ("Ketu", 7),
+    ("Venus", 20),
+    ("Sun", 6),
+    ("Moon", 10),
+    ("Mars", 7),
+    ("Rahu", 18),
+    ("Jupiter", 16),
+    ("Saturn", 19),
+    ("Mercury", 17),
+)
+_VIMSHOTTARI_TOTAL_YEARS = 120.0
+_NODE_DISPLAY = {"Rahu": "North Node", "Ketu": "South Node"}
+_NODE_LORD = {"North Node": "Rahu", "South Node": "Ketu"}
+
+
+def _sookshma_dashas(pd: vdasha.DashaPeriod) -> list[DashaPeriod]:
+    """Subdivide a Pratyantardasha (level 3) into Sookshma dashas (level 4).
+
+    Standard Vimshottari proportions: the 9 lords cycle in order starting
+    from the PD lord, each taking years/120 of the PD's duration.
+    """
+    start_dt = pd.start.to_pydatetime()
+    total_days = pd.end.jd - pd.start.jd
+    pd_lord = _NODE_LORD.get(pd.lord, pd.lord)
+    start_idx = next(
+        i for i, (lord, _) in enumerate(_VIMSHOTTARI_LORD_YEARS) if lord == pd_lord
+    )
+    cursor = start_dt
+    models: list[DashaPeriod] = []
+    for offset in range(9):
+        lord, years = _VIMSHOTTARI_LORD_YEARS[(start_idx + offset) % 9]
+        span_days = total_days * (years / _VIMSHOTTARI_TOTAL_YEARS)
+        end_dt = cursor + timedelta(days=span_days)
+        models.append(
+            DashaPeriod(
+                lord=_NODE_DISPLAY.get(lord, lord),
+                start=cursor.strftime("%Y-%m-%d %H:%M:%S"),
+                end=end_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                level=4,
+                duration_years=round(span_days / 365.25, 3),
+            )
+        )
+        cursor = end_dt
+    return models
+
+
+# Classical combustion orbs (degrees from the Sun). Orbs vary by text; these
+# are the commonly used Parashara values. Mercury and Venus use a smaller
+# orb while retrograde. The Moon's 12-degree orb is the dark-Moon
+# (Amavasya) proximity. Rahu and Ketu are shadow points and never combust.
+_COMBUSTION_ORBS_DEG: dict[str, float] = {
+    "Moon": 12.0,
+    "Mars": 17.0,
+    "Mercury": 14.0,
+    "Jupiter": 11.0,
+    "Venus": 10.0,
+    "Saturn": 15.0,
+}
+_COMBUSTION_ORBS_RETRO_DEG: dict[str, float] = {
+    "Mercury": 12.0,
+    "Venus": 8.0,
+}
+
+
+def _combustion_state(
+    planet: PlanetPosition, sun_longitude: float
+) -> tuple[bool, float | None]:
+    """Return (combust, separation_deg) for a planet relative to the Sun."""
+    orb = _COMBUSTION_ORBS_DEG.get(planet.name)
+    if orb is None:
+        return False, None
+    if planet.retrograde and planet.name in _COMBUSTION_ORBS_RETRO_DEG:
+        orb = _COMBUSTION_ORBS_RETRO_DEG[planet.name]
+    sep = abs((planet.longitude - sun_longitude + 180.0) % 360.0 - 180.0)
+    if sep < orb:
+        return True, round(sep, 2)
+    return False, None
+
+
+def _placidus_cusp_longitudes(
+    m_dt: Datetime, m_pos: GeoPos, base_ayanamsa: str, jhora_offset_deg: float
+) -> list[float]:
+    """Placidus house cusp longitudes (sidereal, JHora-adjusted).
+
+    Built from a separate mayaastrolib Chart with a Placidus house system,
+    because the main chart may use Whole Sign, whose cusps are just sign
+    starts. Used for Bhava Chalit and KP cusps.
+    """
+    placidus_chart = Chart(
+        m_dt,
+        m_pos,
+        IDs=[
+            const.SUN,
+            const.MOON,
+            const.MARS,
+            const.MERCURY,
+            const.JUPITER,
+            const.VENUS,
+            const.SATURN,
+            const.NORTH_NODE,
+            const.SOUTH_NODE,
+        ],
+        zodiac=const.ZODIAC_SIDEREAL,
+        ayanamsa=base_ayanamsa,
+        hsys=const.HOUSES_PLACIDUS,
+    )
+    return [(h.lon + jhora_offset_deg) % 360.0 for h in placidus_chart.houses]
+
+
+def _chalit_house(longitude: float, cusp_longitudes: list[float], fallback: int = 1) -> int:
+    """House number whose cusp interval [cusp[i], cusp[i+1]) holds longitude."""
+    lon = longitude % 360.0
+    for i in range(12):
+        start = cusp_longitudes[i] % 360.0
+        end = cusp_longitudes[(i + 1) % 12] % 360.0
+        if start <= end:
+            if start <= lon < end:
+                return i + 1
+        elif lon >= start or lon < end:  # interval wraps past 0 degrees Aries
+            return i + 1
+    return fallback
+
+
 def _convert_dasha_period(period: vdasha.DashaPeriod, include_subs: bool = True) -> DashaPeriod:
     """Convert mayaastrolib DashaPeriod to Pydantic model with nested subdivisions."""
     subs_models = None
@@ -686,17 +834,25 @@ def _convert_dasha_period(period: vdasha.DashaPeriod, include_subs: bool = True)
         ads = vdasha.antardashas(period)
         subs_models = []
         for ad in ads:
-            # Pratyantardashas
+            # Pratyantardashas, each subdivided into Sookshma dashas (level 4)
             pds = vdasha.pratyantar_dashas(ad)
-            pd_models = [
-                DashaPeriod(
-                    lord=pd.lord,
-                    start=_format_datetime(pd.start),
-                    end=_format_datetime(pd.end),
-                    level=3,
+            pd_models = []
+            for pd in pds:
+                pd_dur = (
+                    round((pd.end.jd - pd.start.jd) / 365.25, 3)
+                    if hasattr(pd.start, "jd") and hasattr(pd.end, "jd")
+                    else None
                 )
-                for pd in pds
-            ]
+                pd_models.append(
+                    DashaPeriod(
+                        lord=pd.lord,
+                        start=_format_datetime(pd.start),
+                        end=_format_datetime(pd.end),
+                        level=3,
+                        duration_years=pd_dur,
+                        subs=_sookshma_dashas(pd),
+                    )
+                )
             has_jd = hasattr(ad.start, "jd") and hasattr(ad.end, "jd")
             dur = round((ad.end.jd - ad.start.jd) / 365.25, 3) if has_jd else None
             subs_models.append(
@@ -713,15 +869,23 @@ def _convert_dasha_period(period: vdasha.DashaPeriod, include_subs: bool = True)
         # Pratyantardashas of an Antardasha (used for current_ad, whose
         # subdivisions the Timeline's PD panel renders).
         pds = vdasha.pratyantar_dashas(period)
-        subs_models = [
-            DashaPeriod(
-                lord=pd.lord,
-                start=_format_datetime(pd.start),
-                end=_format_datetime(pd.end),
-                level=3,
+        subs_models = []
+        for pd in pds:
+            pd_dur = (
+                round((pd.end.jd - pd.start.jd) / 365.25, 3)
+                if hasattr(pd.start, "jd") and hasattr(pd.end, "jd")
+                else None
             )
-            for pd in pds
-        ]
+            subs_models.append(
+                DashaPeriod(
+                    lord=pd.lord,
+                    start=_format_datetime(pd.start),
+                    end=_format_datetime(pd.end),
+                    level=3,
+                    duration_years=pd_dur,
+                    subs=_sookshma_dashas(pd),
+                )
+            )
 
     has_jd = hasattr(period.start, "jd") and hasattr(period.end, "jd")
     dur = round((period.end.jd - period.start.jd) / 365.25, 3) if has_jd else None
@@ -981,6 +1145,17 @@ def calculate_chart(
             )
         )
 
+    # 4b. Placidus cusps (for Bhava Chalit and KP), independent of the
+    # chart's house system. Falls back to the Whole Sign cusps if the
+    # Placidus chart cannot be built.
+    try:
+        placidus_cusps = _placidus_cusp_longitudes(
+            m_dt, m_pos, base_ayanamsa, jhora_offset_deg
+        )
+    except Exception as e:
+        logger.warning("Failed to calculate Placidus cusps: %s", e)
+        placidus_cusps = [h.longitude for h in houses_list]
+
     # 5. Planetary positions (7 Grahas) with Swiss Ephemeris true speeds
     planets = []
     swe_mode = vaya._swe_mode_for(base_ayanamsa)
@@ -1037,6 +1212,14 @@ def calculate_chart(
                 dignity=dignity,
             )
         )
+
+    # 5b. Combustion: mark planets too close to the Sun
+    sun_p = next((p for p in planets if p.name == "Sun"), None)
+    if sun_p is not None:
+        for p in planets:
+            combust, sep = _combustion_state(p, sun_p.longitude)
+            p.combust = combust
+            p.combustion_orb_deg = sep
 
     # 6. Rahu & Ketu (Mean Node)
     rahu_calc, _ = swisseph.calc_ut(
@@ -1166,6 +1349,13 @@ def calculate_chart(
         current_md_model = _active_period(current_md)
         current_ad_model = _active_period(current_ad)
         current_pd_model = _active_period(current_pratyantar)
+        current_sd_model = None
+        if current_pd_model is not None and current_pd_model.subs:
+            now_str = _format_datetime(target_mdt)
+            for sd in current_pd_model.subs:
+                if sd.start <= now_str < sd.end:
+                    current_sd_model = sd
+                    break
 
         dashas_data = VimshottariDasha(
             birth_nakshatra=natal_nak.name,
@@ -1175,6 +1365,7 @@ def calculate_chart(
             current_md=current_md_model,
             current_ad=current_ad_model,
             current_pd=current_pd_model,
+            current_sd=current_sd_model,
             mahadashas=md_models,
         )
 
@@ -1188,6 +1379,16 @@ def calculate_chart(
         vargas_data = {}
         for v_name, fn in vdiv._VARGA_FUNCTIONS.items():
             vargas_data[v_name] = {p_id: vdiv.SIGN_NAMES[fn(lon)] for p_id, lon in all_objs.items()}
+        # Doctrinal rule: the nodes are always exactly opposite. In several
+        # Vargas (D16, D20, D24, D30, D40, D45) the varga formula maps two
+        # opposite D1 signs to the same varga sign, so an independently
+        # computed Ketu lands on Rahu's varga sign. Force Ketu to the sign
+        # opposite Rahu's varga sign in every varga.
+        for v_name in vargas_data:
+            rahu_varga_sign = vargas_data[v_name].get("North Node")
+            if rahu_varga_sign is not None:
+                rahu_idx = ZODIAC_SIGNS.index(rahu_varga_sign)
+                vargas_data[v_name]["South Node"] = ZODIAC_SIGNS[(rahu_idx + 6) % 12]
 
     # 10. Ashtakavarga
     ashtakavarga_data = None
@@ -1214,6 +1415,15 @@ def calculate_chart(
             shodhita_sarvashtakavarga=shodhita_sav,
             shodhita_bhinnashtakavarga=shodhita_bav,
         )
+        try:
+            from nakshatra.transits import natal_kakshya_table
+
+            planet_lons = {p.name: p.longitude for p in planets}
+            ashtakavarga_data.kakshya = natal_kakshya_table(
+                planet_lons, av_res["by_planet"], asc_lon
+            )
+        except Exception as e:
+            logger.warning("Failed to calculate natal kakshya: %s", e)
 
     # 11. Shadbala
     shadbala_data = None
@@ -1281,6 +1491,45 @@ def calculate_chart(
             "planets": d10_planets,
         }
 
+    # 12b. KP system, Bhava Chalit, and Lal Kitab. Each is independent
+    # of the chart's house system; a failure leaves that section null and
+    # never breaks the chart.
+    kp_data = None
+    bhava_chalit_data = None
+    lal_kitab_data = None
+    try:
+        from nakshatra.kp import build_kp_section
+
+        planet_lons = {p.name: p.longitude for p in planets}
+        planet_lons["Rahu"] = rahu_lon
+        planet_lons["Ketu"] = ketu_lon
+        kp_data = build_kp_section(planet_lons, placidus_cusps)
+    except Exception as e:
+        logger.warning("Failed to calculate KP section: %s", e)
+    try:
+        entries: list[BhavaChalitEntry] = []
+        for p in planets + [rahu, ketu]:
+            ch_house = _chalit_house(p.longitude, placidus_cusps, p.house)
+            entries.append(
+                BhavaChalitEntry(
+                    planet=p.name,
+                    longitude=round(p.longitude, 6),
+                    rasi_sign=p.sign,
+                    rasi_house=p.house,
+                    chalit_house=ch_house,
+                    shifted=ch_house != p.house,
+                )
+            )
+        bhava_chalit_data = entries
+    except Exception as e:
+        logger.warning("Failed to calculate Bhava Chalit: %s", e)
+    try:
+        from nakshatra.lal_kitab import build_lal_kitab_section
+
+        lal_kitab_data = build_lal_kitab_section(planets, rahu, ketu)
+    except Exception as e:
+        logger.warning("Failed to calculate Lal Kitab section: %s", e)
+
     res_chart = ChartData(
         birth_data=birth,
         calculation_time=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
@@ -1302,16 +1551,35 @@ def calculate_chart(
         shadbala=shadbala_data,
         upagrahas=upagrahas_data,
         vedic_aspects=vedic_aspects,
+        kp=kp_data,
+        bhava_chalit=bhava_chalit_data,
+        lal_kitab=lal_kitab_data,
     )
 
     if include_transits:
         try:
-            from nakshatra.transits import calculate_transits, scan_transit_window
+            from nakshatra.transits import (
+                calculate_transits,
+                scan_sade_sati_and_double_transit,
+                scan_transit_window,
+            )
 
             transit_report = calculate_transits(res_chart, transit_date=target_date)
             t_dict = transit_report.model_dump()
             transit_win = scan_transit_window(res_chart, start_date=target_date, days=30)
             t_dict["window"] = transit_win.model_dump()
+            try:
+                periods = scan_sade_sati_and_double_transit(
+                    res_chart, reference_date=target_date
+                )
+                t_dict["sade_sati_periods"] = periods.get("sade_sati_periods", [])
+                t_dict["double_transit_windows"] = periods.get(
+                    "double_transit_windows", []
+                )
+            except Exception as e:
+                logger.warning(
+                    "Failed to scan Sade Sati / double-transit dates: %s", e
+                )
             res_chart.transits = t_dict
         except Exception as e:
             logger.warning("Failed to calculate transits: %s", e)
