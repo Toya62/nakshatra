@@ -201,14 +201,41 @@ def test_consultation_english_only_enforced(monkeypatch):
     r1 = client.post("/rag/ask", json={"question": "मेरो करियर कस्तो छ?"})
     assert r1.status_code == 200, r1.text
     assert captured_languages[-1] == "en"
+    assert not any("\u0900" <= ch <= "\u097F" for ch in r1.json()["data"]["answer"])
 
     r2 = client.post("/rag/ask", json={"question": "Career?", "language": "ne"})
     assert r2.status_code == 200, r2.text
     assert captured_languages[-1] == "en"
 
+    # Also verify /rag/ask/stream forces language='en' on Devanagari input
+    def fake_ask_stream(question, **kwargs):
+        captured_languages.append(kwargs.get("language", ""))
+        from nakshatra.ai.synthesize import FallbackSynthesizer
+
+        return (
+            iter(["Your career outlook is grounded in your 10th house."]),
+            [],
+            FallbackSynthesizer(),
+        )
+
+    monkeypatch.setattr(api_mod._rag_service, "ask_stream", fake_ask_stream)
+    r3 = client.post("/rag/ask/stream", json={"question": "मेरो करियर कस्तो छ?"})
+    assert r3.status_code == 200
+    assert captured_languages[-1] == "en"
+    assert "मेरो" not in r3.text
+
 
 def test_phase3_retrieval_floor_and_embedding_config(monkeypatch):
-    from nakshatra.ai.embeddings import DEFAULT_EMBEDDING_MODEL, get_default_embedding_model
+    import numpy as np
+    import pytest
+
+    from nakshatra.ai.corpus import CorpusChunk
+    from nakshatra.ai.embeddings import (
+        DEFAULT_EMBEDDING_MODEL,
+        EmbeddingStore,
+        SentenceTransformerEmbedder,
+        get_default_embedding_model,
+    )
     from nakshatra.ai.service import RAGService
 
     assert DEFAULT_EMBEDDING_MODEL == "intfloat/multilingual-e5-base"
@@ -219,9 +246,45 @@ def test_phase3_retrieval_floor_and_embedding_config(monkeypatch):
 
     svc = RAGService()
     ret = svc.load("index")
-    assert len(ret._store) == 6690
+    assert len(ret._store) == 7147
+    assert ret._store._vectors.shape == (7147, 768)
     assert ret.search("xyzzy quux blargh flibbertigibbet", top_k=4) == []
-    assert svc.retrieval_mode("index") == "bm25-only"
+    assert svc.retrieval_mode("index") == "hybrid"
+
+    # B3: e5 query:/passage: prefixing + dimension mismatch guard
+    seen_inputs: list[str] = []
+
+    class DummyModel:
+        def get_sentence_embedding_dimension(self):
+            return 4
+
+        def encode(self, texts, normalize_embeddings=True, show_progress_bar=False):
+            seen_inputs.extend(texts)
+            return np.ones((len(texts), 4), dtype=np.float32)
+
+    embedder = SentenceTransformerEmbedder.__new__(SentenceTransformerEmbedder)
+    embedder.model_name = "intfloat/multilingual-e5-base"
+    embedder._model = DummyModel()
+
+    chunk = CorpusChunk(
+        chunk_id="c1",
+        work="BPHS",
+        chapter="1",
+        verse="1",
+        text="Tenth house governs career.",
+        source_file="bphs.txt",
+        char_start=0,
+        char_end=27,
+        tier="verse",
+    )
+    store = EmbeddingStore()
+    store.build([chunk], embedder)
+    embedder.embed_query("career")
+    assert seen_inputs[0] == "passage: Tenth house governs career."
+    assert seen_inputs[1] == "query: career"
+
+    with pytest.raises(ValueError, match="dimension mismatch"):
+        store.search_with_indices(np.ones(8, dtype=np.float32), top_k=1)
 
 
 def test_phase4_20_question_set_and_hf_provider_fallback(monkeypatch):
@@ -437,7 +500,7 @@ def test_phase8_ci_gates_and_pii_free_logging(monkeypatch, caplog):
     assert "validation=None" not in synth_src
 
     manifest = json.loads(Path("index/manifest.json").read_text(encoding="utf-8"))
-    assert manifest["total_chunks"] == 6690
+    assert manifest["total_chunks"] == 7147
     assert manifest["embedding_model"] == "intfloat/multilingual-e5-base"
     assert Path("docs/ai-deploy-checklist.md").is_file()
 
