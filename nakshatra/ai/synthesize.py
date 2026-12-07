@@ -287,11 +287,25 @@ def build_prompt(
                 "answer only from what is actually provided, and say plainly "
                 "which part of the answer the missing data prevents you from giving."
             )
+        dashas_dict = birth_context.get("dashas") if isinstance(birth_context, dict) else None
+        if isinstance(dashas_dict, dict):
+            cur_md = dashas_dict.get("current_md") or {}
+            cur_ad = dashas_dict.get("current_ad") or {}
+            if cur_md.get("lord") or cur_ad.get("lord"):
+                lines.append(
+                    "CURRENT RUNNING PERIOD (LEAD WITH THIS): "
+                    f"Mahadasha={cur_md.get('lord', 'Unknown')} "
+                    f"({cur_md.get('start', '')} to {cur_md.get('end', '')}), "
+                    f"Antardasha={cur_ad.get('lord', 'Unknown')} "
+                    f"({cur_ad.get('start', '')} to {cur_ad.get('end', '')}). "
+                    "Begin your answer by centering on this running Mahadasha and Antardasha "
+                    "and current transits before general natal placements."
+                )
         lines.append("")
         lines.append(
             "CRITICAL DIRECTIVE: The seeker's birth chart, planetary placements, and exact Dasha date ranges "
             "are ALREADY PROVIDED above. DO NOT claim that birth details are missing or ask the seeker for their birth data. "
-            "Directly answer their question using the specific placements, house lords, active transits, and exact dasha date ranges."
+            "Directly answer their specific question using the running period, house lords, active transits, and exact dasha date ranges, without generic filler."
         )
     else:
         lines.append(

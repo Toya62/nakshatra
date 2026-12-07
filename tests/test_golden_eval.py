@@ -255,3 +255,41 @@ def test_phase4_20_question_set_and_hf_provider_fallback(monkeypatch):
     monkeypatch.delenv("HF_API_KEY", raising=False)
     fb = _default_synthesizer()
     assert fb.__class__.__name__ == "FallbackSynthesizer"
+
+
+def test_phase5_current_period_first_and_invented_date_flagged(monkeypatch):
+    from nakshatra.ai.synthesize import build_prompt
+
+    chart_dict = _golden_chart()
+    refs = _golden_refs()
+
+    career_prompt = build_prompt(
+        "What does my Saturn period mean for my career?",
+        refs,
+        birth_context=chart_dict,
+    )
+    marriage_prompt = build_prompt(
+        "What does my 7th house say about my spouse?",
+        refs,
+        birth_context=chart_dict,
+    )
+    assert "CURRENT RUNNING PERIOD (LEAD WITH THIS)" in career_prompt
+    assert "Mahadasha=" in career_prompt
+    assert "Antardasha=" in career_prompt
+    assert career_prompt != marriage_prompt
+
+    synth = LLMSynthesizer(provider="openai", model="golden-mock", api_key="test")
+    # Stubbed answer that invents an out-of-tree date window (e.g. 2099-01-01)
+    invented = (
+        "Your Mars Mahadasha runs from 2099-01-01 to 2099-12-31, bringing career shifts [1]."
+    )
+    monkeypatch.setattr(synth, "_complete", lambda *a, **kw: invented)
+    ans = synth.synthesize(
+        "What does my Saturn period mean for my career?",
+        refs,
+        birth_context=chart_dict,
+        ui_mode="markdown",
+    )
+    assert ans.validation is not None
+    assert ans.validation.valid is False
+    assert any(f.kind in ("date_mismatch", "dasha_mismatch") for f in ans.validation.flags)
