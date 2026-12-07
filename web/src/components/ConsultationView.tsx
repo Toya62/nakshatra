@@ -43,9 +43,7 @@ export const ConsultationView: React.FC<Props> = ({
 }) => {
   const { t, lang } = useLanguage();
   const currentChartKey = getBirthKey(birth);
-  const initialText = lang === "ne"
-    ? "नमस्ते। म तपाईंको नक्षत्र वैदिक ज्योतिष परामर्शदाता हुँ, जो प्रामाणिक शास्त्रीय ग्रन्थहरू (वृहत् पराशर होरा शास्त्र, फलदीपिका, सारावली) मा आधारित छ। आफ्नो कुण्डली वा ज्योतिष सम्बन्धी कुनै पनि जिज्ञासा सोध्नुहोस्।"
-    : "Namaste. I am your Nakshatra Vedic Consultant, grounded in authentic classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question or query your chart placements.";
+  const initialText = "Namaste. I am your Nakshatra Vedic Consultant, grounded in classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question in English.";
   const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: initialText }]);
   const [input, setInput] = useState("");
   const [includeChart, setIncludeChart] = useState(Boolean(birth));
@@ -318,7 +316,7 @@ export const ConsultationView: React.FC<Props> = ({
         includeChart ? birth : undefined,
         4,
         controller.signal,
-        /[\u0900-\u097F]/.test(q) ? "ne" : lang,
+        "en",
         uiMode,
         chatHistory
       );
@@ -890,17 +888,18 @@ export const ConsultationView: React.FC<Props> = ({
           e.preventDefault();
           handleSend();
         }}
-        style={{ display: "flex", gap: "var(--space-2)", width: "100%", maxWidth: "100%", minWidth: 0 }}
+        style={{ display: "flex", flexDirection: "column", gap: "6px", width: "100%", maxWidth: "100%", minWidth: 0 }}
       >
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={t.consultation.inputPlaceholder}
-          style={{ flex: 1, padding: "12px 16px", borderRadius: "var(--radius-md)", fontSize: "var(--type-body)", minWidth: 0 }}
-          disabled={loading}
-          aria-label="Astrological consultation question"
-        />
+        <div style={{ display: "flex", gap: "var(--space-2)", width: "100%", maxWidth: "100%", minWidth: 0 }}>
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={t.consultation.inputPlaceholder}
+            style={{ flex: 1, padding: "12px 16px", borderRadius: "var(--radius-md)", fontSize: "var(--type-body)", minWidth: 0 }}
+            disabled={loading}
+            aria-label="Astrological consultation question"
+          />
         {loading ? (
           <button
             type="button"
@@ -938,6 +937,10 @@ export const ConsultationView: React.FC<Props> = ({
             <Send size={16} aria-hidden="true" />
           </button>
         )}
+        </div>
+        <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
+          Consultation answers are provided in English.
+        </div>
       </form>
 
       {inspectingMessage && (

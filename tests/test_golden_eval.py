@@ -167,3 +167,41 @@ def test_golden_citations_and_stream_validation_parity(monkeypatch):
     assert 99 in bad_val.citations_dropped
     assert "[99]" not in bad_cleaned
     assert len(bad_cits) == 1
+
+
+def test_consultation_english_only_enforced(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from nakshatra import api as api_mod
+
+    captured_languages: list[str] = []
+
+    def fake_ask(question, **kwargs):
+        captured_languages.append(kwargs.get("language", ""))
+        from nakshatra.ai.synthesize import Answer
+        from nakshatra.ai.validate import ValidationResult
+
+        return (
+            Answer(
+                question=question,
+                answer="Your career outlook is grounded in your 10th house [1].",
+                citations=[],
+                model="golden-mock",
+                validation=ValidationResult(
+                    valid=True,
+                    cleaned_answer="Your career outlook is grounded in your 10th house [1].",
+                ),
+            ),
+            [],
+        )
+
+    monkeypatch.setattr(api_mod._rag_service, "ask", fake_ask)
+    client = TestClient(api_mod.app)
+
+    r1 = client.post("/rag/ask", json={"question": "मेरो करियर कस्तो छ?"})
+    assert r1.status_code == 200, r1.text
+    assert captured_languages[-1] == "en"
+
+    r2 = client.post("/rag/ask", json={"question": "Career?", "language": "ne"})
+    assert r2.status_code == 200, r2.text
+    assert captured_languages[-1] == "en"
