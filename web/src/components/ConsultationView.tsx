@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { BirthDataInput, DomainPrediction, RAGAnswer, SearchReference, ValidationResult, getBirthKey } from "@/lib/types";
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
+import { applyConsultDone, applyConsultInit, applyConsultToken } from "@/lib/consultationMessages";
 import { useLanguage } from "@/context/LanguageContext";
 import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
@@ -254,48 +255,13 @@ export const ConsultationView: React.FC<Props> = ({
         q,
         {
           onInit: (initData) => {
-            setMessages((prev) => {
-              const updated = [...prev];
-              const last = updated[updated.length - 1];
-              if (last && last.role === "assistant") {
-                updated[updated.length - 1] = {
-                  ...last,
-                  model: initData.model,
-                  references: initData.references,
-                };
-              }
-              return updated;
-            });
+            setMessages((prev) => applyConsultInit(prev, initData));
           },
           onToken: (token) => {
-            setMessages((prev) => {
-              const updated = [...prev];
-              const last = updated[updated.length - 1];
-              if (last && last.role === "assistant") {
-                updated[updated.length - 1] = {
-                  ...last,
-                  text: last.text + token,
-                };
-              }
-              return updated;
-            });
+            setMessages((prev) => applyConsultToken(prev, token));
           },
           onDone: (doneData) => {
-            setMessages((prev) => {
-              const updated = [...prev];
-              const last = updated[updated.length - 1];
-              if (last && last.role === "assistant") {
-                updated[updated.length - 1] = {
-                  ...last,
-                  text: doneData.cleaned_answer ?? last.text,
-                  citations: doneData.citations,
-                  validation: doneData.validation ?? null,
-                  model: doneData.model || last.model,
-                  isStreaming: false,
-                };
-              }
-              return updated;
-            });
+            setMessages((prev) => applyConsultDone(prev, doneData));
             setLoading(false);
             abortControllerRef.current = null;
           },
