@@ -848,3 +848,40 @@ export async function fetchSapanaFal(
   const json = await res.json();
   return json.data || [];
 }
+
+export interface ProactiveAlert {
+  kind: string;
+  title: string;
+  detail: string;
+}
+
+export async function fetchProactiveAlerts(
+  birth: BirthDataInput,
+  sessionId?: string
+): Promise<ProactiveAlert[]> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/ai/alerts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      birth: {
+        year: birth.year,
+        month: birth.month,
+        day: birth.day,
+        hour: birth.hour,
+        minute: birth.minute,
+        second: birth.second ?? 0,
+        latitude: birth.latitude,
+        longitude: birth.longitude,
+        timezone: birth.timezone,
+        place_name: birth.place_name,
+        ayanamsa: birth.ayanamsa || "jhora_lahiri",
+        house_system: birth.house_system || "WholeSign",
+      },
+      session_id: sessionId,
+    }),
+  });
+  if (!res.ok) return [];
+  const json = await res.json();
+  return json.data?.alerts || [];
+}

@@ -1839,6 +1839,98 @@ async def rag_ask_stream(
     )
 
 
+class ProactiveAlertsRequest(BaseModel):
+    birth: ChartRequest
+    session_id: str | None = None
+
+
+class MuhurthaFinderRequest(BaseModel):
+    event_type: str = Field(..., min_length=1)
+    start_date: str = Field(..., description="YYYY-MM-DD start date")
+    days: int = Field(7, ge=1, le=30)
+    birth: ChartRequest
+
+
+@app.post("/ai/alerts", tags=["AI Proactive"])
+async def ai_proactive_alerts(request: ProactiveAlertsRequest) -> dict[str, Any]:
+    """Return engine-derived dasha and transit alerts for the active chart."""
+    from nakshatra.ai.proactive import build_proactive_alerts
+
+    chart = _build_chart(request.birth)
+    transits = calculate_transits(chart)
+    chart_hash = compute_chart_hash(chart.model_dump())
+    return {
+        "success": True,
+        "data": build_proactive_alerts(
+            chart,
+            transits,
+            session_id=request.session_id,
+            chart_hash=chart_hash,
+        ),
+    }
+
+
+@app.post("/ai/remedy-plan", tags=["AI Proactive"])
+async def ai_remedy_plan(request: ChartRequest) -> dict[str, Any]:
+    """Return a dated 43-day remedy plan anchored on the active Dasha calendar."""
+    from nakshatra.ai.proactive import build_remedy_plan
+
+    chart = _build_chart(request)
+    transits = calculate_transits(chart)
+    remedies = chart.get_remedies(transits=transits)
+    return {
+        "success": True,
+        "data": build_remedy_plan(chart, remedies),
+    }
+
+
+@app.post("/ai/muhurtha-finder", tags=["AI Proactive"])
+async def ai_muhurtha_finder(request: MuhurthaFinderRequest) -> dict[str, Any]:
+    """Rank candidate Muhurtha windows across a date range with explanations."""
+    from nakshatra.ai.proactive import find_best_muhurthas
+
+    birth_data = BirthData(
+        year=request.birth.year,
+        month=request.birth.month,
+        day=request.birth.day,
+        hour=request.birth.hour,
+        minute=request.birth.minute,
+        second=request.birth.second,
+        latitude=request.birth.latitude,
+        longitude=request.birth.longitude,
+        timezone=request.birth.timezone,
+        place_name=request.birth.place_name or "",
+    )
+    return {
+        "success": True,
+        "data": find_best_muhurthas(
+            request.event_type,
+            request.start_date,
+            request.days,
+            birth_data,
+        ),
+    }
+
+
+@app.post("/ai/compatibility-explain", tags=["AI Proactive"])
+async def ai_compatibility_explain(request: CompatibilityRequest) -> dict[str, Any]:
+    """Explain Ashtakoota compatibility scores and koota mismatches in plain English."""
+    from nakshatra.ai.proactive import explain_compatibility
+
+    b_chart = _build_chart(request.bride)
+    g_chart = _build_chart(request.groom)
+    report = default_engine.compatibility(
+        b_chart,
+        g_chart,
+        bride_name=request.bride_name,
+        groom_name=request.groom_name,
+    )
+    return {
+        "success": True,
+        "data": explain_compatibility(report),
+    }
+
+
 @app.get("/", tags=["System"])
 async def root() -> dict:
     """Root endpoint with API info."""

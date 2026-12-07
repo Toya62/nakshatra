@@ -375,3 +375,48 @@ def test_phase6_session_memory_and_history_cap(monkeypatch):
     )
     assert "Lagna (Ascendant):" in bounded
     assert estimate_prompt_tokens(bounded) <= PROMPT_TOKEN_BUDGET
+
+
+def test_phase7_proactive_endpoints():
+    from fastapi.testclient import TestClient
+
+    from nakshatra import api as api_mod
+
+    client = TestClient(api_mod.app)
+    birth = {
+        "year": 1995,
+        "month": 5,
+        "day": 15,
+        "hour": 10,
+        "minute": 30,
+        "latitude": 27.7172,
+        "longitude": 85.324,
+        "timezone": "Asia/Kathmandu",
+    }
+
+    r_alerts = client.post("/ai/alerts", json={"birth": birth, "session_id": "p7-sess"})
+    assert r_alerts.status_code == 200
+    alerts = r_alerts.json()["data"]["alerts"]
+    assert len(alerts) >= 1
+    assert any(a["kind"] == "this_week" for a in alerts)
+
+    r_rem = client.post("/ai/remedy-plan", json=birth)
+    assert r_rem.status_code == 200
+    rem_data = r_rem.json()["data"]
+    assert rem_data["start_date"]
+    assert rem_data["end_date"]
+
+    r_muh = client.post(
+        "/ai/muhurtha-finder",
+        json={"event_type": "business start", "start_date": "2026-12-10", "days": 5, "birth": birth},
+    )
+    assert r_muh.status_code == 200
+    top_windows = r_muh.json()["data"]["top_windows"]
+    assert len(top_windows) == 3
+
+    groom = {**birth, "year": 1994, "month": 8, "day": 20}
+    r_compat = client.post("/ai/compatibility-explain", json={"bride": birth, "groom": groom})
+    assert r_compat.status_code == 200
+    compat_data = r_compat.json()["data"]
+    assert "total_score" in compat_data
+    assert f"{compat_data['total_score']}/36" in compat_data["summary"]

@@ -13,7 +13,7 @@ import { ConsultWorkspace } from "@/components/ConsultWorkspace";
 import { CheenaPrintView } from "@/components/CheenaPrintView";
 import { BottomNav } from "@/components/BottomNav";
 import { BirthDataInput, ChartData, getBirthKey } from "@/lib/types";
-import { fetchChart, checkApiHealth } from "@/lib/api";
+import { fetchChart, checkApiHealth, fetchProactiveAlerts, ProactiveAlert } from "@/lib/api";
 import { normalizeChartData } from "@/lib/chartData";
 import { Sparkles } from "lucide-react";
 import { getRandomBirthData, NEUTRAL_SSR_BIRTH_DATA, isPersonalDob } from "@/lib/randomBirth";
@@ -49,6 +49,28 @@ export default function Home() {
   const [loadingChart, setLoadingChart] = useState(false);
   const [chartError, setChartError] = useState<string | null>(null);
   const [printNotice, setPrintNotice] = useState<string | null>(null);
+  const [alerts, setAlerts] = useState<ProactiveAlert[]>([]);
+  const [alertsDismissed, setAlertsDismissed] = useState(false);
+
+  useEffect(() => {
+    if (!chartData) return;
+    let cancelled = false;
+    let sid: string | undefined;
+    try {
+      sid = localStorage.getItem("nakshatra_session_id") || undefined;
+    } catch {}
+    fetchProactiveAlerts(birthData, sid)
+      .then((list) => {
+        if (!cancelled) {
+          setAlerts(list);
+          setAlertsDismissed(false);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [birthData, chartData]);
 
   useEffect(() => {
     checkApiHealth().then(({ status }) => {
@@ -273,6 +295,37 @@ export default function Home() {
             role="alert"
           >
             Failed to compute chart: {chartError}
+          </div>
+        )}
+
+        {!alertsDismissed && alerts.length > 0 && (
+          <div
+            className="card"
+            style={{
+              padding: "var(--space-3) var(--space-4)",
+              borderColor: "var(--border-gold)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "var(--space-3)",
+              flexWrap: "wrap",
+              fontSize: "var(--type-small)",
+            }}
+            role="region"
+            aria-label="Active period alerts"
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <strong style={{ color: "var(--gold-bright)" }}>{alerts[0].title}</strong>
+              <span style={{ color: "var(--text-mid)" }}>{alerts[0].detail}</span>
+            </div>
+            <button
+              type="button"
+              className="native-btn"
+              onClick={() => setAlertsDismissed(true)}
+              style={{ padding: "2px 8px" }}
+            >
+              Dismiss
+            </button>
           </div>
         )}
 
