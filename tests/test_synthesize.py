@@ -87,7 +87,7 @@ class TestBuildPrompt:
 
     def test_citation_instruction(self):
         prompt = build_prompt("Q", [_result()])
-        assert "do NOT output [1], [2] brackets or a reference list" in prompt
+        assert "cite using [1], [2] markers" in prompt
 
     def test_verse_only_chunk_label(self):
         chunk = _chunk(chapter="", verse="12")
@@ -99,7 +99,7 @@ class TestBuildPrompt:
         prompt = build_prompt("When will I get promoted?", [_result()])
         assert "CONSULTATION STYLE GUIDANCE" in prompt
         assert "active Mahadasha" in prompt
-        assert "no [1]/[2] citation brackets" in prompt
+        assert "Cite retrieved classical verses with [1], [2]" in prompt
 
     def test_nepali_4_pillar_instruction_in_prompt(self):
         prompt = build_prompt("मेरो जागिर कहिले हुन्छ?", [_result()], language="ne")
@@ -393,7 +393,8 @@ class TestLLMSynthesizer:
             "[2] Saravali Ch. 32 Verse 2\n"
         )
         cleaned = _strip_trailing_references(text)
-        assert cleaned == "You have great career potential with 10th lord Moon [1]."
+        assert "You have great career potential with 10th lord Moon [1]." in cleaned
+        assert "References:" in cleaned
 
         text_ne = (
             "तपाईंको वैवाहिक जीवन उत्तम रहनेछ [१]।\n\n"
@@ -401,7 +402,8 @@ class TestLLMSynthesizer:
             "[१] फलदीपिका च. १०\n"
         )
         cleaned_ne = _strip_trailing_references(text_ne)
-        assert cleaned_ne == "तपाईंको वैवाहिक जीवन उत्तम रहनेछ [१]।"
+        assert "तपाईंको वैवाहिक जीवन उत्तम रहनेछ [१]।" in cleaned_ne
+        assert "सन्दर्भहरू:" in cleaned_ne
 
     def test_google_live_when_key_present(self):
         if not os.environ.get("NAKSHATRA_LIVE"):

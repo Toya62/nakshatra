@@ -11,6 +11,7 @@ import {
   PlaceResult,
   RAGAnswer,
   SearchReference,
+  ValidationResult,
   TimezoneOffsetInfo,
   TransitReport,
   YogaResult,
@@ -239,7 +240,12 @@ export async function askConsultation(
 export interface StreamHandlers {
   onInit?: (data: { model: string; references: SearchReference[] }) => void;
   onToken?: (token: string) => void;
-  onDone?: (data: { citations: RAGAnswer["citations"]; model: string }) => void;
+  onDone?: (data: {
+    citations: RAGAnswer["citations"];
+    model: string;
+    validation?: ValidationResult | null;
+    cleaned_answer?: string;
+  }) => void;
   onError?: (err: string) => void;
 }
 

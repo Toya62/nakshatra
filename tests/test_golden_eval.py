@@ -107,3 +107,63 @@ def test_golden_openui_and_markdown_validation_parity(monkeypatch):
     assert ui_ans.validation.valid is False
     assert 99 in ui_ans.validation.citations_dropped
     assert "[99]" not in ui_ans.answer
+
+
+def test_golden_citations_and_stream_validation_parity(monkeypatch):
+    from nakshatra.ai.corpus import CorpusChunk
+    from nakshatra.ai.retrieval import SearchResult
+    from nakshatra.ai.synthesize import validate_stream_output
+
+    chart_dict = _golden_chart()
+    refs = [
+        _golden_refs()[0],
+        SearchResult(
+            chunk=CorpusChunk(
+                chunk_id="phala-11-5",
+                work="Phaladeepika",
+                chapter="11",
+                verse="5",
+                text="Tenth house lordship and active Antardasha periods bring career advancement.",
+                source_file="corpus/phala.txt",
+                char_start=0,
+                char_end=75,
+                tier="classical",
+            ),
+            score=0.90,
+        ),
+    ]
+    synth = LLMSynthesizer(provider="openai", model="golden-mock", api_key="test")
+
+    sun = next(p for p in chart_dict["planets"] if p["name"] == "Sun")
+    good_md = (
+        f"Sun sits in {sun['sign']} in house {sun['house']}. "
+        "Saturn and Jupiter dashas shape career stability and dharma [1]. "
+        "Tenth house lordship and active Antardasha periods bring career advancement [2]."
+    )
+    monkeypatch.setattr(synth, "_complete", lambda *a, **kw: good_md)
+    ans = synth.synthesize("Career?", refs, birth_context=chart_dict, ui_mode="markdown")
+    assert ans.validation is not None
+    assert ans.validation.valid is True
+    assert len(ans.citations) == 2
+    assert ans.citations[0].work == refs[0].chunk.work
+    assert ans.citations[1].work == refs[1].chunk.work
+
+    # Stream validation parity with non-stream synthesize
+    stream_cleaned, stream_cits, stream_val = validate_stream_output(
+        good_md, refs, birth_context=chart_dict, ui_mode="markdown"
+    )
+    assert stream_cleaned == ans.answer
+    assert [c.work for c in stream_cits] == [c.work for c in ans.citations]
+    assert stream_val.valid == ans.validation.valid
+
+    # Out-of-range citation [99] dropped on stream path too
+    bad_stream = (
+        f"Sun sits in {sun['sign']} in house {sun['house']}, while Saturn and Jupiter dashas "
+        "shape career stability [1] [99]."
+    )
+    bad_cleaned, bad_cits, bad_val = validate_stream_output(
+        bad_stream, refs, birth_context=chart_dict, ui_mode="markdown"
+    )
+    assert 99 in bad_val.citations_dropped
+    assert "[99]" not in bad_cleaned
+    assert len(bad_cits) == 1

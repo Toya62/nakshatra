@@ -248,7 +248,7 @@ def build_prompt(
     is_ne = (language or "").lower().strip() in ("ne", "nepali", "nep")
     lines: list[str] = []
     if results:
-        lines.append("Classical Background (internal context only — do NOT output [1], [2] brackets or a reference list):")
+        lines.append("References (cite using [1], [2] markers only for the reference numbers below, in order, and only for claims the verse supports; do not invent citation numbers):")
         for index, result in enumerate(results, start=1):
             lines.append(f"{_citation_label(index, result)}: {result.chunk.text}")
         lines.append("")
@@ -328,7 +328,8 @@ def build_prompt(
             lines.append(
                 "NATAL IDENTITY CONSULTATION GUIDANCE:\n"
                 "Speak like a real, seasoned Jyotishi sitting across from the seeker — no greetings, "
-                "no rigid template headers, no [1]/[2] citation brackets, and no reference lists. "
+                "no rigid template headers. Cite retrieved classical verses with [1], [2] markers only "
+                "for the reference numbers provided. "
                 "Weave their Lagna and Lagna lord (outer nature & Prakriti), Moon sign/Nakshatra/Pada "
                 "(emotional wiring), Sun & Atmakaraka (core life purpose), and active yogas into warm, "
                 "insightful prose connected to real human experience. Do not invent job windows or "
@@ -346,7 +347,8 @@ def build_prompt(
         else:
             lines.append(
                 "REMEDIAL CONSULTATION GUIDANCE:\n"
-                "Speak like a real, compassionate Jyotishi — no [1]/[2] citation brackets or reference lists. "
+                "Speak like a real, compassionate Jyotishi. Cite retrieved classical verses with [1], [2] "
+                "markers only for the reference numbers provided. "
                 "Name the exact strained planet/house and why it is afflicted, then lay out a clear, "
                 "daytime-only (sunrise to sunset) 43-day primary upaya, practical creature/household seva, "
                 "and specific behavioral savdhani (what to avoid)."
@@ -362,7 +364,8 @@ def build_prompt(
         else:
             lines.append(
                 "CAREER & FINANCE CONSULTATION GUIDANCE:\n"
-                "Speak like a real vocational Jyotishi — no [1]/[2] citation brackets or reference lists. "
+                "Speak like a real vocational Jyotishi. Cite retrieved classical verses with [1], [2] "
+                "markers only for the reference numbers provided. "
                 "Connect the 10th house, 10th lord, Amatyakaraka, D10, active Mahadasha/Antardasha, "
                 "Jupiter/Saturn transits, and SAV strength to their actual career trajectory, with concrete "
                 "preparation, momentum, and caution windows in AD (YYYY-MM-DD) and BS."
@@ -378,7 +381,8 @@ def build_prompt(
         else:
             lines.append(
                 "RELATIONSHIP & MARRIAGE CONSULTATION GUIDANCE:\n"
-                "Speak like a wise, empathetic Jyotishi — no [1]/[2] citation brackets or reference lists. "
+                "Speak like a wise, empathetic Jyotishi. Cite retrieved classical verses with [1], [2] "
+                "markers only for the reference numbers provided. "
                 "Synthesize the 7th house, 7th lord, Venus/Jupiter, Darakaraka, Moon temperament, and D9 "
                 "Navamsha with active dasha/transit windows (AD & BS). Never predict divorce or fixed "
                 "marriage dates."
@@ -395,8 +399,9 @@ def build_prompt(
         else:
             lines.append(
                 "HEALTH & WELLNESS CONSULTATION GUIDANCE:\n"
-                "Speak like a protective, grounded Medical Jyotishi — no [1]/[2] citation brackets or reference "
-                "lists, and never use career wording. Ground vitality and Prakriti (Vata/Pitta/Kapha) in "
+                "Speak like a protective, grounded Medical Jyotishi — never use career wording, and cite "
+                "retrieved classical verses with [1], [2] markers only for the reference numbers provided. "
+                "Ground vitality and Prakriti (Vata/Pitta/Kapha) in "
                 "1st/6th/8th/12th houses, active dashas, and transits with AD/BS wellness windows and a "
                 "daytime-only 43-day regimen. Clearly state astrology is not medical diagnosis."
             )
@@ -410,7 +415,8 @@ def build_prompt(
         else:
             lines.append(
                 "CONCEPTUAL JYOTISH GUIDANCE:\n"
-                "Teach clearly like a master Jyotishi — no [1]/[2] citation brackets or reference lists. "
+                "Teach clearly like a master Jyotishi. Cite retrieved classical verses with [1], [2] "
+                "markers only for the reference numbers provided. "
                 "Explain the classical meaning, how it forms and cancels (bhanga), and how it shows up "
                 "in real human life."
             )
@@ -426,7 +432,8 @@ def build_prompt(
             lines.append(
                 "CONSULTATION STYLE GUIDANCE:\n"
                 "Answer directly like a seasoned Vedic astrologer in natural, flowing prose — no greetings, "
-                "no rigid template boilerplate, no [1]/[2] citation brackets, and no reference lists. "
+                "no rigid template boilerplate. Cite retrieved classical verses with [1], [2] markers only "
+                "for the reference numbers provided, and do not state uncited classical claims as fact. "
                 "Center your reading on the exact planetary placements, house lordships, active Mahadasha / "
                 "Antardasha / Pratyantardasha dates (AD & BS), and transits from the chart context above, "
                 "translating technical terms into plain human insight."
@@ -458,19 +465,63 @@ def _clean_repeated_phrases(text: str) -> str:
     return pattern.sub(r"\1", text)
 
 
-def _strip_trailing_references(text: str) -> str:
-    """Strip redundant trailing References/Citations section from LLM output.
+def _resolve_citations(
+    answer: str,
+    results: list[SearchResult],
+    dropped: list[int] | None = None,
+) -> list[Citation]:
+    """Return explicit [n] citations, falling back to retrieved results when none emitted."""
+    citations = extract_citations(answer, results)
+    if citations or not results:
+        return citations
+    dropped_set = set(dropped or [])
+    resolved: list[Citation] = []
+    for index, result in enumerate(results, start=1):
+        if index in dropped_set:
+            continue
+        chunk = result.chunk
+        resolved.append(
+            Citation(
+                work=chunk.work,
+                chapter=chunk.chapter,
+                verse=chunk.verse,
+                text=chunk.text,
+            )
+        )
+    return resolved
 
-    The frontend UI renders dedicated interactive citation cards from structured
-    metadata, so a raw text bibliography at the bottom of the answer creates
-    duplicate visual display.
-    """
-    cleaned = _clean_repeated_phrases(text)
-    pattern = (
-        r"(?i)\n+(?:###?\s*)?(?:references|citations|classical citations|shloka citations|"
-        r"सन्दर्भहरू?|उद्धरणहरू?)\s*:?\s*\n+.*$"
+
+def validate_stream_output(
+    full_text: str,
+    results: list[SearchResult],
+    birth_context: dict[str, Any] | None = None,
+    ui_mode: UiMode = "markdown",
+) -> tuple[str, list[Citation], ValidationResult]:
+    """Validate assembled stream output identically to LLMSynthesizer.synthesize."""
+    if ui_mode == "openui":
+        stripped = strip_openui_fences(full_text)
+        extracted = extract_openui_text(stripped)
+        if extracted is not None:
+            validation = validate_answer(extracted, birth_context, results)
+            cleaned_program = strip_dropped_citations_from_openui(
+                stripped, validation.citations_dropped
+            )
+            validation.cleaned_answer = cleaned_program
+            citations = _resolve_citations(
+                cleaned_program, results, validation.citations_dropped
+            )
+            return cleaned_program, citations, validation
+    clean_answer = _strip_trailing_references(full_text)
+    validation = validate_answer(clean_answer, birth_context, results)
+    citations = _resolve_citations(
+        validation.cleaned_answer, results, validation.citations_dropped
     )
-    return re.sub(pattern, "", cleaned, flags=re.DOTALL).rstrip()
+    return validation.cleaned_answer, citations, validation
+
+
+def _strip_trailing_references(text: str) -> str:
+    """Normalize repeated LLM phrases while keeping any emitted References section for validation."""
+    return _clean_repeated_phrases(text).rstrip()
 
 
 class LLMSynthesizer(BaseSynthesizer):
@@ -533,7 +584,9 @@ class LLMSynthesizer(BaseSynthesizer):
                     return Answer(
                         question=question,
                         answer=cleaned_program,
-                        citations=extract_citations(cleaned_program, results),
+                        citations=_resolve_citations(
+                            cleaned_program, results, validation.citations_dropped
+                        ),
                         model=self.model,
                         validation=validation,
                     )
@@ -546,7 +599,9 @@ class LLMSynthesizer(BaseSynthesizer):
             return Answer(
                 question=question,
                 answer=validation.cleaned_answer,
-                citations=extract_citations(validation.cleaned_answer, results),
+                citations=_resolve_citations(
+                    validation.cleaned_answer, results, validation.citations_dropped
+                ),
                 model=self.model,
                 validation=validation,
             )
@@ -802,6 +857,7 @@ class LLMSynthesizer(BaseSynthesizer):
 
         last_err: Exception | None = None
         for cand in candidates:
+            had_content = False
             try:
                 kwargs: dict[str, Any] = {
                     "model": cand,
@@ -817,7 +873,6 @@ class LLMSynthesizer(BaseSynthesizer):
                     "max_tokens": max_tokens,
                 }
                 response = client.chat.completions.create(**kwargs)
-                had_content = False
                 for chunk in response:
                     if chunk.choices and chunk.choices[0].delta and chunk.choices[0].delta.content:
                         had_content = True

@@ -1,15 +1,18 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { BirthDataInput, DomainPrediction, getBirthKey } from "@/lib/types";
+import { BirthDataInput, DomainPrediction, RAGAnswer, SearchReference, ValidationResult, getBirthKey } from "@/lib/types";
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
-import { BookOpen, Send, Sparkles, User, Bot, ShieldCheck, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
+import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
 interface Message {
   role: "user" | "assistant";
   text: string;
+  citations?: RAGAnswer["citations"];
+  references?: SearchReference[];
+  validation?: ValidationResult | null;
   model?: string;
   isStreaming?: boolean;
 }
@@ -82,6 +85,9 @@ export const ConsultationView: React.FC<Props> = ({
       cancelled = true;
     };
   }, [birth]);
+
+  // Explainable "Why" Inspection Modal State
+  const [inspectingMessage, setInspectingMessage] = useState<Message | null>(null);
 
   // Auto-scroll & streaming abort refs
   const threadEndRef = useRef<HTMLDivElement>(null);
@@ -243,6 +249,7 @@ export const ConsultationView: React.FC<Props> = ({
                 updated[updated.length - 1] = {
                   ...last,
                   model: initData.model,
+                  references: initData.references,
                 };
               }
               return updated;
@@ -268,6 +275,9 @@ export const ConsultationView: React.FC<Props> = ({
               if (last && last.role === "assistant") {
                 updated[updated.length - 1] = {
                   ...last,
+                  text: doneData.cleaned_answer ?? last.text,
+                  citations: doneData.citations,
+                  validation: doneData.validation ?? null,
                   model: doneData.model || last.model,
                   isStreaming: false,
                 };
@@ -710,6 +720,29 @@ export const ConsultationView: React.FC<Props> = ({
                   </div>
                 )}
 
+                {/* Compact Citation Source List */}
+                {!isUser && !m.isStreaming && m.citations && m.citations.length > 0 && (
+                  <div
+                    style={{
+                      marginTop: "var(--space-2)",
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "6px",
+                    }}
+                    aria-label="Cited scriptural sources"
+                  >
+                    {m.citations.map((c, idx) => (
+                      <span
+                        key={idx}
+                        className="badge badge-gold"
+                        style={{ fontSize: "var(--type-micro)" }}
+                      >
+                        [{idx + 1}] {c.work}{c.chapter ? `, Ch. ${c.chapter}` : ""}{c.verse ? `, v. ${c.verse}` : ""}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {/* Assistant footer with Explainable "Why" Button */}
                 {!isUser && m.text && !m.isStreaming && (
                   <div
@@ -725,8 +758,25 @@ export const ConsultationView: React.FC<Props> = ({
                     }}
                   >
                     <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
-                      Swiss Ephemeris C-Core
+                      Model: {m.model || "fallback"} | Swiss Ephemeris C-Core
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setInspectingMessage(m)}
+                      className="chip active"
+                      style={{
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "var(--space-1)",
+                        fontSize: "var(--type-micro)",
+                        padding: "3px 9px",
+                      }}
+                      aria-label="Inspect scriptural basis and validation"
+                    >
+                      <HelpCircle size={12} color="var(--gold-vivid)" aria-hidden="true" />
+                      <span>Why? Inspect this answer</span>
+                    </button>
                   </div>
                 )}
 
@@ -889,6 +939,121 @@ export const ConsultationView: React.FC<Props> = ({
           </button>
         )}
       </form>
+
+      {inspectingMessage && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "var(--bg-overlay)",
+            backdropFilter: "blur(8px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 300,
+            padding: "var(--space-4)",
+          }}
+          onClick={() => setInspectingMessage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="inspector-modal-title"
+        >
+          <div
+            className="card"
+            style={{
+              width: "100%",
+              maxWidth: "740px",
+              maxHeight: "85vh",
+              overflowY: "auto",
+              padding: "var(--space-6)",
+              border: "1px solid var(--gold-border)",
+              background: "var(--bg-elevated, var(--bg-card))",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "var(--space-4)", borderBottom: "1px solid var(--border-subtle)", paddingBottom: "var(--space-3)" }}>
+              <div>
+                <h3 id="inspector-modal-title" style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
+                  <Compass size={18} color="var(--gold-vivid)" aria-hidden="true" />
+                  Answer Inspection
+                </h3>
+                <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px", fontFamily: "var(--font-mono)" }}>
+                  Model: {inspectingMessage.model || "fallback"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingMessage(null)}
+                style={{ background: "transparent", border: "none", color: "var(--text-mid)", cursor: "pointer", padding: "4px" }}
+                aria-label="Close inspection panel"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {inspectingMessage.validation && (
+              <div style={{ marginBottom: "var(--space-4)", padding: "var(--space-3)", borderRadius: "var(--radius-sm)", background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}>
+                <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: inspectingMessage.validation.valid ? "var(--emerald)" : "var(--amber)", marginBottom: "4px" }}>
+                  Validation: {inspectingMessage.validation.valid ? "Valid" : "Flagged"}
+                </div>
+                {inspectingMessage.validation.flags.length > 0 && (
+                  <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginBottom: "4px" }}>
+                    Flags: {inspectingMessage.validation.flags.join(" | ")}
+                  </div>
+                )}
+                <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
+                  Dropped citations: {inspectingMessage.validation.citations_dropped.length > 0 ? inspectingMessage.validation.citations_dropped.join(", ") : "None"}
+                </div>
+              </div>
+            )}
+
+            <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: "var(--text-high)", marginBottom: "var(--space-2)" }}>
+              Retrieved Verses ({inspectingMessage.citations?.length || inspectingMessage.references?.length || 0})
+            </div>
+            {(inspectingMessage.citations && inspectingMessage.citations.length > 0) ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+                {inspectingMessage.citations.map((c, i) => (
+                  <div key={i} style={{ background: "var(--bg-subtle)", border: "1px solid var(--gold-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3) var(--space-4)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-1)", flexWrap: "wrap", gap: "var(--space-2)" }}>
+                      <span style={{ fontWeight: 600, color: "var(--gold-vivid)", fontSize: "var(--type-body)" }}>
+                        [{i + 1}] {c.work}
+                      </span>
+                      <span className="badge badge-cyan">
+                        Chapter {c.chapter || "N/A"}, Verse {c.verse || "N/A"}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: "var(--type-label)", color: "var(--text-high)", fontStyle: "italic", lineHeight: 1.6 }}>
+                      {c.text}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (inspectingMessage.references && inspectingMessage.references.length > 0) ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+                {inspectingMessage.references.map((r, i) => (
+                  <div key={i} style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", padding: "var(--space-3) var(--space-4)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-1)", flexWrap: "wrap", gap: "var(--space-2)" }}>
+                      <span style={{ fontWeight: 600, color: "var(--gold-vivid)", fontSize: "var(--type-body)" }}>
+                        [{i + 1}] {r.work}
+                      </span>
+                      <span className="badge badge-cyan">
+                        Chapter {r.chapter || "N/A"}, Verse {r.verse || "N/A"}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: "var(--type-label)", color: "var(--text-high)", fontStyle: "italic", lineHeight: 1.6 }}>
+                      {r.text}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div style={{ color: "var(--text-mid)", fontSize: "var(--type-body)" }}>
+                No retrieved verses for this response.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

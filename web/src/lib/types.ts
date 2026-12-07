@@ -171,11 +171,21 @@ export interface ChatMessage {
   content: string;
 }
 
+export interface ValidationResult {
+  valid: boolean;
+  flags: string[];
+  citations_dropped: number[];
+  cleaned_answer: string;
+  date_placement_match_rate: number;
+  citation_precision: number;
+}
+
 export interface RAGAnswer {
   question: string;
   answer: string;
   citations: Citation[];
   model: string;
+  validation?: ValidationResult | null;
 }
 
 export interface SearchReference {

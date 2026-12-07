@@ -1769,9 +1769,14 @@ async def rag_ask_stream(
                 yield f"data: {token_payload}\n\n"
 
             full_text = "".join(accumulated_tokens)
-            from nakshatra.ai.synthesize import extract_citations
+            from nakshatra.ai.synthesize import validate_stream_output
 
-            citations = extract_citations(full_text, references)
+            cleaned_answer, citations, validation = validate_stream_output(
+                full_text,
+                references,
+                birth_context,
+                ui_mode=request.ui_mode,
+            )
             citation_data = [
                 {
                     "work": c.work,
@@ -1787,6 +1792,8 @@ async def rag_ask_stream(
                     "type": "done",
                     "citations": citation_data,
                     "model": final_model,
+                    "validation": validation.model_dump(),
+                    "cleaned_answer": cleaned_answer,
                 }
             )
             yield f"data: {done_payload}\n\n"
