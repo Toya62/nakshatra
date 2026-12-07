@@ -33,6 +33,8 @@ dev = [
     "gradio>=4.0.0",
     "openai>=1.0.0",
     "google-genai>=1.0.0",
+    # Embedder needed by tests asserting hybrid retrieval; CI installs .[dev] only
+    "sentence-transformers>=2.2.0",
 ]
 ai = [
     "sentence-transformers>=2.2.0",
