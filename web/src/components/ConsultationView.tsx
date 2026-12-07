@@ -5,7 +5,7 @@ import { BirthDataInput, DomainPrediction, RAGAnswer, SearchReference, Validatio
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
 import { applyConsultDone, applyConsultInit, applyConsultToken } from "@/lib/consultationMessages";
 import { useLanguage } from "@/context/LanguageContext";
-import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity } from "lucide-react";
+import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown } from "lucide-react";
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
 interface Message {
@@ -16,6 +16,8 @@ interface Message {
   validation?: ValidationResult | null;
   model?: string;
   isStreaming?: boolean;
+  feedback?: "up" | "down";
+  thoughtSeconds?: number;
 }
 
 interface Props {
@@ -51,6 +53,34 @@ export const ConsultationView: React.FC<Props> = ({
   const [uiMode, setUiMode] = useState<"openui" | "markdown">("openui");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Gemini-style thinking indicator: rotating stage text + elapsed seconds
+  // while the first token is pending, and "Thought for Xs" once done.
+  const THINKING_STAGES = [
+    "Reading your chart…",
+    "Searching the scriptures…",
+    "Composing your answer…",
+  ];
+  const [thinkingSeconds, setThinkingSeconds] = useState(0);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const thinkingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const thinkingStartRef = useRef(0);
+  const firstTokenRef = useRef(false);
+  const stopThinking = () => {
+    if (thinkingTimerRef.current) {
+      clearInterval(thinkingTimerRef.current);
+      thinkingTimerRef.current = null;
+    }
+  };
+  const startThinking = () => {
+    firstTokenRef.current = false;
+    thinkingStartRef.current = Date.now();
+    setThinkingSeconds(0);
+    stopThinking();
+    thinkingTimerRef.current = setInterval(() => {
+      setThinkingSeconds(Math.floor((Date.now() - thinkingStartRef.current) / 1000));
+    }, 1000);
+  };
 
   // Sync includeChart when birth changes
   useEffect(() => {
@@ -165,6 +195,7 @@ export const ConsultationView: React.FC<Props> = ({
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+    stopThinking();
     setLoading(false);
     setMessages([INITIAL_MESSAGE]);
     setInput("");
@@ -198,6 +229,7 @@ export const ConsultationView: React.FC<Props> = ({
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
+      stopThinking();
     };
   }, []);
 
@@ -208,6 +240,7 @@ export const ConsultationView: React.FC<Props> = ({
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+    stopThinking();
     setLoading(false);
     setMessages((prev) => {
       const updated = [...prev];
@@ -232,6 +265,7 @@ export const ConsultationView: React.FC<Props> = ({
     setLoading(true);
     userScrolledUpRef.current = false;
     setShowScrollBottom(false);
+    startThinking();
 
     // Build chat history from previous messages (exclude initial welcome, last 10 exchanges)
     const chatHistory = messages
@@ -249,6 +283,35 @@ export const ConsultationView: React.FC<Props> = ({
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    // Give up after 2 minutes instead of hanging forever when the backend is dead.
+    const timeoutSignal = AbortSignal.timeout(120000);
+    const combinedSignal = AbortSignal.any([controller.signal, timeoutSignal]);
+
+    const appendError = (errMsg: string) => {
+      if (!controller.signal.aborted) {
+        setError(errMsg);
+      }
+      setMessages((prev) => {
+        const updated = [...prev];
+        const last = updated[updated.length - 1];
+        if (last && last.role === "assistant") {
+          const isOffline = /failed to fetch|networkerror|load failed|network request failed|connection refused/i.test(errMsg);
+          const errorHelp = timeoutSignal.aborted
+            ? `\n\n⚠️ **Consultation Timed Out**\n\nThe backend did not answer within 2 minutes. It may be offline or busy. Please retry.`
+            : isOffline
+            ? `\n\n⚠️ **Backend Unreachable**\n\nThe consultation backend could not be reached. It may be offline. Please check the backend and retry.`
+            : `\n\n⚠️ **Consultation Error**: ${errMsg}`;
+          updated[updated.length - 1] = {
+            ...last,
+            text: last.text ? last.text + errorHelp : errorHelp.trim(),
+            isStreaming: false,
+          };
+        }
+        return updated;
+      });
+      setLoading(false);
+      abortControllerRef.current = null;
+    };
 
     try {
       await askConsultationStream(
@@ -258,67 +321,48 @@ export const ConsultationView: React.FC<Props> = ({
             setMessages((prev) => applyConsultInit(prev, initData));
           },
           onToken: (token) => {
+            firstTokenRef.current = true;
             setMessages((prev) => applyConsultToken(prev, token));
           },
           onDone: (doneData) => {
             setMessages((prev) => applyConsultDone(prev, doneData));
-            setLoading(false);
-            abortControllerRef.current = null;
-          },
-          onError: (errMsg) => {
-            if (!controller.signal.aborted) {
-              setError(errMsg);
-            }
+            const secs = Math.round((Date.now() - thinkingStartRef.current) / 1000);
             setMessages((prev) => {
               const updated = [...prev];
               const last = updated[updated.length - 1];
               if (last && last.role === "assistant") {
-                const is9router =
-                  errMsg.includes("9router") ||
-                  errMsg.includes("Connection error") ||
-                  errMsg.includes("20128") ||
-                  errMsg.includes("Connection refused");
-                const errorHelp = is9router
-                  ? `\n\n⚠️ **AI Gateway Offline / Connection Error**\n\nUnable to reach 9router at \`http://localhost:20128/v1\`.\n- Start 9router in terminal: \`9router -n -p 20128\`\n- Ensure active models include \`nakshatra-combo\`.`
-                  : `\n\n⚠️ **Consultation Error**: ${errMsg}`;
-                updated[updated.length - 1] = {
-                  ...last,
-                  text: last.text ? last.text + errorHelp : errorHelp.trim(),
-                  isStreaming: false,
-                };
+                updated[updated.length - 1] = { ...last, thoughtSeconds: secs };
               }
               return updated;
             });
             setLoading(false);
             abortControllerRef.current = null;
           },
+          onError: (errMsg) => {
+            appendError(errMsg);
+          },
         },
         includeChart ? birth : undefined,
         4,
-        controller.signal,
+        combinedSignal,
         "en",
         uiMode,
         chatHistory,
         sessionIdRef.current
       );
+      // The stream layer swallows aborts, so a timeout surfaces here, not in onError.
+      if (timeoutSignal.aborted && !controller.signal.aborted) {
+        appendError("Consultation timed out");
+      }
     } catch (e: unknown) {
       const err = e as Error;
       if (err.name !== "AbortError" && !controller.signal.aborted) {
-        setError(err.message);
-        setMessages((prev) => {
-          const updated = [...prev];
-          const last = updated[updated.length - 1];
-          if (last && last.role === "assistant") {
-            updated[updated.length - 1] = {
-              ...last,
-              text: last.text || `⚠️ **Consultation Error**: ${err.message}`,
-              isStreaming: false,
-            };
-          }
-          return updated;
-        });
+        appendError(err.message);
+      } else if (timeoutSignal.aborted && !controller.signal.aborted) {
+        appendError("Consultation timed out");
       }
     } finally {
+      stopThinking();
       setLoading(false);
       abortControllerRef.current = null;
     }
@@ -692,6 +736,25 @@ export const ConsultationView: React.FC<Props> = ({
                       />
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                        {m.isStreaming ? (
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--text-mid)", fontSize: "var(--type-body)" }}>
+                            <span
+                              style={{
+                                width: "8px",
+                                height: "8px",
+                                borderRadius: "50%",
+                                backgroundColor: "var(--gold-vivid)",
+                                flexShrink: 0,
+                                animation: "shimmer 1.5s infinite linear",
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span>{THINKING_STAGES[Math.floor(thinkingSeconds / 4) % THINKING_STAGES.length]}</span>
+                            <span style={{ color: "var(--text-low)", fontSize: "var(--type-micro)" }}>{thinkingSeconds}s</span>
+                          </div>
+                        ) : (
+                          <span style={{ color: "var(--text-low)", fontSize: "var(--type-body)" }}>Thinking…</span>
+                        )}
                         <div className="skeleton" style={{ height: "14px", width: "70%" }} />
                         <div className="skeleton" style={{ height: "14px", width: "90%" }} />
                         <div className="skeleton" style={{ height: "14px", width: "40%" }} />
@@ -727,13 +790,16 @@ export const ConsultationView: React.FC<Props> = ({
                     aria-label="Cited scriptural sources"
                   >
                     {m.citations.map((c, idx) => (
-                      <span
+                      <button
                         key={idx}
+                        type="button"
+                        onClick={() => setInspectingMessage(m)}
                         className="badge badge-gold"
-                        style={{ fontSize: "var(--type-micro)" }}
+                        style={{ fontSize: "var(--type-micro)", cursor: "pointer" }}
+                        aria-label={`Show source ${c.work}`}
                       >
                         [{idx + 1}] {c.work}{c.chapter ? `, Ch. ${c.chapter}` : ""}{c.verse ? `, v. ${c.verse}` : ""}
-                      </span>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -754,24 +820,78 @@ export const ConsultationView: React.FC<Props> = ({
                   >
                     <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
                       Model: {m.model || "fallback"} | Swiss Ephemeris C-Core
+                      {m.thoughtSeconds != null && ` | Thought for ${m.thoughtSeconds}s`}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setInspectingMessage(m)}
-                      className="chip active"
-                      style={{
-                        cursor: "pointer",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "var(--space-1)",
-                        fontSize: "var(--type-micro)",
-                        padding: "3px 9px",
-                      }}
-                      aria-label="Inspect scriptural basis and validation"
-                    >
-                      <HelpCircle size={12} color="var(--gold-vivid)" aria-hidden="true" />
-                      <span>Why? Inspect this answer</span>
-                    </button>
+                    <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (navigator.clipboard) {
+                            navigator.clipboard.writeText(m.text).catch(() => {});
+                          }
+                          setCopiedIdx(idx);
+                          setTimeout(() => setCopiedIdx((cur) => (cur === idx ? null : cur)), 1500);
+                        }}
+                        className="chip"
+                        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "var(--type-micro)", padding: "3px 8px" }}
+                        aria-label="Copy answer"
+                      >
+                        {copiedIdx === idx ? <Check size={12} color="var(--emerald)" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                        <span>{copiedIdx === idx ? "Copied" : "Copy"}</span>
+                      </button>
+                      {idx === messages.length - 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const lastUserMsg = [...messages].reverse().find((msg) => msg.role === "user");
+                            if (lastUserMsg && !loading) handleSend(lastUserMsg.text);
+                          }}
+                          className="chip"
+                          style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "var(--type-micro)", padding: "3px 8px" }}
+                          aria-label="Regenerate answer"
+                        >
+                          <RotateCcw size={12} aria-hidden="true" />
+                          <span>Regenerate</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setMessages((prev) => prev.map((msg, i) => (i === idx ? { ...msg, feedback: msg.feedback === "up" ? undefined : "up" } : msg)))}
+                        className="chip"
+                        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "3px 8px", color: m.feedback === "up" ? "var(--emerald)" : undefined }}
+                        aria-label="Good answer"
+                        aria-pressed={m.feedback === "up"}
+                      >
+                        <ThumbsUp size={12} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMessages((prev) => prev.map((msg, i) => (i === idx ? { ...msg, feedback: msg.feedback === "down" ? undefined : "down" } : msg)))}
+                        className="chip"
+                        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "3px 8px", color: m.feedback === "down" ? "var(--rose)" : undefined }}
+                        aria-label="Bad answer"
+                        aria-pressed={m.feedback === "down"}
+                      >
+                        <ThumbsDown size={12} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInspectingMessage(m)}
+                        className="chip active"
+                        style={{
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "var(--space-1)",
+                          fontSize: "var(--type-micro)",
+                          padding: "3px 9px",
+                        }}
+                        aria-label="Inspect scriptural basis and validation"
+                      >
+                        <HelpCircle size={12} color="var(--gold-vivid)" aria-hidden="true" />
+                        <span>Why? Inspect this answer</span>
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -826,13 +946,6 @@ export const ConsultationView: React.FC<Props> = ({
             </div>
           );
         })}
-
-        {loading && !messages[messages.length - 1]?.text && (
-          <div style={{ display: "flex", gap: "var(--space-3)", maxWidth: "80%" }}>
-            <div className="skeleton" style={{ width: 32, height: 32, borderRadius: "50%", flexShrink: 0 }} />
-            <div className="card skeleton" style={{ width: 320, height: 72, padding: "var(--space-4)" }} />
-          </div>
-        )}
 
         {error && (
           <div className="card" style={{ padding: "var(--space-3)", color: "var(--rose)", borderColor: "var(--rose)" }} role="alert">
