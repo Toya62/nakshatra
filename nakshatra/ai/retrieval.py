@@ -39,13 +39,13 @@ IDF_FLOOR = 0.1
 # (tests/test_classical_rag_consultation.py) is >= 12.62, so the floor
 # drops none of them, while 5 of 8 off-topic probe queries return nothing
 # at all and the other 3 keep only their single best chunk (from 5).
-# The dense floor is a conservative default for cosine similarity with
-# the production all-MiniLM-L6-v2 embedder (relevant chunks typically
-# score well above 0.20); it is NOT calibrated here because
-# sentence-transformers is not installed in this environment, so no dense
-# measurement on the real index was possible.
+# The dense floor is calibrated for intfloat/multilingual-e5-base on the
+# 7,147-chunk production index: e5 cosine scores sit in [0.79, 0.87];
+# off-topic nonsense queries top out at 0.8154-0.8360 while on-topic
+# queries reach 0.8489-0.8616, so 0.837 filters nonsense dense hits
+# while keeping relevant passages (and BM25 floor 12.0 handles exact terms).
 DEFAULT_BM25_FLOOR = 12.0
-DEFAULT_DENSE_FLOOR = 0.20
+DEFAULT_DENSE_FLOOR = 0.837
 
 # Absolute BM25 scores scale with corpus size (idf grows with log N), so
 # a floor calibrated on the 6,690-chunk production index is meaningless

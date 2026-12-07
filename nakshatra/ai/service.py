@@ -360,6 +360,11 @@ class RAGService:
                 store = EmbeddingStore()
                 store.add_records(chunks)
             embedder = self._get_embedder()
+            if embedder is not None and store._vectors.size > 0 and store.dim != embedder.dim:
+                raise ValueError(
+                    f"Embedding dimension mismatch for index '{index_dir}': "
+                    f"stored dim={store.dim}, embedder dim={embedder.dim}. Rebuild index."
+                )
             if embedder is None or store._vectors.size == 0:
                 logger.warning(
                     "Retrieval for index '%s' running in bm25-only mode (embedder=%s, vectors=%s).",

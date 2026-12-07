@@ -113,7 +113,7 @@ class TestRelevanceFloor:
 
     def test_floor_threshold_is_calibrated(self):
         assert DEFAULT_BM25_FLOOR == 12.0
-        assert DEFAULT_DENSE_FLOOR == 0.20
+        assert DEFAULT_DENSE_FLOOR == 0.837
 
     def test_golden_queries_keep_all_results(self):
         """0/6 golden queries dropped — every top-5 BM25 score is >= 12.62."""
