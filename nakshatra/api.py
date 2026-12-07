@@ -11,8 +11,10 @@ Sanskrit Devanagari nomenclature, and RAG corpus consultation as JSON or formatt
 from __future__ import annotations
 
 import json
+import logging
 import os
 import tempfile
+import time
 from calendar import monthrange
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -106,6 +108,8 @@ from nakshatra.yogas import (
 )
 
 load_dotenv()
+
+_ai_obs_logger = logging.getLogger("nakshatra.ai.observability")
 
 SUPPORTED_FORMATS = ("json", "table", "markdown", "csv", "diagram")
 
@@ -1679,6 +1683,7 @@ async def rag_ask(
             chart_hash,
             [m.model_dump() for m in request.chat_history],
         )
+        t_start = time.perf_counter()
         answer, references = _rag_service.ask(
             request.question,
             index_dir=request.index_dir,
@@ -1687,6 +1692,15 @@ async def rag_ask(
             language="en",
             ui_mode=request.ui_mode,
             chat_history=merged_history,
+        )
+        latency_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
+        retrieval_mode = _rag_service.retrieval_mode(request.index_dir)
+        _ai_obs_logger.info(
+            f"rag_ask provider={os.environ.get('AI_PROVIDER') or 'auto'} "
+            f"model={answer.model} retrieval_mode={retrieval_mode} "
+            f"retrieval_chunks={len(references)} citation_count={len(answer.citations)} "
+            f"validation_valid={answer.validation.valid if answer.validation is not None else 'none'} "
+            f"latency_ms={latency_ms:.1f} is_fallback={answer.model == 'fallback'}"
         )
         default_session_memory.append_turn(
             request.session_id,
@@ -1698,7 +1712,7 @@ async def rag_ask(
             "index_dir": request.index_dir,
             "top_k": request.top_k,
             "model": answer.model,
-            "retrieval_mode": _rag_service.retrieval_mode(request.index_dir),
+            "retrieval_mode": retrieval_mode,
         }
         if missing_parts:
             meta["partial_context"] = missing_parts
@@ -1750,6 +1764,7 @@ async def rag_ask_stream(
     )
 
     async def event_generator() -> AsyncIterator[str]:
+        t_start = time.perf_counter()
         try:
             stream, references, synthesizer = _rag_service.ask_stream(
                 request.question,
@@ -1812,6 +1827,14 @@ async def rag_ask_stream(
                 for c in citations
             ]
             final_model = getattr(synthesizer, "model", model_name)
+            latency_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
+            _ai_obs_logger.info(
+                f"rag_ask_stream provider={getattr(synthesizer, 'provider', 'fallback')} "
+                f"model={final_model} retrieval_mode={_rag_service.retrieval_mode(request.index_dir)} "
+                f"retrieval_chunks={len(references)} citation_count={len(citations)} "
+                f"validation_valid={validation.valid} latency_ms={latency_ms:.1f} "
+                f"is_fallback={final_model == 'fallback'}"
+            )
             done_payload = json.dumps(
                 {
                     "type": "done",

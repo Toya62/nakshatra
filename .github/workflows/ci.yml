@@ -38,6 +38,10 @@ jobs:
         run: |
           mypy nakshatra/
 
+      - name: Run AI Golden Eval & Index Gate
+        run: |
+          pytest tests/test_golden_eval.py -v
+
       - name: Run Pytest (Deterministic Swiss Ephemeris & Concordance Suite)
         run: |
           pytest -v --durations=10

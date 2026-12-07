@@ -420,3 +420,47 @@ def test_phase7_proactive_endpoints():
     compat_data = r_compat.json()["data"]
     assert "total_score" in compat_data
     assert f"{compat_data['total_score']}/36" in compat_data["summary"]
+
+
+def test_phase8_ci_gates_and_pii_free_logging(monkeypatch, caplog):
+    import json
+    import logging
+    from pathlib import Path
+
+    from fastapi.testclient import TestClient
+
+    from nakshatra import api as api_mod
+    from nakshatra.ai.synthesize import Answer
+    from nakshatra.ai.validate import ValidationResult
+
+    synth_src = Path("nakshatra/ai/synthesize.py").read_text(encoding="utf-8")
+    assert "validation=None" not in synth_src
+
+    manifest = json.loads(Path("index/manifest.json").read_text(encoding="utf-8"))
+    assert manifest["total_chunks"] == 6690
+    assert manifest["embedding_model"] == "intfloat/multilingual-e5-base"
+    assert Path("docs/ai-deploy-checklist.md").is_file()
+
+    def fake_ask(question, **kwargs):
+        return (
+            Answer(
+                question=question,
+                answer="Career outlook is grounded in your 10th house.",
+                citations=[],
+                model="golden-mock",
+                validation=ValidationResult(valid=True, cleaned_answer="Career outlook is grounded in your 10th house."),
+            ),
+            [],
+        )
+
+    monkeypatch.setattr(api_mod._rag_service, "ask", fake_ask)
+    client = TestClient(api_mod.app)
+    secret_question = "UNIQUE_PII_MARKER_1995_KATHMANDU"
+    with caplog.at_level(logging.INFO, logger="nakshatra.ai.observability"):
+        res = client.post("/rag/ask", json={"question": secret_question})
+    assert res.status_code == 200, res.text
+    assert len(caplog.records) >= 1
+    log_text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "model=golden-mock" in log_text
+    assert "latency_ms=" in log_text
+    assert secret_question not in log_text
