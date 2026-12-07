@@ -234,7 +234,7 @@ export default function Home() {
   const handlePrintCheena = () => {
     if (typeof window !== "undefined") {
       setPrintNotice(
-        "Opening print dialog — choose 'Save as PDF' to export Cheena. If blocked, allow popups/print for this site."
+        "Opening print dialog. Choose 'Save as PDF' to export Cheena. If blocked, allow popups/print for this site."
       );
       window.setTimeout(() => setPrintNotice(null), 5000);
       window.print();
