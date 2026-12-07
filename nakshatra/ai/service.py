@@ -222,7 +222,9 @@ def _default_synthesizer() -> BaseSynthesizer:
             )
         )
 
-    if hf_api_key and _module_available("openai"):
+    # M1 (fix list): HF engages only when explicitly selected. Key presence
+    # alone must not switch production off Google/Gemini.
+    if ai_provider in ("huggingface", "hf") and hf_api_key and _module_available("openai"):
         providers.append(
             LLMSynthesizer(
                 provider="openai",
@@ -319,6 +321,11 @@ class RAGService:
         """The active embedder (None in BM25-only mode)."""
         return self._get_embedder()
 
+    @property
+    def synthesizer(self) -> BaseSynthesizer:
+        """The active synthesizer (LLM chain, or deterministic fallback)."""
+        return self._get_synthesizer()
+
     def ingest(
         self,
         corpus_dir: str | Path = DEFAULT_CORPUS_DIR,
@@ -376,11 +383,15 @@ class RAGService:
         return self._retrievers[key]
 
     def retrieval_mode(self, index_dir: str | Path = DEFAULT_INDEX_DIR) -> str:
-        """Return active retrieval mode ('hybrid' or 'bm25-only') for an index."""
+        """Return active retrieval mode ('hybrid', 'bm25-only', or 'not-loaded').
+
+        'not-loaded' means load() has never run for this index, so no mode
+        claim can be made yet; callers must not read it as degraded mode.
+        """
         key = str(Path(index_dir).resolve())
         retriever = self._retrievers.get(key)
         if retriever is None:
-            return "bm25-only"
+            return "not-loaded"
         vectors = getattr(retriever._store, "_vectors", None)
         has_vectors = vectors is not None and vectors.size > 0
         if retriever._embedder is not None and has_vectors:
