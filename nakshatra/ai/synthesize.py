@@ -704,13 +704,36 @@ class LLMSynthesizer(BaseSynthesizer):
             )
         return self._client
 
+    def _openai_candidates(self) -> list[str]:
+        candidates = [self.model]
+        base_url = self._base_url or os.environ.get("OPENAI_BASE_URL") or ""
+        extra_env = os.environ.get("AI_FALLBACK_MODELS", "")
+        if extra_env:
+            for item in extra_env.split(","):
+                m = item.strip()
+                if m and m not in candidates:
+                    candidates.append(m)
+        fallbacks: tuple[str, ...] = ()
+        if base_url and "20128" in base_url:
+            fallbacks = (
+                "ag/gemini-3.8-flash",
+                "gemini/gemini-3.8-flash",
+                "gemini/gemini-3.5-flash-lite",
+                "gemini/gemini-3-flash-preview",
+                "cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+                "nvidia/meta/llama-3.3-70b-instruct",
+            )
+        elif base_url:
+            fallbacks = ("gemini/gemini-3.5-flash-lite", "gemini/gemini-3-flash-preview")
+        for fallback in fallbacks:
+            if fallback not in candidates:
+                candidates.append(fallback)
+        return candidates
+
     def _complete_openai(self, prompt: str, system_prompt: str = SYSTEM_PROMPT) -> str:
         client = self._openai_client()
         max_tokens = int(os.environ.get("MAX_OUTPUT_TOKENS", "4096"))
-        candidates = [self.model]
-        for fallback in ("gemini/gemini-3.5-flash-lite", "gemini/gemini-3-flash-preview"):
-            if fallback not in candidates:
-                candidates.append(fallback)
+        candidates = self._openai_candidates()
 
         last_err: Exception | None = None
         for cand in candidates:
@@ -871,10 +894,7 @@ class LLMSynthesizer(BaseSynthesizer):
     def _stream_openai(self, prompt: str, system_prompt: str = SYSTEM_PROMPT) -> Iterator[str]:
         client = self._openai_client()
         max_tokens = int(os.environ.get("MAX_OUTPUT_TOKENS", "4096"))
-        candidates = [self.model]
-        for fallback in ("gemini/gemini-3.5-flash-lite", "gemini/gemini-3-flash-preview"):
-            if fallback not in candidates:
-                candidates.append(fallback)
+        candidates = self._openai_candidates()
 
         last_err: Exception | None = None
         for cand in candidates:

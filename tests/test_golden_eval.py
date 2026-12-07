@@ -464,3 +464,28 @@ def test_phase8_ci_gates_and_pii_free_logging(monkeypatch, caplog):
     assert "model=golden-mock" in log_text
     assert "latency_ms=" in log_text
     assert secret_question not in log_text
+
+
+def test_chained_synthesizer_failover(monkeypatch):
+    from nakshatra.ai.service import ChainedSynthesizer
+
+    p1 = LLMSynthesizer(provider="openai", model="nakshatra-combo", base_url="http://localhost:20128/v1", api_key="k1")
+    p2 = LLMSynthesizer(provider="openai", model="ag/gemini-3.8-flash", base_url="http://localhost:20128/v1", api_key="k2")
+
+    def fail_stream(*a, **kw):
+        raise ConnectionError("primary down")
+        yield ""
+
+    monkeypatch.setattr(p1, "_complete", lambda *a, **kw: (_ for _ in ()).throw(ConnectionError("primary down")))
+    monkeypatch.setattr(p1, "synthesize_stream", fail_stream)
+    monkeypatch.setattr(p2, "_complete", lambda *a, **kw: "Your 10th house Sun supports leadership [1].")
+    monkeypatch.setattr(p2, "synthesize_stream", lambda *a, **kw: iter(["Your 10th house Sun ", "supports leadership [1]."]))
+
+    chained = ChainedSynthesizer([p1, p2])
+    ans = chained.synthesize("Career?", _golden_refs())
+    assert ans.model == "ag/gemini-3.8-flash"
+    assert "leadership" in ans.answer
+
+    tokens = list(chained.synthesize_stream("Career?", _golden_refs()))
+    assert "".join(tokens) == "Your 10th house Sun supports leadership [1]."
+    assert chained.model == "ag/gemini-3.8-flash"
