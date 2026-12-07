@@ -1765,6 +1765,8 @@ async def rag_ask_stream(
 
     async def event_generator() -> AsyncIterator[str]:
         t_start = time.perf_counter()
+        accumulated_tokens: list[str] = []
+        turn_stored = False
         try:
             stream, references, synthesizer = _rag_service.ask_stream(
                 request.question,
@@ -1796,7 +1798,6 @@ async def rag_ask_stream(
             )
             yield f"data: {init_payload}\n\n"
 
-            accumulated_tokens: list[str] = []
             for token in stream:
                 accumulated_tokens.append(token)
                 token_payload = json.dumps({"type": "token", "token": token})
@@ -1817,6 +1818,7 @@ async def rag_ask_stream(
                 request.question,
                 cleaned_answer,
             )
+            turn_stored = True
             citation_data = [
                 {
                     "work": c.work,
@@ -1850,6 +1852,16 @@ async def rag_ask_stream(
             yield f"data: {err_payload}\n\n"
             done_payload = json.dumps({"type": "done", "citations": [], "model": "fallback"})
             yield f"data: {done_payload}\n\n"
+        finally:
+            # S6: a client disconnect mid-stream (or any error after some
+            # tokens) must not lose the turn; store what was streamed.
+            if not turn_stored and accumulated_tokens:
+                default_session_memory.append_turn(
+                    request.session_id,
+                    chart_hash,
+                    request.question,
+                    "".join(accumulated_tokens),
+                )
 
     return StreamingResponse(
         event_generator(),
@@ -1862,9 +1874,39 @@ async def rag_ask_stream(
     )
 
 
+def _explain_with_llm(prompt: str) -> str | None:
+    """Ask the configured synthesizer to explain; None when unavailable.
+
+    Used for Phase 7 explanations (remedy plan, muhurtha trade-offs,
+    compatibility). Dates and scores always come from the engine; the LLM
+    only writes prose. A fallback-model answer (or any failure) means the
+    deterministic template is used instead.
+    """
+    try:
+        synth = _rag_service.synthesizer
+        ans = synth.synthesize(prompt, [], language="en", ui_mode="markdown")
+        text = (ans.answer or "").strip()
+        if ans.model == "fallback" or len(text) < 40:
+            return None
+        return text
+    except Exception:
+        return None
+
+
 class ProactiveAlertsRequest(BaseModel):
     birth: ChartRequest
     session_id: str | None = None
+
+
+class RemedyPlanRequest(BaseModel):
+    birth: ChartRequest
+    session_id: str | None = None
+
+
+class AlertsAcknowledgeRequest(BaseModel):
+    session_id: str
+    chart_hash: str = "default"
+    snapshot: dict[str, Any]
 
 
 class MuhurthaFinderRequest(BaseModel):
@@ -1882,29 +1924,92 @@ async def ai_proactive_alerts(request: ProactiveAlertsRequest) -> dict[str, Any]
     chart = _build_chart(request.birth)
     transits = calculate_transits(chart)
     chart_hash = compute_chart_hash(chart.model_dump())
+    data = build_proactive_alerts(
+        chart,
+        transits,
+        session_id=request.session_id,
+        chart_hash=chart_hash,
+    )
+    data["chart_hash"] = chart_hash
+    return {"success": True, "data": data}
+
+
+@app.post("/ai/alerts/acknowledge", tags=["AI Proactive"])
+async def ai_alerts_acknowledge(request: AlertsAcknowledgeRequest) -> dict[str, Any]:
+    """Mark the current alert snapshot as seen (M9): future checks compare against it."""
+    from nakshatra.ai.proactive import acknowledge_alerts
+
     return {
-        "success": True,
-        "data": build_proactive_alerts(
-            chart,
-            transits,
-            session_id=request.session_id,
-            chart_hash=chart_hash,
-        ),
+        "success": acknowledge_alerts(request.session_id, request.chart_hash, request.snapshot),
     }
 
 
 @app.post("/ai/remedy-plan", tags=["AI Proactive"])
-async def ai_remedy_plan(request: ChartRequest) -> dict[str, Any]:
-    """Return a dated 43-day remedy plan anchored on the active Dasha calendar."""
-    from nakshatra.ai.proactive import build_remedy_plan
+async def ai_remedy_plan(request: RemedyPlanRequest) -> dict[str, Any]:
+    """Return a dated remedy plan anchored on the active Dasha calendar (M6).
 
-    chart = _build_chart(request)
+    Saved per session when session_id is given; retrieve it later with
+    GET /ai/remedy-plan.
+    """
+    from nakshatra.ai.proactive import build_remedy_plan, save_remedy_plan
+
+    chart = _build_chart(request.birth)
     transits = calculate_transits(chart)
     remedies = chart.get_remedies(transits=transits)
-    return {
-        "success": True,
-        "data": build_remedy_plan(chart, remedies),
-    }
+    plan = build_remedy_plan(
+        chart, remedies, timezone=request.birth.timezone or "UTC"
+    )
+    if plan["steps"]:
+        steps_text = "; ".join(
+            f"{s['planet']} (house {s['house']}): {s['action']} daily "
+            f"{s['start_date']} to {s['end_date']}"
+            for s in plan["steps"]
+        )
+        llm_text = _explain_with_llm(
+            f"Explain this dated Vedic remedy plan in plain English in 2-4 sentences. "
+            f"The dates are fixed by the chart, do not change them. Steps: {steps_text}. "
+            f"Current dasha: {plan['active_dasha']}."
+        )
+        if llm_text:
+            plan["explanation"] = llm_text
+            plan["explanation_source"] = "llm"
+    if request.session_id:
+        chart_hash = compute_chart_hash(chart.model_dump())
+        save_remedy_plan(request.session_id, chart_hash, plan)
+    return {"success": True, "data": plan}
+
+
+@app.get("/ai/remedy-plan", tags=["AI Proactive"])
+async def ai_remedy_plan_saved(
+    session_id: str,
+    year: int,
+    month: int,
+    day: int,
+    hour: int = 0,
+    minute: int = 0,
+    latitude: float = 0.0,
+    longitude: float = 0.0,
+    timezone: str = "UTC",
+) -> dict[str, Any]:
+    """Return the remedy plan saved for this session and chart, if any."""
+    from nakshatra.ai.proactive import get_remedy_plan
+
+    chart_hash = compute_chart_hash(
+        {
+            "birth_data": {
+                "year": year,
+                "month": month,
+                "day": day,
+                "hour": hour,
+                "minute": minute,
+                "latitude": latitude,
+                "longitude": longitude,
+                "timezone": timezone,
+            }
+        }
+    )
+    plan = get_remedy_plan(session_id, chart_hash)
+    return {"success": plan is not None, "data": plan}
 
 
 @app.post("/ai/muhurtha-finder", tags=["AI Proactive"])
@@ -1924,15 +2029,31 @@ async def ai_muhurtha_finder(request: MuhurthaFinderRequest) -> dict[str, Any]:
         timezone=request.birth.timezone,
         place_name=request.birth.place_name or "",
     )
-    return {
-        "success": True,
-        "data": find_best_muhurthas(
-            request.event_type,
-            request.start_date,
-            request.days,
-            birth_data,
-        ),
-    }
+    chart = _build_chart(request.birth)
+    moon_nakshatra = getattr(chart, "birth_nakshatra", None)
+    result = find_best_muhurthas(
+        request.event_type,
+        request.start_date,
+        request.days,
+        birth_data,
+        moon_nakshatra=moon_nakshatra,
+    )
+    top = result["top_windows"]
+    if top:
+        windows_text = "; ".join(
+            f"{w['date']} {w['time']} ({w['score']}/100, {w['verdict']}, "
+            f"Tara Bala {w['tara_bala']}, Abhijit {w['abhijit_window']}, Rahu Kalam {w['rahu_kalam']})"
+            for w in top
+        )
+        llm_text = _explain_with_llm(
+            f"Compare these 3 best Muhurtha windows for {request.event_type} and explain "
+            f"the trade-offs in plain English in 3-5 sentences. Recommend one window and "
+            f"say what is given up by choosing it. Windows: {windows_text}."
+        )
+        if llm_text:
+            result["trade_off_explanation"] = llm_text
+            result["explanation_source"] = "llm"
+    return {"success": True, "data": result}
 
 
 @app.post("/ai/compatibility-explain", tags=["AI Proactive"])
@@ -1948,10 +2069,19 @@ async def ai_compatibility_explain(request: CompatibilityRequest) -> dict[str, A
         bride_name=request.bride_name,
         groom_name=request.groom_name,
     )
-    return {
-        "success": True,
-        "data": explain_compatibility(report),
-    }
+    explained = explain_compatibility(report)
+    matched_text = "; ".join(explained["matched_kootas"]) or "none"
+    mismatched_text = "; ".join(explained["mismatched_kootas"]) or "none"
+    llm_text = _explain_with_llm(
+        f"Explain this Vedic compatibility result in plain English in 3-5 sentences. "
+        f"Total score {explained['total_score']}/36, verdict {explained['verdict']}. "
+        f"Matched kootas: {matched_text}. Mismatched kootas: {mismatched_text}. "
+        f"Explain what the mismatches mean in practice."
+    )
+    if llm_text:
+        explained["ai_explanation"] = llm_text
+        explained["explanation_source"] = "llm"
+    return {"success": True, "data": explained}
 
 
 @app.get("/", tags=["System"])
