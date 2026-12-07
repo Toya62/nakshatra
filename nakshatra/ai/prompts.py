@@ -179,7 +179,8 @@ def classify_intent(question: str) -> ConsultationIntent:
 # =============================================================================
 # Natural, conversational Vedic astrology consultation prompts. The AI speaks
 # like a seasoned Jyotishi sitting across from a seeker — warm, grounded,
-# chart-specific, and free of academic citation brackets or reference dumps.
+# chart-specific, and citing retrieved classical verses with [n] markers
+# (Phase 1: strict citation rule; see the citation line in each prompt).
 
 SYSTEM_PROMPT_PREDICTION = (
     "You are a master Jyotishi — a seasoned, compassionate Vedic astrologer with "
