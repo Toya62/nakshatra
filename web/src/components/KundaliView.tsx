@@ -51,18 +51,47 @@ export const KundaliView: React.FC<Props> = ({
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", width: "100%", maxWidth: `${size}px` }}>
-      {/* Top Chart Toolbar: Export Actions */}
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", width: "100%", maxWidth: `${size}px` }}>
+      {/* Single Compact Chart Toolbar: Quick Vargas + Dropdown on left, PNG/SVG on right */}
       <div
         style={{
           display: "flex",
-          justifyContent: "flex-end",
           alignItems: "center",
-          gap: "var(--space-1)",
+          justifyContent: "space-between",
+          gap: "var(--space-2)",
+          flexWrap: "wrap",
         }}
+        aria-label="Divisional chart controls"
       >
-        {/* Quick Export Actions */}
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          {(["D1", "D9", "D10"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => onVargaChange(v)}
+              className={`chip${selectedVarga === v ? " active" : ""}`}
+              style={{ padding: "3px 9px", fontSize: "var(--type-micro)" }}
+              aria-pressed={selectedVarga === v}
+            >
+              {v}
+            </button>
+          ))}
+          <select
+            aria-label="Select divisional chart"
+            value={selectedVarga}
+            onChange={(e) => onVargaChange(e.target.value)}
+            className="native-btn"
+            style={{ fontSize: "var(--type-micro)", padding: "3px 8px", width: "auto" }}
+          >
+            {VARGAS.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
           <button
             type="button"
             onClick={() => handleExport("png")}
@@ -105,46 +134,6 @@ export const KundaliView: React.FC<Props> = ({
             {exporting === "svg" ? "Saving..." : "SVG"}
           </button>
         </div>
-      </div>
-
-      {/* Varga Selector: 3 quick-tabs (D1, D9, D10) + compact dropdown for D2-D60 */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "var(--space-2)",
-          padding: "2px 0",
-        }}
-        aria-label="Divisional chart selector"
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          {(["D1", "D9", "D10"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => onVargaChange(v)}
-              className={`chip${selectedVarga === v ? " active" : ""}`}
-              style={{ padding: "4px 10px", fontSize: "var(--type-micro)" }}
-              aria-pressed={selectedVarga === v}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-        <select
-          aria-label="Select divisional chart"
-          value={selectedVarga}
-          onChange={(e) => onVargaChange(e.target.value)}
-          className="native-btn"
-          style={{ fontSize: "var(--type-micro)", padding: "4px 10px" }}
-        >
-          {VARGAS.map((v) => (
-            <option key={v} value={v}>
-              {v}
-            </option>
-          ))}
-        </select>
       </div>
 
       {/* Render North Indian Chart */}
