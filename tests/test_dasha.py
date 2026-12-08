@@ -75,6 +75,23 @@ def test_current_pd_carries_sookshma_dashas():
     assert d.current_sd.end <= d.current_pd.end
 
 
+def test_sookshma_only_under_current_pd():
+    d = _live_example_chart().dashas
+    # Only the current Pratyantardasha carries Sookshma dashas; every other
+    # PD in the tree has subs=None, so the tree stays small.
+    all_pds = [
+        pd
+        for md in d.mahadashas
+        for ad in (md.subs or [])
+        for pd in (ad.subs or [])
+    ]
+    with_sds = [pd for pd in all_pds if pd.subs]
+    assert len(with_sds) == 1
+    assert with_sds[0].lord == d.current_pd.lord
+    assert with_sds[0].start == d.current_pd.start
+    assert len(with_sds[0].subs or []) == 9
+
+
 def test_mahadasha_tree_intact():
     d = _live_example_chart().dashas
     assert len(d.mahadashas) == 10
