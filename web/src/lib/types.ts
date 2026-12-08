@@ -85,6 +85,52 @@ export interface VedicAspect {
   strength?: number;
 }
 
+export interface ShadbalaPlanetEntry {
+  planet?: string;
+  sthana_bala?: number;
+  dig_bala?: number;
+  kala_bala?: number;
+  cheshta_bala?: number;
+  naisargika_bala?: number;
+  drik_bala?: number;
+  total_shashtiamsas?: number;
+  total_rupas?: number;
+  required_rupas?: number;
+  strength_ratio?: number;
+  is_strong?: boolean;
+  [key: string]: unknown;
+}
+
+export interface KpPlanetEntry {
+  planet?: string;
+  sign?: string;
+  sign_lord?: string;
+  nakshatra?: string;
+  nakshatra_lord?: string;
+  sub_lord?: string;
+  sub_sub_lord?: string;
+  house?: number;
+  [key: string]: unknown;
+}
+
+export interface KpCuspEntry {
+  house?: number;
+  cusp?: number;
+  sign?: string;
+  sign_lord?: string;
+  nakshatra?: string;
+  nakshatra_lord?: string;
+  sub_lord?: string;
+  [key: string]: unknown;
+}
+
+export interface KpData {
+  planets?: KpPlanetEntry[] | Record<string, KpPlanetEntry>;
+  cusps?: KpCuspEntry[] | Record<string, KpCuspEntry>;
+  significators?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 export interface ChartData {
   ascendant: AscendantData;
   planets: PlanetPosition[];
@@ -94,12 +140,12 @@ export interface ChartData {
   vargas?: Record<string, Record<string, string>>;
   d10_chart?: unknown;
   transits?: unknown;
-  kp?: unknown;
+  kp?: KpData | null;
   bhava_chalit?: unknown;
   lal_kitab?: unknown;
   dashas?: VimshottariData;
   ashtakavarga?: AshtakavargaData;
-  shadbala?: unknown;
+  shadbala?: Record<string, ShadbalaPlanetEntry> | ShadbalaPlanetEntry[] | null;
   upagrahas?: unknown;
   panchanga?: unknown;
   yogas?: unknown;
