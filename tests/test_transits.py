@@ -83,9 +83,10 @@ def test_sade_sati_detection():
 def test_unified_sade_sati_and_double_transit():
     """F1/F2: Sade Sati and Double Transit share one canonical definition."""
     from datetime import datetime, timezone
-    from nakshatra.rashi_fal import calculate_rashi_fal
+
     from nakshatra.doshas import evaluate_shani_dosha
-    from nakshatra.transits import evaluate_sade_sati_state, compute_double_transit_houses
+    from nakshatra.rashi_fal import calculate_rashi_fal
+    from nakshatra.transits import compute_double_transit_houses, evaluate_sade_sati_state
 
     active, phase, house = evaluate_sade_sati_state("Capricorn", "Capricorn")
     assert active is True
