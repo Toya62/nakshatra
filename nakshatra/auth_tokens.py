@@ -10,6 +10,7 @@ import logging
 import os
 import secrets
 import time
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -18,21 +19,32 @@ from nakshatra.auth_store import UserRecord
 
 logger = logging.getLogger(__name__)
 
-_EPHEMERAL_DEV_SECRET = secrets.token_hex(32)
+_CACHED_DEV_SECRET: str | None = None
 _WARNED_DEV_SECRET = False
 
 
 def _get_jwt_secret() -> bytes:
-    global _WARNED_DEV_SECRET
+    global _CACHED_DEV_SECRET, _WARNED_DEV_SECRET
     secret = os.environ.get("AUTH_JWT_SECRET") or os.environ.get("JWT_SECRET")
     if secret:
         return secret.encode("utf-8")
-    if not _WARNED_DEV_SECRET:
-        logger.warning(
-            "AUTH_JWT_SECRET is not set; using ephemeral process secret (tokens reset on restart)."
-        )
-        _WARNED_DEV_SECRET = True
-    return _EPHEMERAL_DEV_SECRET.encode("utf-8")
+    if _CACHED_DEV_SECRET is None:
+        secret_file = Path(os.environ.get("AUTH_JWT_SECRET_FILE", "data/.jwt_secret"))
+        try:
+            if secret_file.is_file():
+                _CACHED_DEV_SECRET = secret_file.read_text(encoding="utf-8").strip()
+            if not _CACHED_DEV_SECRET:
+                secret_file.parent.mkdir(parents=True, exist_ok=True)
+                _CACHED_DEV_SECRET = secrets.token_hex(32)
+                secret_file.write_text(_CACHED_DEV_SECRET, encoding="utf-8")
+        except OSError:
+            _CACHED_DEV_SECRET = secrets.token_hex(32)
+        if not _WARNED_DEV_SECRET:
+            logger.warning(
+                "AUTH_JWT_SECRET is not set; using local secret in %s.", secret_file
+            )
+            _WARNED_DEV_SECRET = True
+    return _CACHED_DEV_SECRET.encode("utf-8")
 
 
 def _b64u_encode(data: bytes) -> str:

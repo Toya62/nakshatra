@@ -4,6 +4,26 @@ const BACKEND_CANDIDATES = process.env.BACKEND_URL
   ? [process.env.BACKEND_URL]
   : ["http://127.0.0.1:8004", "http://127.0.0.1:8000"];
 
+const FORWARDED_HEADERS = [
+  "authorization",
+  "x-tenant-id",
+  "x-api-key",
+  "x-admin-key",
+  "x-forwarded-for",
+];
+
+function buildForwardHeaders(req: NextRequest, withJsonContentType = false): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (withJsonContentType) {
+    out["Content-Type"] = req.headers.get("content-type") || "application/json";
+  }
+  for (const name of FORWARDED_HEADERS) {
+    const val = req.headers.get(name);
+    if (val) out[name] = val;
+  }
+  return out;
+}
+
 async function fetchBackend(pathWithQuery: string, init: RequestInit): Promise<Response> {
   let lastError: unknown;
   for (const base of BACKEND_CANDIDATES) {
@@ -22,7 +42,9 @@ export async function GET(
 ) {
   const { path } = await context.params;
   try {
-    const res = await fetchBackend(`${path.join("/")}${req.nextUrl.search}`, {});
+    const res = await fetchBackend(`${path.join("/")}${req.nextUrl.search}`, {
+      headers: buildForwardHeaders(req),
+    });
     const text = await res.text();
     return new NextResponse(text, {
       status: res.status,
@@ -52,7 +74,7 @@ export async function POST(
     const bodyText = await req.text();
     const res = await fetchBackend(`${joined}${req.nextUrl.search}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: buildForwardHeaders(req, true),
       body: bodyText,
     });
     if (res.headers.get("Content-Type")?.includes("text/event-stream") && res.body) {
@@ -74,6 +96,29 @@ export async function POST(
   } catch (err: unknown) {
     return NextResponse.json(
       { detail: `Proxy POST failed: ${(err as Error).message}` },
+      { status: 502 }
+    );
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ path: string[] }> }
+) {
+  const { path } = await context.params;
+  try {
+    const res = await fetchBackend(`${path.join("/")}${req.nextUrl.search}`, {
+      method: "DELETE",
+      headers: buildForwardHeaders(req),
+    });
+    const text = await res.text();
+    return new NextResponse(text, {
+      status: res.status,
+      headers: { "Content-Type": res.headers.get("Content-Type") || "application/json" },
+    });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { detail: `Proxy DELETE failed: ${(err as Error).message}` },
       { status: 502 }
     );
   }
