@@ -5,6 +5,7 @@ import { Navbar } from "@/components/Navbar";
 import { Sidebar } from "@/components/Sidebar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
 import { SavedChartsBar } from "@/components/SavedChartsBar";
+import { LagnaBoundaryBanner } from "@/components/LagnaBoundaryBanner";
 import { ObservatoryHero } from "@/components/ObservatoryHero";
 import { BirthForm } from "@/components/BirthForm";
 import { TodayWorkspace } from "@/components/TodayWorkspace";
@@ -291,6 +292,13 @@ export default function Home() {
             onSelectChart={handleCalculateChart}
           />
         )}
+
+        <LagnaBoundaryBanner
+          chartData={chartData}
+          birthData={birthData}
+          onTestBirthTime={handleCalculateChart}
+          onEditBirth={() => setShowBirthEditor(true)}
+        />
 
         {!chartData && (
           <ObservatoryHero
