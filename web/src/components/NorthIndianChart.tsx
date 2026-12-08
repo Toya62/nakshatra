@@ -323,7 +323,6 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           touchAction: "manipulation",
         }}
       >
-        <title>{`North Indian ${varga} Kundali Chart`}</title>
         <defs>
           {/* Kendra Auspicious Radial Warmth */}
           <radialGradient id="kendraGlow" cx="50%" cy="50%" r="50%">
@@ -452,7 +451,9 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   setHoveredHouse((prev) => prev === ch.house ? null : ch.house);
                 }
               }}
-              style={{ cursor: "pointer", pointerEvents: "all" }}
+              onFocus={() => setHoveredHouse(ch.house)}
+              onBlur={() => setHoveredHouse((prev) => prev === ch.house ? null : prev)}
+              style={{ cursor: "pointer", pointerEvents: "all", outline: "none" }}
             >
               {/* Rashi Zodiac Number (Clean classical numeral, no white ball) */}
               <g transform={`translate(${ch.signPos.x}, ${ch.signPos.y})`}>
