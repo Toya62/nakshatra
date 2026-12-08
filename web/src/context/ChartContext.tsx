@@ -59,6 +59,7 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     let activeBirth = getRandomBirthData();
     let hasValidSavedBirth = false;
+    let hasCachedChart = false;
     try {
       const savedBirth = localStorage.getItem("nakshatra_birth_data");
       if (savedBirth) {
@@ -81,11 +82,13 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const parsedChart = JSON.parse(savedChart);
         if (parsedChart && parsedChart.planets) {
           setChartData(normalizeChartData(parsedChart));
+          hasCachedChart = true;
         }
       }
     } catch {}
 
-    // Always fetch fresh chart on mount for activeBirth
+    if (hasCachedChart) return;
+
     setLoadingChart(true);
     setChartError(null);
     fetchChart(activeBirth)
