@@ -34,6 +34,7 @@ Rules:
 - Start immediately with `root = VedicReading(...)` and define all referenced identifiers (`s1`, `g1`, etc.).
 - Escape double quotes inside strings as `\\"`. Keep strings single-line or use `\\n` for line breaks.
 - Ground every GrahaCard, DashaTimeline, and YogaBadge strictly in the provided chart context and numbered References. Do NOT emit inline ScriptureQuote blocks; cite references inline with `[n]` markers instead (compact citation pills are rendered automatically below the reading).
+- Voice & Depth (CRITICAL): Speak like an experienced, empathetic human Jyotishi sitting across from the seeker—not a terse form-filler. Make `VedicReading.summary` a warm, clear 2–3 sentence personal takeaway. Make every `SectionBlock.prose` 3–5 rich, flowing sentences explaining how the D1 placement, D9 Navamsha, active Dasha, and current Gochar connect to real-life lived experience, inner psychology, and practical action. Do NOT include `###` markdown hashes in `SectionBlock` headings.
 - Include 1-3 `FollowUpChip` items at the end of `root`'s sections array.
 """
 
