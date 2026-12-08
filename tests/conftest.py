@@ -12,6 +12,13 @@ from pathlib import Path
 # Disable API rate limiting during pytest test sessions
 os.environ.setdefault("RATE_LIMIT_PER_MINUTE", "0")
 
+# Guest AI quota is 2/day in production, but the golden-eval suite makes many
+# unauthenticated /rag/ask calls in one session against the shared guest
+# subject key, so the quota is exhausted after the first two calls and the
+# rest fail with 429. Raise it for tests only; quota tests set their own
+# limits via monkeypatch and are unaffected.
+os.environ.setdefault("FREE_GUEST_AI_DAILY_LIMIT", "1000")
+
 import pytest
 
 from nakshatra.ai.corpus import ingest_corpus

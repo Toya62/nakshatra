@@ -2290,7 +2290,7 @@ async def ai_remedy_plan(
     )
     if plan["steps"]:
         steps_text = "; ".join(
-            f"{s['planet']} (house {s['house']}): {s['action']} | Seva: {s['seva']} | Avoid: {s['avoid']} ({s['start_date']} to {s['end_date']})"
+            f"{s['planet']} (house {s['house']}): {s['action']} | Seva: {s['seva']} | Avoid: {s['savdhani']} ({s['start_date']} to {s['end_date']})"
             for s in plan["steps"]
         )
         llm_text = _explain_with_llm(
