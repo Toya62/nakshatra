@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import React from "react";
+import { Sparkles } from "lucide-react";
 import { ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -10,8 +10,6 @@ interface Props {
   onEditBirth: () => void;
   onOpenConsult: () => void;
 }
-
-const STORAGE_KEY = "nakshatra_hero_collapsed";
 
 const RASHI_SPOKES = Array.from({ length: 12 }, (_, i) => {
   const rad = (i * 30 * Math.PI) / 180;
@@ -40,47 +38,6 @@ export const ObservatoryHero: React.FC<Props> = ({
 }) => {
   const { lang } = useLanguage();
   const isNe = lang === "ne";
-  const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(STORAGE_KEY) === "1") {
-        setCollapsed(true);
-      }
-    } catch {}
-  }, []);
-
-  const toggleCollapsed = () => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
-      } catch {}
-      return next;
-    });
-  };
-
-  if (collapsed) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          marginTop: "-4px",
-        }}
-      >
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          className="native-btn"
-          style={{ fontSize: "var(--type-micro)" }}
-        >
-          <ChevronDown size={13} aria-hidden="true" />
-          <span>{isNe ? "परिचय ब्यानर देखाउनुहोस्" : "Show observatory banner"}</span>
-        </button>
-      </div>
-    );
-  }
 
   return (
     <section
@@ -100,25 +57,6 @@ export const ObservatoryHero: React.FC<Props> = ({
       }}
       className="observatory-hero"
     >
-      <button
-        type="button"
-        onClick={toggleCollapsed}
-        className="native-btn"
-        aria-label={isNe ? "ब्यानर लुकाउनुहोस्" : "Hide observatory banner"}
-        style={{
-          position: "absolute",
-          top: "12px",
-          right: "12px",
-          zIndex: 3,
-          fontSize: "var(--type-micro)",
-          color: "var(--text-low)",
-          padding: "4px 10px",
-        }}
-      >
-        <ChevronUp size={13} aria-hidden="true" />
-        <span>{isNe ? "लुकाउनुहोस्" : "Hide"}</span>
-      </button>
-
       <div
         style={{
           display: "flex",
