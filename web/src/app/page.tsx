@@ -316,7 +316,7 @@ export default function Home() {
             className="card"
             style={{
               padding: "var(--space-3) var(--space-4)",
-              borderColor: "var(--border-gold)",
+              borderColor: "var(--gold-border)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
@@ -360,7 +360,7 @@ export default function Home() {
             style={{
               padding: "var(--space-3) var(--space-4)",
               color: "var(--gold-bright)",
-              borderColor: "var(--border-gold)",
+              borderColor: "var(--gold-border)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",

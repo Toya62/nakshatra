@@ -100,6 +100,25 @@ export const ObservatoryHero: React.FC<Props> = ({
       }}
       className="observatory-hero"
     >
+      <button
+        type="button"
+        onClick={toggleCollapsed}
+        className="native-btn"
+        aria-label={isNe ? "ब्यानर लुकाउनुहोस्" : "Hide observatory banner"}
+        style={{
+          position: "absolute",
+          top: "12px",
+          right: "12px",
+          zIndex: 3,
+          fontSize: "var(--type-micro)",
+          color: "var(--text-low)",
+          padding: "4px 10px",
+        }}
+      >
+        <ChevronUp size={13} aria-hidden="true" />
+        <span>{isNe ? "लुकाउनुहोस्" : "Hide"}</span>
+      </button>
+
       <div
         style={{
           display: "flex",
@@ -113,18 +132,23 @@ export const ObservatoryHero: React.FC<Props> = ({
         <h1
           style={{
             fontFamily: "var(--font-serif)",
-            fontSize: "clamp(1.45rem, 2.5vw, 2.15rem)",
+            fontSize: "clamp(1.4rem, 2.3vw, 2.05rem)",
             fontWeight: 600,
-            lineHeight: 1.18,
+            lineHeight: 1.2,
             letterSpacing: "0.015em",
             color: "var(--text-high)",
             margin: 0,
-            maxWidth: "24ch",
           }}
         >
-          {isNe
-            ? "शास्त्रीय ज्योतिष। गणितीय शुद्धता।"
-            : "Classical Jyotish, Engine-Verified."}
+          {isNe ? (
+            "शास्त्रीय ज्योतिष। गणितीय शुद्धता।"
+          ) : (
+            <>
+              Classical Jyotish.
+              <br />
+              Engine-Verified Precision.
+            </>
+          )}
         </h1>
 
         <p
@@ -181,21 +205,6 @@ export const ObservatoryHero: React.FC<Props> = ({
               : isNe
                 ? "जन्म विवरण राख्नुहोस्"
                 : "Enter Birth Details"}
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            className="native-btn"
-            aria-label={isNe ? "ब्यानर लुकाउनुहोस्" : "Hide observatory banner"}
-            style={{
-              marginLeft: "auto",
-              fontSize: "var(--type-micro)",
-              color: "var(--text-low)",
-            }}
-          >
-            <ChevronUp size={13} aria-hidden="true" />
-            <span>{isNe ? "लुकाउनुहोस्" : "Hide"}</span>
           </button>
         </div>
       </div>
