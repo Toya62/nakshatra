@@ -284,7 +284,7 @@ export const Sidebar: React.FC<Props> = ({
                     <span style={{ fontSize: "0.92rem", fontWeight: active ? 600 : 500, lineHeight: 1.25 }}>
                       {label}
                     </span>
-                    <span style={{ fontSize: "0.78rem", color: "var(--text-low)", lineHeight: 1.35, marginTop: "2px" }}>
+                    <span style={{ fontSize: "0.78rem", color: "var(--text-mid)", opacity: 0.85, lineHeight: 1.35, marginTop: "2px" }}>
                       {sub}
                     </span>
                   </span>

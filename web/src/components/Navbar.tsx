@@ -24,7 +24,8 @@ export const Navbar: React.FC<Props> = ({
   mobileMenuOpen,
   onToggleMobile,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isNe = lang === "ne";
   const { user, tenant, openAuthModal, openPricingModal, logout } = useAuth();
 
   return (
@@ -134,7 +135,7 @@ export const Navbar: React.FC<Props> = ({
               }}
             >
               <Crown size={13} color={user.tier === "pro" ? "var(--gold-vivid)" : "currentColor"} aria-hidden="true" />
-              <span>{user.tier === "pro" ? "Pro" : "Go Pro"}</span>
+              <span>{user.tier === "pro" ? (isNe ? "प्रो" : "Pro") : (isNe ? "प्रो लिनुहोस्" : "Go Pro")}</span>
             </button>
             <span
               className="native-btn"
@@ -162,7 +163,7 @@ export const Navbar: React.FC<Props> = ({
               className="native-btn"
             >
               <LogIn size={13} aria-hidden="true" />
-              <span>Sign In</span>
+              <span>{isNe ? "साइन इन" : "Sign In"}</span>
             </button>
             <button
               type="button"
@@ -176,7 +177,7 @@ export const Navbar: React.FC<Props> = ({
                 letterSpacing: "0.04em",
               }}
             >
-              GO PRO
+              {isNe ? "प्रो" : "GO PRO"}
             </button>
           </>
         )}

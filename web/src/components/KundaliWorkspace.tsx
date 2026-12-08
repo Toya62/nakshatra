@@ -72,15 +72,6 @@ export const KundaliWorkspace: React.FC<Props> = ({
           onChange={onSubTabChange}
           ariaLabel={isNe ? "कुण्डली खण्डहरू" : "Kundali sections"}
         />
-        <button
-          type="button"
-          onClick={onPrintCheena}
-          className="native-btn native-btn-accent"
-          style={{ marginBottom: "6px" }}
-        >
-          <Printer size={13} aria-hidden="true" />
-          <span>{isNe ? "चिना प्रिन्ट / PDF" : "Print Cheena PDF"}</span>
-        </button>
       </div>
 
       {!chartData && loadingChart && !chartError && (

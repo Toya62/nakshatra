@@ -30,7 +30,7 @@ const GRAHA_STYLES: Record<string, GrahaStyle> = {
   Me:  { abbr: "Me",  glyph: "☿",  name: "Mercury",   color: "var(--graha-mercury, #34d399)", bg: "rgba(52, 211, 153, 0.16)", border: "rgba(52, 211, 153, 0.45)" },
   Ju:  { abbr: "Ju",  glyph: "♃",  name: "Jupiter",   color: "var(--graha-jupiter, #fbbf24)", bg: "rgba(251, 191, 36, 0.16)", border: "rgba(251, 191, 36, 0.45)" },
   Ve:  { abbr: "Ve",  glyph: "♀",  name: "Venus",     color: "var(--graha-venus, #f472b6)", bg: "rgba(244, 114, 182, 0.16)", border: "rgba(244, 114, 182, 0.45)" },
-  Sa:  { abbr: "Sa",  glyph: "♄",  name: "Saturn",    color: "var(--graha-saturn, #818cf8)", bg: "rgba(129, 140, 248, 0.16)", border: "rgba(129, 140, 248, 0.45)" },
+  Sa:  { abbr: "Sa",  glyph: "♄",  name: "Saturn",    color: "var(--graha-saturn, #93c5fd)", bg: "rgba(147, 197, 253, 0.16)", border: "rgba(147, 197, 253, 0.45)" },
   Ra:  { abbr: "Ra",  glyph: "☊",  name: "Rahu",      color: "var(--graha-rahu, #c084fc)", bg: "rgba(192, 132, 252, 0.16)", border: "rgba(192, 132, 252, 0.45)" },
   Ke:  { abbr: "Ke",  glyph: "☋",  name: "Ketu",      color: "var(--graha-ketu, #cbd5e1)", bg: "rgba(203, 213, 225, 0.16)", border: "rgba(203, 213, 225, 0.45)" },
 };
@@ -477,8 +477,8 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   const isDiamond = [1, 4, 7, 10].includes(ch.house);
                   const useTwoCol = n >= 3;
                   const showDegree = vKey === "D1" && n <= 2;
-                  const fontSize = n >= 5 ? 11 : useTwoCol ? 11.5 : 13;
-                  const stepY = n >= 5 ? 15 : useTwoCol ? 17 : 21;
+                  const fontSize = n >= 5 ? 11.5 : useTwoCol ? 12 : (vKey === "D1" ? 12.5 : 14);
+                  const stepY = n >= 5 ? 15 : useTwoCol ? 18 : 22;
                   const colOffsetX = isDiamond ? 36 : 28;
                   const half = Math.ceil(n / 2);
 
@@ -591,7 +591,10 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                       const degText = p.degree ? ` ${num(p.degree)}` : "";
                       const retroText = p.isRetro ? " ℞" : "";
                       const digSym = p.dignity?.symbol ? ` ${p.dignity.symbol}` : "";
-                      const nakAndDig = [p.nakshatra, p.dignity?.label || "Neutral"].filter(Boolean).join(" · ");
+                      const nakLabel = p.nakshatra
+                        ? (lang === "ne" ? (t.nakshatras[p.nakshatra as keyof typeof t.nakshatras] || p.nakshatra) : p.nakshatra)
+                        : "";
+                      const nakAndDig = [nakLabel, p.dignity?.label || "Neutral"].filter(Boolean).join(" · ");
                       return (
                         <span key={idx} style={{ color: style?.color || "var(--text-high)", fontWeight: 600 }}>
                           {style?.glyph} {pName}
@@ -622,7 +625,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
               </span>
             </div>
             <span style={{ color: "var(--text-mid)", fontSize: "0.76rem" }}>
-              {lang === "ne" ? "भाव विवरण हेर्न कुण्डलीमा छुनुहोस्" : "Tap or hover house chamber to inspect"}
+              {lang === "ne" ? "भाव विवरण हेर्न कोठामा क्लिक गर्नुहोस्" : "Tap or hover house chamber to inspect"}
             </span>
           </div>
         )}
@@ -638,7 +641,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           textAlign: "center",
         }}
       >
-        ★ Own · ↑ Exalted · ↓ Debilitated · ℞ Retro
+        {lang === "ne" ? "★ स्वराशि · ↑ उच्च · ↓ नीच · ℞ वक्री" : "★ Own · ↑ Exalted · ↓ Debilitated · ℞ Retro"}
       </div>
     </div>
   );

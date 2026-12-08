@@ -41,9 +41,9 @@ html[lang="ne"] {
   --type-micro:   0.85rem;  /* 13.6px - timestamps, metadata, pill tags */
 
   /* Surfaces — Swiss Observatory Precision Slate */
-  --bg-void:       #090d16;
-  --bg-base:       #0c1222;
-  --bg-card:       #0f172a;
+  --bg-void:       #070b14;
+  --bg-base:       #0b1120;
+  --bg-card:       #111827;
   --bg-card-hover: #162038;
   --bg-input:      #080d19;
   --bg-overlay:    rgba(6, 9, 18, 0.94);
@@ -164,7 +164,7 @@ html[lang="ne"] {
   --graha-mercury: #34d399;
   --graha-jupiter: #fbbf24;
   --graha-venus: #f472b6;
-  --graha-saturn: #818cf8;
+  --graha-saturn: #93c5fd;
   --graha-rahu: #c084fc;
   --graha-ketu: #cbd5e1;
 }

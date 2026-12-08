@@ -1,10 +1,16 @@
 "use client";
 
-import React from "react";
-import { Edit3, FileText, X } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Bookmark, Edit3, FileText, Plus, X } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
 import { formatDateByLang, formatNumber } from "@/lib/i18n/formatters";
+import {
+  SavedChartItem,
+  fetchSavedCharts,
+  saveUserChart,
+} from "@/lib/api";
 
 interface Props {
   birthData: BirthDataInput;
@@ -12,6 +18,7 @@ interface Props {
   isEditing?: boolean;
   onEditBirth: () => void;
   onOpenCheena: () => void;
+  onSelectChart?: (data: BirthDataInput) => void;
 }
 
 export const ActiveNativeBar: React.FC<Props> = ({
@@ -20,9 +27,45 @@ export const ActiveNativeBar: React.FC<Props> = ({
   isEditing = false,
   onEditBirth,
   onOpenCheena,
+  onSelectChart,
 }) => {
   const { t, lang } = useLanguage();
+  const { user, openAuthModal } = useAuth();
   const isNe = lang === "ne";
+
+  const [savedCharts, setSavedCharts] = useState<SavedChartItem[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  const loadSaved = useCallback(async () => {
+    if (!user) {
+      setSavedCharts([]);
+      return;
+    }
+    const items = await fetchSavedCharts();
+    setSavedCharts(items);
+  }, [user]);
+
+  useEffect(() => {
+    loadSaved();
+  }, [loadSaved]);
+
+  const handleQuickSave = async () => {
+    if (!user) {
+      openAuthModal();
+      return;
+    }
+    const defaultLabel =
+      birthData.place_name || `${birthData.year}-${birthData.month}-${birthData.day}`;
+    setSaving(true);
+    try {
+      const created = await saveUserChart(defaultLabel, birthData);
+      setSavedCharts((prev) => [created, ...prev]);
+    } catch {
+      // Silently ignore duplicate/transient save error
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const moon = chartData?.planets.find((p) => p.name === "Moon");
   const currentMd = chartData?.dashas?.current_md?.lord;
@@ -80,6 +123,39 @@ export const ActiveNativeBar: React.FC<Props> = ({
       </div>
 
       <div className="active-native-actions">
+        {user && savedCharts.length > 0 && onSelectChart && (
+          <select
+            aria-label={isNe ? "सुरक्षित कुण्डली छान्नुहोस्" : "Switch saved chart"}
+            defaultValue=""
+            onChange={(e) => {
+              const found = savedCharts.find((c) => c.id === e.target.value);
+              if (found) onSelectChart(found.birth);
+            }}
+            className="native-btn"
+            style={{ maxWidth: "150px", paddingRight: "20px" }}
+          >
+            <option value="" disabled>
+              {isNe ? `मेरो कुण्डली (${savedCharts.length})` : `My Charts (${savedCharts.length})`}
+            </option>
+            {savedCharts.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        )}
+
+        <button
+          type="button"
+          onClick={handleQuickSave}
+          disabled={saving}
+          className="native-btn"
+          title={user ? (isNe ? "हालको कुण्डली सुरक्षित गर्नुहोस्" : "Save current chart") : (isNe ? "कुण्डली सुरक्षित गर्न साइन इन गर्नुहोस्" : "Sign in to save charts")}
+        >
+          {user ? <Plus size={13} aria-hidden="true" /> : <Bookmark size={13} aria-hidden="true" />}
+          <span>{saving ? "..." : user ? (isNe ? "सुरक्षित" : "Save") : (isNe ? "कुण्डली सुरक्षित" : "Save Chart")}</span>
+        </button>
+
         <button
           type="button"
           onClick={onEditBirth}

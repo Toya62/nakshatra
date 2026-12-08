@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Sidebar } from "@/components/Sidebar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
-import { SavedChartsBar } from "@/components/SavedChartsBar";
 import { LagnaBoundaryBanner } from "@/components/LagnaBoundaryBanner";
 import { ObservatoryHero } from "@/components/ObservatoryHero";
 import { BirthForm } from "@/components/BirthForm";
@@ -284,14 +283,8 @@ export default function Home() {
           isEditing={showBirthEditor}
           onEditBirth={() => setShowBirthEditor((v) => !v)}
           onOpenCheena={handlePrintCheena}
+          onSelectChart={handleCalculateChart}
         />
-
-        {route.workspace === "kundali" && (
-          <SavedChartsBar
-            birthData={birthData}
-            onSelectChart={handleCalculateChart}
-          />
-        )}
 
         <LagnaBoundaryBanner
           chartData={chartData}
@@ -324,50 +317,6 @@ export default function Home() {
             role="alert"
           >
             Failed to compute chart: {chartError}
-          </div>
-        )}
-
-        {!alertsDismissed && alerts.length > 0 && (
-          <div
-            className="card"
-            style={{
-              padding: "var(--space-2) var(--space-4)",
-              borderColor: "var(--border-subtle)",
-              borderLeft: "3px solid var(--gold-primary)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "var(--space-3)",
-              flexWrap: "wrap",
-              fontSize: "var(--type-micro)",
-            }}
-            role="region"
-            aria-label="Active period alerts"
-          >
-            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)", flex: 1 }}>
-              {alerts.map((a) => (
-                <div key={a.kind} style={{ display: "flex", alignItems: "baseline", gap: "6px", flexWrap: "wrap" }}>
-                  <strong style={{ color: "var(--gold-vivid)" }}>{a.title}:</strong>
-                  <span style={{ color: "var(--text-mid)" }}>{a.detail}</span>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="native-btn"
-              onClick={async () => {
-                try {
-                  const sid = localStorage.getItem("nakshatra_session_id") || undefined;
-                  if (sid && alertSnapshot) {
-                    await acknowledgeAlerts(sid, alertChartHash, alertSnapshot);
-                  }
-                } catch {}
-                setAlertsDismissed(true);
-              }}
-              style={{ padding: "2px 8px" }}
-            >
-              Dismiss
-            </button>
           </div>
         )}
 
