@@ -27,14 +27,13 @@ Components (positional arguments in exact order; pass null for omitted optional 
 4. DashaTimeline(mahadasha: string, antardasha: string?, startDate: string, endDate: string, progressPercent: number?, interpretation: string)
 5. YogaBadge(name: string, category: string, status: "auspicious"|"challenging"|"mixed"?, source: string?, effect: string)
 6. RemedyCard(title: string, category: string, mantra: string?, timing: string?, instruction: string)
-7. ScriptureQuote(work: string, chapter: string?, verse: string?, excerpt: string, citationIndex: number?)
-8. ScoreMeter(label: string, score: number, maxScore: number, verdict: string?)
-9. FollowUpChip(question: string)
+7. ScoreMeter(label: string, score: number, maxScore: number, verdict: string?)
+8. FollowUpChip(question: string)
 
 Rules:
-- Start immediately with `root = VedicReading(...)` and define all referenced identifiers (`s1`, `g1`, `q1`, etc.).
+- Start immediately with `root = VedicReading(...)` and define all referenced identifiers (`s1`, `g1`, etc.).
 - Escape double quotes inside strings as `\\"`. Keep strings single-line or use `\\n` for line breaks.
-- Ground every GrahaCard, DashaTimeline, YogaBadge, and ScriptureQuote strictly in the provided chart context and numbered References.
+- Ground every GrahaCard, DashaTimeline, and YogaBadge strictly in the provided chart context and numbered References. Do NOT emit inline ScriptureQuote blocks; cite references inline with `[n]` markers instead (compact citation pills are rendered automatically below the reading).
 - Include 1-3 `FollowUpChip` items at the end of `root`'s sections array.
 """
 
@@ -48,9 +47,8 @@ def get_openui_instructions(language: str = "en") -> str:
             + "\nLanguage rule: Write all user-facing strings (title, summary, headings, prose, notes, remedies, follow-up questions) in natural classical Nepali (Devanagari script).\n"
             + 'Example:\n'
             + 'root = VedicReading("कुण्डली विश्लेषण", "दशम भावमा सूर्यको स्थिति कर्म र नेतृत्वका लागि शुभ छ।", "निरयण लाहिरी · Swiss Ephemeris", [s1, f1])\n'
-            + 's1 = SectionBlock("मुख्य ग्रह स्थिति", "दशम भावमा सूर्य स्वगृही भई दिगबली प्रभाव दिन्छन्।", [g1, q1])\n'
-            + 'g1 = GrahaCard("सूर्य (Sun)", "सिंह (Leo)", 10, "14.32°", "own", "मघा पाद २", false, "राजकीय सम्मान, नेतृत्व र कर्म सिद्धि प्रदान गर्दछ।")\n'
-            + 'q1 = ScriptureQuote("Brihat Parashara Hora Shastra", "अध्याय २४", "श्लोक १०", "दशमस्थे रवौ जातः कीर्तिमान् कर्मतत्परः।", 1)\n'
+            + 's1 = SectionBlock("मुख्य ग्रह स्थिति", "दशम भावमा सूर्य स्वगृही भई दिगबली प्रभाव दिन्छन्।", [g1])\n'
+            + 'g1 = GrahaCard("सूर्य (Sun)", "सिंह (Leo)", 10, "14.32°", "own", "मघा पाद २", false, "राजकीय सम्मान, नेतृत्व र कर्म सिद्धि प्रदान गर्दछ [1]।")\n'
             + 'f1 = FollowUpChip("वर्तमान महादशाले करियरमा कस्तो फल दिन्छ?")\n'
         )
     return (
@@ -58,9 +56,8 @@ def get_openui_instructions(language: str = "en") -> str:
         + "\nLanguage rule: Write all user-facing strings in clear, authoritative English.\n"
         + "Example:\n"
         + 'root = VedicReading("Career & Tenth House Analysis", "A dignified Sun in the 10th house anchors authority and purposeful action.", "Sidereal Lahiri · Swiss Ephemeris", [s1, f1])\n'
-        + 's1 = SectionBlock("Planetary Foundations", "The 10th house placement of Surya grants directional strength (Digbala).", [g1, q1])\n'
-        + 'g1 = GrahaCard("Sun", "Leo", 10, "14.32 deg", "own", "Magha Pada 2", false, "Confers leadership, recognition, and steady professional rise.")\n'
-        + 'q1 = ScriptureQuote("Brihat Parashara Hora Shastra", "Ch. 24", "v. 10", "Sun in the 10th bestows renown, capability, and success in undertakings.", 1)\n'
+        + 's1 = SectionBlock("Planetary Foundations", "The 10th house placement of Surya grants directional strength (Digbala).", [g1])\n'
+        + 'g1 = GrahaCard("Sun", "Leo", 10, "14.32 deg", "own", "Magha Pada 2", false, "Confers leadership, recognition, and steady professional rise [1].")\n'
         + 'f1 = FollowUpChip("How does my current Mahadasha activate this 10th house Sun?")\n'
     )
 
@@ -274,28 +271,6 @@ def build_openui_fallback(
             lines.append(
                 f"{d_id} = DashaTimeline({_q(md)}, {_q(ad)}, {_q(start)}, {_q(end)}, 50, {_q(interp)})"
             )
-
-    # Scriptural references section
-    quote_refs: list[str] = []
-    for idx, res in enumerate(results[:4], start=1):
-        qid = f"q{idx}"
-        quote_refs.append(qid)
-        excerpt = res.chunk.text.replace("\n", " ").strip()[:320]
-        lines.append(
-            f"{qid} = ScriptureQuote({_q(res.chunk.work)}, {_q(res.chunk.chapter or None)}, "
-            f"{_q(res.chunk.verse or None)}, {_q(excerpt)}, {idx})"
-        )
-
-    if quote_refs:
-        s_refs = "s_refs"
-        section_refs.append(s_refs)
-        ref_heading = "शास्त्रीय ग्रन्थ प्रमाणहरू" if is_ne else "Classical Treatise References"
-        ref_prose = (
-            "तलका प्रामाणिक श्लोक र सूत्रहरू तपाईंको प्रश्नसँग प्रत्यक्ष सम्बन्धित छन्:"
-            if is_ne
-            else "The following classical passages directly address your question:"
-        )
-        lines.append(f"{s_refs} = SectionBlock({_q(ref_heading)}, {_q(ref_prose)}, [{', '.join(quote_refs)}])")
 
     # Follow-up chip
     f1 = "f1"

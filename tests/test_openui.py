@@ -74,7 +74,7 @@ def test_fallback_synthesizer_openui_bilingual():
     assert ans_en.answer.startswith("root = VedicReading(")
     assert "GrahaCard(" in ans_en.answer
     assert "DashaTimeline(" in ans_en.answer
-    assert "ScriptureQuote(" in ans_en.answer
+    assert "ScriptureQuote(" not in ans_en.answer
     assert "FollowUpChip(" in ans_en.answer
 
     ans_ne = fb.synthesize(
@@ -85,7 +85,7 @@ def test_fallback_synthesizer_openui_bilingual():
         ui_mode="openui",
     )
     assert ans_ne.answer.startswith("root = VedicReading(")
-    assert "शास्त्रीय" in ans_ne.answer
+    assert "ScriptureQuote(" not in ans_ne.answer
 
 
 def test_openui_instructions_empty_results():
