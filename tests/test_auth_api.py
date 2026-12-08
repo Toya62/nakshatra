@@ -76,3 +76,38 @@ def test_rag_ask_enforces_daily_quota(tmp_path, monkeypatch):
     r2 = client.post("/rag/ask", json={"question": "Career?"})
     assert r2.status_code == 429
     assert "daily" in r2.json()["detail"].lower() or "limit" in r2.json()["detail"].lower()
+
+
+def test_saved_charts_endpoints_require_auth_and_persist(tmp_path, monkeypatch):
+    from nakshatra import auth_store as auth_mod
+
+    monkeypatch.setattr(auth_mod, "default_auth_store", auth_mod.AuthStore(tmp_path / "charts_api.db"))
+    client = TestClient(app)
+
+    assert client.get("/auth/charts").status_code == 401
+
+    reg = client.post(
+        "/auth/register",
+        json={"email": "charts@example.com", "password": "password123", "name": "C"},
+    )
+    tok = reg.json()["access_token"]
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    created = client.post(
+        "/auth/charts",
+        headers=headers,
+        json={
+            "label": "Kathmandu Chart",
+            "birth": {"year": 1992, "month": 7, "day": 15, "hour": 10, "minute": 30, "latitude": 27.71, "longitude": 85.32, "timezone": "Asia/Kathmandu"},
+        },
+    )
+    assert created.status_code == 201
+    cid = created.json()["id"]
+
+    listed = client.get("/auth/charts", headers=headers)
+    assert listed.status_code == 200
+    assert len(listed.json()["charts"]) == 1
+
+    deleted = client.delete(f"/auth/charts/{cid}", headers=headers)
+    assert deleted.status_code == 200
+    assert client.get("/auth/charts", headers=headers).json()["charts"] == []

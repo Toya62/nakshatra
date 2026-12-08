@@ -58,3 +58,24 @@ def test_atomic_daily_ai_quota_by_tier(tmp_path, monkeypatch):
     ok_g3, g_status = store.consume_ai_quota("default:guest:1.2.3.4", "guest")
     assert (ok_g1, ok_g2, ok_g3) == (True, True, False)
     assert g_status.daily_limit == 2
+
+
+def test_saved_charts_crud_and_isolation(tmp_path):
+    store = AuthStore(tmp_path / "charts.db")
+    u1 = store.create_user("u1@example.com", "password123", tenant_id="default")
+    u2 = store.create_user("u2@example.com", "password123", tenant_id="default")
+
+    birth = {
+        "year": 1992, "month": 7, "day": 15, "hour": 10, "minute": 30,
+        "latitude": 27.7172, "longitude": 85.324, "timezone": "Asia/Kathmandu",
+        "place_name": "Kathmandu",
+    }
+    saved = store.save_chart(u1.id, "My Chart", birth, tenant_id="default")
+    assert saved.label == "My Chart"
+    assert len(store.list_saved_charts(u1.id, tenant_id="default")) == 1
+    assert store.list_saved_charts(u2.id, tenant_id="default") == []
+
+    # User 2 cannot delete User 1's chart
+    assert store.delete_chart(u2.id, saved.id, tenant_id="default") is False
+    assert store.delete_chart(u1.id, saved.id, tenant_id="default") is True
+    assert store.list_saved_charts(u1.id, tenant_id="default") == []

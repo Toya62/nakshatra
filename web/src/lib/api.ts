@@ -1248,3 +1248,48 @@ export async function createCheckoutSession(): Promise<string> {
   }
   return String(data.checkout_url || "");
 }
+
+export interface SavedChartItem {
+  id: string;
+  label: string;
+  birth: BirthDataInput;
+  created_at: string;
+}
+
+export async function fetchSavedCharts(): Promise<SavedChartItem[]> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/auth/charts`, {
+    headers: buildApiHeaders(),
+  });
+  if (!res.ok) return [];
+  const data = await res.json().catch(() => ({}));
+  return Array.isArray(data.charts) ? data.charts : [];
+}
+
+export async function saveUserChart(
+  label: string,
+  birth: BirthDataInput,
+): Promise<SavedChartItem> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/auth/charts`, {
+    method: "POST",
+    headers: buildApiHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ label, birth }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || "Unable to save chart");
+  }
+  return data;
+}
+
+export async function deleteUserChart(chartId: string): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/auth/charts/${encodeURIComponent(chartId)}`, {
+    method: "DELETE",
+    headers: buildApiHeaders(),
+  });
+  if (!res.ok) {
+    throw new Error("Unable to delete chart");
+  }
+}

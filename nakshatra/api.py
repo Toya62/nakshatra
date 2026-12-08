@@ -1842,6 +1842,60 @@ def usage_me(
     return auth_store_mod.default_auth_store.get_usage_status(subject_key, tier)  # type: ignore[arg-type]
 
 
+class SaveChartRequest(BaseModel):
+    label: str
+    birth: dict[str, Any]
+
+
+@app.get("/auth/charts", tags=["Tenancy & Auth"])
+def list_user_charts(
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in required to view saved charts.")
+    from nakshatra import auth_store as auth_store_mod
+
+    charts = auth_store_mod.default_auth_store.list_saved_charts(
+        user.id, tenant_id=tenant.tenant_id
+    )
+    return {"charts": [c.model_dump() for c in charts]}
+
+
+@app.post("/auth/charts", status_code=201, tags=["Tenancy & Auth"])
+def create_user_chart(
+    body: SaveChartRequest,
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in required to save charts.")
+    from nakshatra import auth_store as auth_store_mod
+
+    rec = auth_store_mod.default_auth_store.save_chart(
+        user.id, body.label, body.birth, tenant_id=tenant.tenant_id
+    )
+    return rec.model_dump()
+
+
+@app.delete("/auth/charts/{chart_id}", tags=["Tenancy & Auth"])
+def delete_user_chart(
+    chart_id: str,
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in required.")
+    from nakshatra import auth_store as auth_store_mod
+
+    deleted = auth_store_mod.default_auth_store.delete_chart(
+        user.id, chart_id, tenant_id=tenant.tenant_id
+    )
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Saved chart not found.")
+    return {"success": True}
+
+
 @app.post("/billing/checkout", tags=["Tenancy & Auth"])
 def billing_checkout(
     tenant: TenantContext = Depends(get_tenant_context),

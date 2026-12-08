@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Sidebar } from "@/components/Sidebar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
+import { SavedChartsBar } from "@/components/SavedChartsBar";
 import { ObservatoryHero } from "@/components/ObservatoryHero";
 import { BirthForm } from "@/components/BirthForm";
 import { TodayWorkspace } from "@/components/TodayWorkspace";
@@ -283,6 +284,13 @@ export default function Home() {
           onEditBirth={() => setShowBirthEditor((v) => !v)}
           onOpenCheena={handlePrintCheena}
         />
+
+        {route.workspace === "kundali" && (
+          <SavedChartsBar
+            birthData={birthData}
+            onSelectChart={handleCalculateChart}
+          />
+        )}
 
         {!chartData && (
           <ObservatoryHero

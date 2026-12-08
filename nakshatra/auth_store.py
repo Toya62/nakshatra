@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import sqlite3
 import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -78,6 +79,15 @@ class UsageStatus(BaseModel):
     remaining: int
 
 
+class SavedChartRecord(BaseModel):
+    """Saved natal birth chart belonging to a user within a tenant."""
+
+    id: str
+    label: str
+    birth: dict[str, Any]
+    created_at: str
+
+
 class AuthStore:
     """Thread-safe SQLite store for multi-tenant auth and AI quota accounting."""
 
@@ -117,6 +127,16 @@ class AuthStore:
                     count INTEGER NOT NULL DEFAULT 0,
                     PRIMARY KEY(subject_key, day_utc)
                 );
+                CREATE TABLE IF NOT EXISTS saved_charts (
+                    id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    user_id TEXT NOT NULL,
+                    label TEXT NOT NULL,
+                    birth_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_saved_charts_owner
+                    ON saved_charts (tenant_id, user_id, created_at);
                 """
             )
 
@@ -277,6 +297,69 @@ class AuthStore:
             daily_limit=limit,
             remaining=max(0, limit - new_used),
         )
+
+    def list_saved_charts(
+        self, user_id: str, tenant_id: str = "default"
+    ) -> list[SavedChartRecord]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, label, birth_json, created_at
+                FROM saved_charts
+                WHERE tenant_id = ? AND user_id = ?
+                ORDER BY created_at DESC
+                """,
+                (tenant_id, user_id),
+            ).fetchall()
+        out: list[SavedChartRecord] = []
+        for row in rows:
+            try:
+                birth_data = json.loads(str(row["birth_json"]))
+            except Exception:
+                continue
+            if isinstance(birth_data, dict):
+                out.append(
+                    SavedChartRecord(
+                        id=str(row["id"]),
+                        label=str(row["label"]),
+                        birth=birth_data,
+                        created_at=str(row["created_at"]),
+                    )
+                )
+        return out
+
+    def save_chart(
+        self,
+        user_id: str,
+        label: str,
+        birth: dict[str, Any],
+        tenant_id: str = "default",
+    ) -> SavedChartRecord:
+        clean_label = label.strip()[:80] or "Saved Chart"
+        cid = str(uuid.uuid4())
+        now_iso = datetime.now(timezone.utc).isoformat()
+        birth_json = json.dumps(birth, sort_keys=True)
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO saved_charts (id, tenant_id, user_id, label, birth_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (cid, tenant_id, user_id, clean_label, birth_json, now_iso),
+            )
+        return SavedChartRecord(
+            id=cid, label=clean_label, birth=dict(birth), created_at=now_iso
+        )
+
+    def delete_chart(
+        self, user_id: str, chart_id: str, tenant_id: str = "default"
+    ) -> bool:
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                "DELETE FROM saved_charts WHERE id = ? AND user_id = ? AND tenant_id = ?",
+                (chart_id, user_id, tenant_id),
+            )
+            return cur.rowcount > 0
 
 
 default_auth_store = AuthStore()
