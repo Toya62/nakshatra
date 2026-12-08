@@ -185,18 +185,19 @@ def get_kp_significators(
 ) -> dict[str, list[int]]:
     """Return, for each of the nine bodies, the houses it signifies.
 
-    Standard KP significator rules. A planet signifies a house if any of
+    Classical KP significator rules. A planet signifies a house if any of
     these hold for that house's cusp:
       1. Occupancy: the planet's longitude falls in the cusp interval
          [cusp[i], cusp[i+1]) (wrapping past 360 for the 12th house).
       2. Ownership: the planet is the sign lord of the sign on the cusp.
-      3. Star lord: the planet is the star lord of the cusp.
-      4. Sub lord: the planet is the sub lord of the cusp.
-      5. Sub-sub lord: the planet is the sub-sub lord of the cusp.
-    Cusp lordship (rules 2-5) is taken from the cusp designation itself, so
-    a planet signifies a house even when it is not present in
-    ``planet_longitudes``. Returns {planet: sorted list of house numbers}
-    for all nine bodies.
+      3. Star lord of the occupant: the planet is the nakshatra (star)
+         lord of an occupant planet's position.
+      4. Star lord of the owner: the planet is the nakshatra (star) lord
+         of the owner planet's position.
+    The cusp's own star lord, sub lord and sub-sub lord do NOT make a
+    planet a significator; they stay visible in the KP designation and in
+    the cusps, where the sub lord decides the outcome. Returns {planet:
+    sorted list of house numbers} for all nine bodies.
     """
     cusps = get_kp_cusps(cusp_longitudes)
     n = len(cusps)
@@ -204,18 +205,14 @@ def get_kp_significators(
 
     for i, cusp in enumerate(cusps):
         house = cusp["house"]
-        # Rules 2-5: cusp lordship.
-        for lord in (
-            cusp["sign_lord"],
-            cusp["star_lord"],
-            cusp["sub_lord"],
-            cusp["sub_sub_lord"],
-        ):
-            if lord in significators:
-                significators[lord].add(house)
+        # Rule 2: ownership, the sign lord of the sign on the cusp.
+        owner = cusp["sign_lord"]
+        if owner in significators:
+            significators[owner].add(house)
         # Rule 1: occupancy in [cusp[i], cusp[i+1]).
         start = cusp["longitude"]
         end = cusps[(i + 1) % n]["longitude"]
+        occupants: list[str] = []
         for planet, lon in planet_longitudes.items():
             if planet not in significators:
                 continue
@@ -226,6 +223,16 @@ def get_kp_significators(
                 in_house = p_lon >= start or p_lon < end
             if in_house:
                 significators[planet].add(house)
+                occupants.append(planet)
+        # Rules 3-4: star lords of the occupant(s) and of the owner.
+        star_lords: set[str] = set()
+        for planet in occupants:
+            star_lords.add(get_kp_designation(planet_longitudes[planet]).star_lord)
+        if owner in planet_longitudes:
+            star_lords.add(get_kp_designation(planet_longitudes[owner]).star_lord)
+        for lord in star_lords:
+            if lord in significators:
+                significators[lord].add(house)
 
     return {planet: sorted(significators[planet]) for planet in PLANETS}
 
