@@ -30,6 +30,42 @@ import {
 } from "./types";
 
 import { normalizeChartData } from "./chartData";
+import { getTenantHeaders } from "./tenant";
+import type { AuthUser, UsageStatus } from "./authHelpers";
+
+const AUTH_TOKEN_KEY = "nakshatra_auth_token";
+
+export function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) {
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {}
+}
+
+export function buildApiHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = {
+    ...getTenantHeaders(),
+    ...extra,
+  };
+  const token = getAuthToken();
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  return headers;
+}
 
 const getApiBaseUrl = (): string => {
   if (typeof window !== "undefined") {
@@ -226,7 +262,7 @@ export async function askConsultation(
 
   const res = await fetch(`${baseUrl}/rag/ask`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: buildApiHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(body),
   });
 
@@ -300,12 +336,19 @@ export async function askConsultationStream(
 
   const res = await fetch(`${baseUrl}/rag/ask/stream`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: buildApiHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(body),
     signal,
   });
 
   if (!res.ok) {
+    if (res.status === 429) {
+      const errBody = await res.json().catch(() => ({}));
+      const msg = errBody?.detail || "Daily AI consultation limit reached.";
+      const err = new Error(msg) as Error & { status?: number };
+      err.status = 429;
+      throw err;
+    }
     if (res.status === 404) {
       throw new Error("Scripture library not loaded");
     }
@@ -1119,4 +1162,89 @@ export async function fetchCompatibilityExplain(
   }
   const json = await res.json();
   return json.data;
+}
+
+export interface AuthResponsePayload {
+  access_token: string;
+  user: AuthUser;
+  usage: UsageStatus;
+}
+
+export interface AuthMePayload {
+  user: AuthUser | null;
+  usage: UsageStatus;
+  tenant: { tenant_id: string; display_name: string };
+}
+
+export async function fetchAuthMe(): Promise<AuthMePayload> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/auth/me`, {
+    headers: buildApiHeaders(),
+  });
+  if (!res.ok) {
+    throw new Error("Failed to fetch auth state");
+  }
+  return res.json();
+}
+
+export async function registerUser(
+  email: string,
+  password: string,
+  name: string = "",
+): Promise<AuthResponsePayload> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/auth/register`, {
+    method: "POST",
+    headers: buildApiHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ email, password, name }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || "Registration failed");
+  }
+  return data;
+}
+
+export async function loginUser(
+  email: string,
+  password: string,
+): Promise<AuthResponsePayload> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/auth/login`, {
+    method: "POST",
+    headers: buildApiHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || "Invalid email or password");
+  }
+  return data;
+}
+
+export async function loginWithGoogle(idToken: string): Promise<AuthResponsePayload> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/auth/google`, {
+    method: "POST",
+    headers: buildApiHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ id_token: idToken }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || "Google sign-in failed");
+  }
+  return data;
+}
+
+export async function createCheckoutSession(): Promise<string> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/billing/checkout`, {
+    method: "POST",
+    headers: buildApiHeaders({ "Content-Type": "application/json" }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || "Unable to start checkout");
+  }
+  return String(data.checkout_url || "");
 }

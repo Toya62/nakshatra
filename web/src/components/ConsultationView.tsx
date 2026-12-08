@@ -5,6 +5,8 @@ import { BirthDataInput, DomainPrediction, RAGAnswer, SearchReference, Validatio
 import { askConsultationStream, fetchPredictions } from "@/lib/api";
 import { applyConsultDone, applyConsultInit, applyConsultToken } from "@/lib/consultationMessages";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
+import { formatUsageLabel } from "@/lib/authHelpers";
 import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown } from "lucide-react";
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
@@ -117,6 +119,7 @@ export const ConsultationView: React.FC<Props> = ({
 
   // Explainable "Why" Inspection Modal State
   const [inspectingMessage, setInspectingMessage] = useState<Message | null>(null);
+  const { user, usage, refreshAuth, openAuthModal, openPricingModal } = useAuth();
 
   const sessionIdRef = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -355,8 +358,15 @@ export const ConsultationView: React.FC<Props> = ({
         appendError("Consultation timed out");
       }
     } catch (e: unknown) {
-      const err = e as Error;
-      if (err.name !== "AbortError" && !controller.signal.aborted) {
+      const err = e as Error & { status?: number };
+      if (err.status === 429) {
+        appendError(err.message);
+        if (user) {
+          openPricingModal();
+        } else {
+          openAuthModal();
+        }
+      } else if (err.name !== "AbortError" && !controller.signal.aborted) {
         appendError(err.message);
       } else if (timeoutSignal.aborted && !controller.signal.aborted) {
         appendError("Consultation timed out");
@@ -365,6 +375,7 @@ export const ConsultationView: React.FC<Props> = ({
       stopThinking();
       setLoading(false);
       abortControllerRef.current = null;
+      refreshAuth();
     }
   };
 
@@ -641,6 +652,38 @@ export const ConsultationView: React.FC<Props> = ({
           </button>
         ))}
       </div>
+
+      {usage && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "var(--space-2)",
+            padding: "var(--space-2) var(--space-3)",
+            borderRadius: "var(--radius-sm)",
+            border: "1px solid var(--gold-border)",
+            background: "var(--bg-subtle)",
+            fontSize: "var(--type-micro)",
+            color: "var(--text-mid)",
+          }}
+        >
+          <span>{formatUsageLabel(usage)}</span>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            {!user && (
+              <button type="button" onClick={openAuthModal} className="native-btn">
+                Sign in for 5/day free
+              </button>
+            )}
+            {usage.tier !== "pro" && (
+              <button type="button" onClick={openPricingModal} className="native-btn native-btn-accent">
+                Upgrade to Pro
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Chat Messages Log */}
       <div

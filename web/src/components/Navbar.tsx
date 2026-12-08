@@ -1,11 +1,12 @@
 "use client";
 
 import React from "react";
-import { Activity, Menu, X } from "lucide-react";
+import { Activity, Crown, LogIn, LogOut, Menu, User, X } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { NakshatraLogo } from "@/components/NakshatraLogo";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
 
 // Re-export TabId from Sidebar so existing imports still work
 export type { TabId } from "@/components/Sidebar";
@@ -24,6 +25,7 @@ export const Navbar: React.FC<Props> = ({
   onToggleMobile,
 }) => {
   const { t } = useLanguage();
+  const { user, tenant, openAuthModal, openPricingModal, logout } = useAuth();
 
   return (
     <header
@@ -85,12 +87,19 @@ export const Navbar: React.FC<Props> = ({
         <NakshatraLogo size={38} />
 
         <div>
-          <h1
-            className="serif-display gold-gradient-text"
-            style={{ fontSize: "1.32rem", fontWeight: 700, lineHeight: 1, letterSpacing: "0.11em" }}
-          >
-            NAKSHATRA
-          </h1>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <h1
+              className="serif-display gold-gradient-text"
+              style={{ fontSize: "1.32rem", fontWeight: 700, lineHeight: 1, letterSpacing: "0.11em" }}
+            >
+              {tenant.tenant_id !== "default" ? tenant.display_name.toUpperCase() : "NAKSHATRA"}
+            </h1>
+            {tenant.tenant_id !== "default" && (
+              <span className="badge badge-gold" style={{ fontSize: "10px", padding: "2px 6px" }}>
+                {tenant.tenant_id}
+              </span>
+            )}
+          </div>
           <p
             style={{
               fontSize: "10.5px",
@@ -106,8 +115,48 @@ export const Navbar: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Right — Language Toggle + Theme Toggle + API status */}
+      {/* Right — Auth + Language Toggle + Theme Toggle + API status */}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+        {user ? (
+          <>
+            <button
+              type="button"
+              onClick={openPricingModal}
+              className="native-btn"
+              title="Subscription plan"
+              style={{ gap: "5px" }}
+            >
+              <Crown size={13} color={user.tier === "pro" ? "var(--gold-vivid)" : "currentColor"} aria-hidden="true" />
+              <span>{user.tier === "pro" ? "Pro" : "Free"}</span>
+            </button>
+            <span
+              className="native-btn"
+              style={{ cursor: "default", maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              title={user.email}
+            >
+              <User size={13} aria-hidden="true" />
+              <span>{user.name || user.email.split("@")[0]}</span>
+            </span>
+            <button
+              type="button"
+              onClick={logout}
+              className="native-btn"
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut size={13} aria-hidden="true" />
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={openAuthModal}
+            className="native-btn native-btn-accent"
+          >
+            <LogIn size={13} aria-hidden="true" />
+            <span>Sign In</span>
+          </button>
+        )}
         <LanguageToggle />
         <ThemeToggle />
         <div
