@@ -368,7 +368,7 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
                     <td className="data-mono">
                       {Array.isArray(first.kakshyas)
                         ? first.kakshyas.map((k) => `${k.lord.slice(0, 2)}:${num(k.bindus)}`).join(" · ")
-                        : "—"}
+                        : "-"}
                     </td>
                   </tr>
                 );

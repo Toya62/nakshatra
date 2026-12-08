@@ -116,7 +116,7 @@ export const BhavaChalitView: React.FC<Props> = ({ chart }) => {
                     <td style={{ color: "var(--text-high)" }}>
                       {Array.isArray(a.aspected_planets) && a.aspected_planets.length > 0
                         ? a.aspected_planets.join(", ")
-                        : a.target_sign || "—"}
+                        : a.target_sign || "-"}
                     </td>
                     <td className="data-mono">H{num(a.target_house)}</td>
                   </tr>

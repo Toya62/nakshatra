@@ -62,7 +62,7 @@ export const Navbar: React.FC<Props> = ({
         gap: "var(--space-3)",
       }}
     >
-      {/* Left — Brand & Logo */}
+      {/* Left: Brand & Logo */}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
         {/* Sacred Vedic Vector Emblem */}
         <NakshatraLogo size={38} />
@@ -97,7 +97,7 @@ export const Navbar: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Center — Top Workspace Navigation */}
+      {/* Center: Top Workspace Navigation */}
       {onWorkspaceChange && (
         <nav
           aria-label="Primary workspaces"
@@ -145,7 +145,7 @@ export const Navbar: React.FC<Props> = ({
         </nav>
       )}
 
-      {/* Right — Language Switch + Theme + Auth + Go Pro */}
+      {/* Right: Language Switch + Theme + Auth + Go Pro */}
       <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
         <LanguageToggle />
         <ThemeToggle />

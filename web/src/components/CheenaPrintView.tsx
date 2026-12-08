@@ -91,7 +91,7 @@ export const CheenaPrintView: React.FC<Props> = ({ chart, birth }) => {
                 {deg(p.degree_in_sign)}
               </td>
               <td style={{ padding: "4px" }}>
-                {p.nakshatra ? `${p.nakshatra}${p.pada ? ` (${num(p.pada)})` : ""}` : "—"}
+                {p.nakshatra ? `${p.nakshatra}${p.pada ? ` (${num(p.pada)})` : ""}` : "-"}
               </td>
               <td style={{ padding: "4px", fontVariantNumeric: "tabular-nums" }}>{num(p.house)}</td>
             </tr>

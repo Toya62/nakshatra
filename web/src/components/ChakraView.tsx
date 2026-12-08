@@ -245,7 +245,7 @@ export const ChakraView: React.FC<Props> = ({ birth }: Props) => {
           <span style={{ fontSize: "var(--type-label)", color: "var(--text-low)" }}>{num(report.ghatchakra.length)} {t.chakras.housesCount}</span>
         </div>
         {/* The rulers are weekday lords cycled from the Ghati Lagna, not the
-            sign lords — say so plainly, and show the inputs the wheel was
+            sign lords: say so plainly, and show the inputs the wheel was
             derived from so the user can verify them. */}
         <p style={{ color: "var(--text-muted)", fontSize: "var(--type-label)", lineHeight: 1.5, margin: "0 0 var(--space-3)" }}>
           {t.chakras.ghatchakraNote}

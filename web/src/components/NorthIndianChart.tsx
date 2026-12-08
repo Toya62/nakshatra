@@ -183,7 +183,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
 
   // Chamber geometry: true triangle centroids (1/3 from flat edge) & symmetrical inner-corner sign anchors
   const chambers = [
-    // House 1 (Top diamond — Kendra & Trikona)
+    // House 1 (Top diamond: Kendra & Trikona)
     {
       house: 1,
       polygon: `${cx},0 130,130 ${cx},${cy} 390,130`,
@@ -199,7 +199,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       signPos: { x: 130, y: 108 },
       type: "regular" as const,
     },
-    // House 3 (Left-upper triangle — Upachaya)
+    // House 3 (Left-upper triangle: Upachaya)
     {
       house: 3,
       polygon: `0,0 0,${cy} 130,130`,
@@ -207,7 +207,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       signPos: { x: 108, y: 130 },
       type: "upachaya" as const,
     },
-    // House 4 (Left diamond — Kendra)
+    // House 4 (Left diamond: Kendra)
     {
       house: 4,
       polygon: `0,${cy} 130,130 ${cx},${cy} 130,390`,
@@ -215,7 +215,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       signPos: { x: 234, y: 264 },
       type: "kendra" as const,
     },
-    // House 5 (Left-lower triangle — Trikona)
+    // House 5 (Left-lower triangle: Trikona)
     {
       house: 5,
       polygon: `0,${cy} 0,${h} 130,390`,
@@ -223,7 +223,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       signPos: { x: 108, y: 390 },
       type: "trikona" as const,
     },
-    // House 6 (Bottom-left triangle — Dusthana)
+    // House 6 (Bottom-left triangle: Dusthana)
     {
       house: 6,
       polygon: `0,${h} ${cx},${h} 130,390`,
@@ -231,7 +231,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       signPos: { x: 130, y: 412 },
       type: "dusthana" as const,
     },
-    // House 7 (Bottom diamond — Kendra)
+    // House 7 (Bottom diamond: Kendra)
     {
       house: 7,
       polygon: `${cx},${h} 130,390 ${cx},${cy} 390,390`,
@@ -239,7 +239,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       signPos: { x: cx, y: 294 },
       type: "kendra" as const,
     },
-    // House 8 (Bottom-right triangle — Dusthana)
+    // House 8 (Bottom-right triangle: Dusthana)
     {
       house: 8,
       polygon: `${cx},${h} ${w},${h} 390,390`,
@@ -247,7 +247,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       signPos: { x: 390, y: 412 },
       type: "dusthana" as const,
     },
-    // House 9 (Right-lower triangle — Trikona)
+    // House 9 (Right-lower triangle: Trikona)
     {
       house: 9,
       polygon: `${w},${cy} ${w},${h} 390,390`,
@@ -255,7 +255,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       signPos: { x: 412, y: 390 },
       type: "trikona" as const,
     },
-    // House 10 (Right diamond — Kendra)
+    // House 10 (Right diamond: Kendra)
     {
       house: 10,
       polygon: `${w},${cy} 390,130 ${cx},${cy} 390,390`,
@@ -263,7 +263,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       signPos: { x: 286, y: 264 },
       type: "kendra" as const,
     },
-    // House 11 (Right-upper triangle — Upachaya)
+    // House 11 (Right-upper triangle: Upachaya)
     {
       house: 11,
       polygon: `${w},${cy} ${w},0 390,130`,
@@ -271,7 +271,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       signPos: { x: 412, y: 130 },
       type: "upachaya" as const,
     },
-    // House 12 (Top-right triangle — Dusthana)
+    // House 12 (Top-right triangle: Dusthana)
     {
       house: 12,
       polygon: `260,0 ${w},0 390,130`,
@@ -375,7 +375,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           );
         })}
 
-        {/* 2. Structural Kundali Lines (Background Grid — Never Slices Across Planets) */}
+        {/* 2. Structural Kundali Lines (Background Grid: Never Slices Across Planets) */}
         {/* Two Main Cross Diagonals */}
         <line x1="0" y1="0" x2={w} y2={h} stroke="var(--gold-border)" strokeWidth="1.6" pointerEvents="none" />
         <line x1="0" y1={h} x2={w} y2="0" stroke="var(--gold-border)" strokeWidth="1.6" pointerEvents="none" />

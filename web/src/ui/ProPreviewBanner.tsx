@@ -36,8 +36,8 @@ export const ProPreviewBanner: React.FC<ProPreviewBannerProps> = ({
           <Crown size={15} color="var(--accent)" aria-hidden="true" />
           <span>
             {isNe
-              ? `${featureName} — नमूना पूर्वावलोकन`
-              : `${featureName} — Preview (first 3 rows)`}
+              ? `${featureName}: नमूना पूर्वावलोकन`
+              : `${featureName}: Preview (first 3 rows)`}
           </span>
         </div>
         <p style={{ margin: 0, fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>

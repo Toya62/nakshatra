@@ -167,8 +167,8 @@ export const LandingHome: React.FC<Props> = ({
             </h1>
             <p style={{ margin: 0, fontSize: "var(--type-small)", color: "var(--text-mid)", maxWidth: "56ch" }}>
               {isNe
-                ? "लग्न, नवांश, षड्बल, के.पी. र विंशोत्तरी दशा — बिना साइन-इन तुरुन्तै हेर्नुहोस्।"
-                : "KP, Shadbala, Bhava Chalit, Ashtakavarga, and Vimshottari Dashas computed via Swiss Ephemeris — free to try with no sign-up."}
+                ? "लग्न, नवांश, षड्बल, के.पी. र विंशोत्तरी दशा: बिना साइन-इन तुरुन्तै हेर्नुहोस्।"
+                : "KP, Shadbala, Bhava Chalit, Ashtakavarga, and Vimshottari Dashas computed via Swiss Ephemeris: free to try with no sign-up."}
             </p>
           </div>
 

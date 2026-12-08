@@ -103,7 +103,7 @@ export const KalsarpView: React.FC<Props> = ({ birth }: Props) => {
         <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
           <Clock size={32} color="var(--gold-vivid)" className="spin" style={{ margin: "0 auto var(--space-3)" }} />
           <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)", marginBottom: "var(--space-1)" }}>
-            Analyzing Rahu–Ketu Axis…
+            Analyzing Rahu–Ketu Axis...
           </h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
             Checking whether all seven classical Grahas fall within the Kalsarp arc.
@@ -143,7 +143,7 @@ export const KalsarpView: React.FC<Props> = ({ birth }: Props) => {
               {t.kalsarp.subtitle}
             </p>
             <div style={{ marginTop: "var(--space-3)", fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
-              {lang === "ne" ? "राहु" : "Rahu"}: {lang === "ne" ? (t.zodiac.signs[report.rahu_sign as keyof typeof t.zodiac.signs] || report.rahu_sign) : report.rahu_sign} ({lang === "ne" ? `भाव ${num(report.rahu_house)}` : `House ${report.rahu_house}`}) • {lang === "ne" ? "केतु" : "Ketu"}: {lang === "ne" ? (t.zodiac.signs[report.ketu_sign as keyof typeof t.zodiac.signs] || report.ketu_sign) : report.ketu_sign} ({lang === "ne" ? `भाव ${num(report.ketu_house)}` : `House ${report.ketu_house}`}) • {t.kalsarp.axisArc}: {report.axis_arc_degrees ? `${num(report.axis_arc_degrees.toFixed(2))}°` : "—"}
+              {lang === "ne" ? "राहु" : "Rahu"}: {lang === "ne" ? (t.zodiac.signs[report.rahu_sign as keyof typeof t.zodiac.signs] || report.rahu_sign) : report.rahu_sign} ({lang === "ne" ? `भाव ${num(report.rahu_house)}` : `House ${report.rahu_house}`}) • {lang === "ne" ? "केतु" : "Ketu"}: {lang === "ne" ? (t.zodiac.signs[report.ketu_sign as keyof typeof t.zodiac.signs] || report.ketu_sign) : report.ketu_sign} ({lang === "ne" ? `भाव ${num(report.ketu_house)}` : `House ${report.ketu_house}`}) • {t.kalsarp.axisArc}: {report.axis_arc_degrees ? `${num(report.axis_arc_degrees.toFixed(2))}°` : "-"}
             </div>
           </div>
 

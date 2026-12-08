@@ -153,7 +153,7 @@ export const KpView: React.FC<KpViewProps> = ({ chart }) => {
                   <tr key={planet}>
                     <td style={{ fontWeight: 600, color: "var(--text-high)" }}>{planet}</td>
                     <td className="data-mono">
-                      {Array.isArray(houses) && houses.length > 0 ? houses.map((h) => `H${h}`).join(", ") : "—"}
+                      {Array.isArray(houses) && houses.length > 0 ? houses.map((h) => `H${h}`).join(", ") : "-"}
                     </td>
                   </tr>
                 ))}

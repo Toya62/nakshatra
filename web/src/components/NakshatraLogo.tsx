@@ -9,7 +9,7 @@ interface Props {
 }
 
 /**
- * NakshatraLogo — Kundali Surya-Bindu & Navagraha Orbit Emblem
+ * NakshatraLogo: Kundali Surya-Bindu & Navagraha Orbit Emblem
  * Dual-theme aware vector mark with React.useId()-scoped SVG defs
  * so multiple simultaneous mounts (Navbar + Sidebar) never collide.
  */

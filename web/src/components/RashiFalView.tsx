@@ -120,7 +120,7 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
         <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
           <Clock size={32} color="var(--gold-vivid)" className="spin" style={{ margin: "0 auto var(--space-3)" }} />
           <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)", marginBottom: "var(--space-1)" }}>
-            Casting Rashi Fal…
+            Casting Rashi Fal...
           </h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
             Reading transits from Chandra Lagna.
@@ -248,11 +248,11 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
           <div style={{ display: "grid", gap: "var(--space-2)" }}>
             <strong>{lang === "ne" ? "अनुकूल ग्रहहरू:" : "Supportive Transits:"}</strong>
             <span style={{ color: "var(--emerald)" }}>
-              {favourable.map((g) => `${g.planet} (H${g.house_from_moon})`).join(", ") || "—"}
+              {favourable.map((g) => `${g.planet} (H${g.house_from_moon})`).join(", ") || "-"}
             </span>
             <strong>{lang === "ne" ? "सावधान रहनुपर्ने ग्रहहरू:" : "Challenging Transits:"}</strong>
             <span style={{ color: "var(--rose)" }}>
-              {challenging.map((g) => `${g.planet} (H${g.house_from_moon})`).join(", ") || "—"}
+              {challenging.map((g) => `${g.planet} (H${g.house_from_moon})`).join(", ") || "-"}
             </span>
           </div>
         </div>

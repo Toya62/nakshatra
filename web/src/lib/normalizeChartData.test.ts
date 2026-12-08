@@ -6,7 +6,7 @@ import { buildFormattedChartExport } from "./exportChartJson.ts";
 
 // Raw `/chart` payload exactly as the backend returns it (see
 // nakshatra/core.py): birth input under `birth_data`, ayanamsa as a plain
-// string plus a numeric `ayanamsa_value` — not the `birth` /
+// string plus a numeric `ayanamsa_value`: not the `birth` /
 // `ayanamsa: { name, value }` shape the frontend `ChartData` type declares.
 // Synthetic fixture only: not a real person's chart. Values are arbitrary
 // and chosen so the assertions below stay readable.

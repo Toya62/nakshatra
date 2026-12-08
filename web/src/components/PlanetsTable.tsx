@@ -124,7 +124,7 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
         </button>
       </div>
 
-      {/* Table — no fixed min-width: the 8 columns fit the data rail without
+      {/* Table: no fixed min-width: the 8 columns fit the data rail without
           a horizontal scrollbar. Nakshatra wraps; padding is compact. */}
       <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
         <table
@@ -223,7 +223,7 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
                     {lang === "ne" ? `भाव ${num(b.house)}` : `H${b.house}`}
                   </td>
 
-                  {/* Nakshatra — wraps instead of forcing the table wider */}
+                  {/* Nakshatra: wraps instead of forcing the table wider */}
                   <td style={{ padding: "7px 6px", color: "var(--text-high)", lineHeight: 1.3 }}>
                     {lang === "ne" ? (t.nakshatras[b.nakshatra as keyof typeof t.nakshatras] || b.nakshatra) : b.nakshatra}
                   </td>
@@ -245,7 +245,7 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
                   <td style={{ padding: "7px 6px", whiteSpace: "nowrap" }}>
                     <div style={{ display: "inline-flex", alignItems: "center", gap: "4px", flexWrap: "wrap" }}>
                       {b.name === "Ascendant" ? (
-                        <span style={{ color: "var(--text-low)" }}>—</span>
+                        <span style={{ color: "var(--text-low)" }}>-</span>
                       ) : b.name === "Rahu" || b.name === "Ketu" ? (
                         <span className="badge badge-gold">{lang === "ne" ? "सदैव वक्री" : "Always Retro"}</span>
                       ) : b.retrograde ? (
