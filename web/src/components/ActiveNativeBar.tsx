@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Bookmark, Edit3, FileText, Plus, Trash2, X } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
@@ -39,16 +39,23 @@ export const ActiveNativeBar: React.FC<Props> = ({
   const [addingSave, setAddingSave] = useState(false);
   const [saveLabel, setSaveLabel] = useState("");
   const [saving, setSaving] = useState(false);
+  const autoLoadedUserRef = useRef<string | null>(null);
 
   const loadSaved = useCallback(async () => {
     if (!user) {
       setSavedCharts([]);
       setSelectedSavedId("");
+      autoLoadedUserRef.current = null;
       return;
     }
     const items = await fetchSavedCharts();
     setSavedCharts(items);
-  }, [user]);
+    if (items.length > 0 && autoLoadedUserRef.current !== user.id && onSelectChart) {
+      autoLoadedUserRef.current = user.id;
+      setSelectedSavedId(items[0].id);
+      onSelectChart(items[0].birth);
+    }
+  }, [user, onSelectChart]);
 
   useEffect(() => {
     loadSaved();
