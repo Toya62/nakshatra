@@ -54,9 +54,9 @@ def _nakshatra_progress(moon_lon: float) -> tuple[int, float]:
 
 def _find_active(periods: list[dict[str, Any]], now_str: str) -> dict[str, Any] | None:
     for p in periods:
-        if p["start"] <= now_str <= p["end"]:
+        if p["start"] <= now_str < p["end"]:
             return p
-    return periods[0] if periods else None
+    return periods[-1] if (periods and now_str >= periods[-1]["end"]) else (periods[0] if periods else None)
 
 
 def calculate_yogini_dasha(

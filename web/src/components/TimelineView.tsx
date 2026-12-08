@@ -505,7 +505,8 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
                   const isCurrentPd =
                     dashas?.current_md?.lord === resolvedMd?.lord &&
                     dashas?.current_ad?.lord === resolvedAd.lord &&
-                    dashas?.current_pd?.lord === pd.lord;
+                    dashas?.current_pd?.lord === pd.lord &&
+                    (!dashas?.current_pd?.start || dashas.current_pd.start.slice(0, 10) === pd.start.slice(0, 10));
 
                   return (
                     <div
