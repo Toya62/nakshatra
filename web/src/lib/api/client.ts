@@ -15,6 +15,7 @@ export function formatFetchError(err: unknown, label: string): string {
 
 export function getClientHeaders(extra: Record<string, string> = {}): Record<string, string> {
   const headers: Record<string, string> = {
+    "Content-Type": "application/json",
     ...getTenantHeaders(),
     ...extra,
   };
