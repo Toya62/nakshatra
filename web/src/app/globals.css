@@ -1376,3 +1376,22 @@ button[aria-label*="OpenUI"] {
     display: none !important;
   }
 }
+
+.obs-input {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-high);
+  font-family: var(--font-sans);
+  font-size: var(--type-small);
+  line-height: 1.4;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.obs-input:focus {
+  outline: none;
+  border-color: var(--gold-primary);
+  box-shadow: 0 0 0 2px var(--gold-dim);
+}

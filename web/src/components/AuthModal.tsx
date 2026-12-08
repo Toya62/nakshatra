@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Lock, Mail, User, X } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, User, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 declare global {
@@ -28,6 +28,7 @@ export const AuthModal: React.FC = () => {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
@@ -198,7 +199,7 @@ export const AuthModal: React.FC = () => {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="input-field"
+                className="obs-input"
               />
             </label>
           )}
@@ -213,7 +214,7 @@ export const AuthModal: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="input-field"
+              className="obs-input"
             />
           </label>
 
@@ -221,15 +222,36 @@ export const AuthModal: React.FC = () => {
             <span style={{ color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "6px" }}>
               <Lock size={13} aria-hidden="true" /> Password
             </span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
-              className="input-field"
-            />
+            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className="obs-input"
+                style={{ paddingRight: "38px" }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                style={{
+                  position: "absolute",
+                  right: "8px",
+                  background: "transparent",
+                  border: "none",
+                  color: "var(--text-low)",
+                  cursor: "pointer",
+                  padding: "4px",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                {showPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+              </button>
+            </div>
           </label>
 
           {error && (

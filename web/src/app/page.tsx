@@ -284,7 +284,7 @@ export default function Home() {
           onOpenCheena={handlePrintCheena}
         />
 
-        {(route.workspace === "kundali" || !chartData) && (
+        {!chartData && (
           <ObservatoryHero
             chartData={chartData}
             onEditBirth={() => setShowBirthEditor(true)}
@@ -315,22 +315,23 @@ export default function Home() {
           <div
             className="card"
             style={{
-              padding: "var(--space-3) var(--space-4)",
-              borderColor: "var(--gold-border)",
+              padding: "var(--space-2) var(--space-4)",
+              borderColor: "var(--border-subtle)",
+              borderLeft: "3px solid var(--gold-primary)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               gap: "var(--space-3)",
               flexWrap: "wrap",
-              fontSize: "var(--type-small)",
+              fontSize: "var(--type-micro)",
             }}
             role="region"
             aria-label="Active period alerts"
           >
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", flex: 1 }}>
+            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)", flex: 1 }}>
               {alerts.map((a) => (
-                <div key={a.kind} style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <strong style={{ color: "var(--gold-bright)" }}>{a.title}</strong>
+                <div key={a.kind} style={{ display: "flex", alignItems: "baseline", gap: "6px", flexWrap: "wrap" }}>
+                  <strong style={{ color: "var(--gold-vivid)" }}>{a.title}:</strong>
                   <span style={{ color: "var(--text-mid)" }}>{a.detail}</span>
                 </div>
               ))}
