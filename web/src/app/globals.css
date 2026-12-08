@@ -1367,3 +1367,12 @@ button[aria-label*="OpenUI"] {
     display: block !important;
   }
 }
+
+@media (max-width: 768px) {
+  .observatory-hero {
+    grid-template-columns: 1fr !important;
+  }
+  .observatory-hero-dial {
+    display: none !important;
+  }
+}

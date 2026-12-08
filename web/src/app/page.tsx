@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Sidebar } from "@/components/Sidebar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
+import { ObservatoryHero } from "@/components/ObservatoryHero";
 import { BirthForm } from "@/components/BirthForm";
 import { TodayWorkspace } from "@/components/TodayWorkspace";
 import { KundaliWorkspace } from "@/components/KundaliWorkspace";
@@ -283,29 +284,12 @@ export default function Home() {
           onOpenCheena={handlePrintCheena}
         />
 
-        {!chartData && (
-          <div
-            className="card"
-            style={{
-              padding: 0,
-              overflow: "hidden",
-              borderColor: "var(--gold-border)",
-            }}
-          >
-            <img
-              src="/hero-banner.png"
-              alt="Nakshatra: Classical Jyotish, Engine-Verified Precision"
-              width={1920}
-              height={720}
-              style={{
-                width: "100%",
-                height: "auto",
-                display: "block",
-                aspectRatio: "1920 / 720",
-                objectFit: "cover",
-              }}
-            />
-          </div>
+        {(route.workspace === "kundali" || !chartData) && (
+          <ObservatoryHero
+            chartData={chartData}
+            onEditBirth={() => setShowBirthEditor(true)}
+            onOpenConsult={() => handleWorkspaceChange("consult")}
+          />
         )}
 
         {(showBirthEditor || !chartData) && (
