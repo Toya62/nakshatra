@@ -41,15 +41,15 @@ html[lang="ne"] {
   --type-small:   1.0rem;   /* 16.0px - secondary notes, card descriptions */
   --type-micro:   0.92rem;  /* 14.7px - timestamps, metadata, pill tags */
 
-  /* Surfaces — Swiss Observatory Precision Slate */
-  --bg-void:       #070b14;
-  --bg-base:       #0b1120;
-  --bg-card:       #111827;
-  --bg-card-hover: #162038;
-  --bg-input:      #080d19;
-  --bg-overlay:    rgba(6, 9, 18, 0.94);
-  --bg-subtle:     rgba(255, 255, 255, 0.04);
-  --bg-elevated:   #1a243d;
+  /* Surfaces — Warm Obsidian (no slate/indigo) */
+  --bg-void:       #11100f;
+  --bg-base:       #11100f;
+  --bg-card:       #181715;
+  --bg-card-hover: #1f1d1a;
+  --bg-input:      #141311;
+  --bg-overlay:    rgba(17, 16, 15, 0.92);
+  --bg-subtle:     rgba(255, 255, 255, 0.03);
+  --bg-elevated:   #22201d;
 
   /* Gold — refined burnished sacred brass (matte, no neon glow) */
   --gold-primary: #c5a059;
@@ -172,25 +172,25 @@ html[lang="ne"] {
 
 /* ─── Light Mode Theme Tokens (Sacred Dawn Parchment & Sandalwood) ──────── */
 [data-theme="light"] {
-  /* Surfaces — Warm Sacred Nepali Patrika Parchment */
-  --bg-void:       #f5efe2;
-  --bg-base:       #faf6ee;
-  --bg-card:       #fffdf8;
-  --bg-card-hover: #ffffff;
-  --bg-input:      #f2ead9;
-  --bg-overlay:    rgba(245, 239, 226, 0.90);
-  --bg-subtle:     rgba(120, 53, 15, 0.06);
-  --bg-elevated:   #fffdf8;
+  /* Surfaces — Editorial Vedic Almanac Light Parchment */
+  --bg-void:       #f6f3ec;
+  --bg-base:       #f6f3ec;
+  --bg-card:       #ffffff;
+  --bg-card-hover: #faf8f4;
+  --bg-input:      #f6f3ec;
+  --bg-overlay:    rgba(28, 25, 23, 0.45);
+  --bg-subtle:     rgba(28, 25, 23, 0.03);
+  --bg-elevated:   #ffffff;
 
-  /* Gold — Burnished Brass & Vermilion Accent */
-  --gold-primary: #9a5b13;
-  --gold-vivid:   #9a5b13;
-  --gold-bright:  #78350f;
-  --gold-deep:    #78350f;
-  --gold-dim:     rgba(154, 91, 19, 0.11);
-  --gold-border:  rgba(120, 53, 15, 0.24);
-  --gold-glow:    0 0 24px rgba(154, 91, 19, 0.14);
-  --border-card:  rgba(120, 53, 15, 0.14);
+  /* Accent — Burnished Brass & Terracotta */
+  --gold-primary: #8c6b32;
+  --gold-vivid:   #8c6b32;
+  --gold-bright:  #6e5222;
+  --gold-deep:    #5c4319;
+  --gold-dim:     rgba(140, 107, 50, 0.08);
+  --gold-border:  #e4ddd0;
+  --gold-glow:    none;
+  --border-card:  #e4ddd0;
 
   /* Cyan & Sapphire */
   --cyan-vivid:  #0284c7;

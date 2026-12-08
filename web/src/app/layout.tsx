@@ -96,8 +96,7 @@ export default function RootLayout({
               (function() {
                 try {
                   var savedTheme = localStorage.getItem('nakshatra_theme');
-                  var prefTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                  var theme = savedTheme || prefTheme;
+                  var theme = savedTheme || 'light';
                   document.documentElement.setAttribute('data-theme', theme);
                   var savedLang = localStorage.getItem('nakshatra_language');
                   if (savedLang) {

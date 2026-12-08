@@ -5,7 +5,6 @@ import { Navbar } from "@/components/Navbar";
 import { Sidebar } from "@/components/Sidebar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
 import { LagnaBoundaryBanner } from "@/components/LagnaBoundaryBanner";
-import { ObservatoryHero } from "@/components/ObservatoryHero";
 import { BirthForm } from "@/components/BirthForm";
 import { TodayWorkspace } from "@/components/TodayWorkspace";
 import { KundaliWorkspace } from "@/components/KundaliWorkspace";
@@ -268,12 +267,12 @@ export default function Home() {
       <main
         className="app-main fade-up"
         style={{
-          padding: "var(--space-5)",
+          padding: "var(--space-6)",
           maxWidth: "1440px",
           width: "100%",
           display: "flex",
           flexDirection: "column",
-          gap: "var(--space-4)",
+          gap: "var(--space-6)",
         }}
         key={route.workspace}
       >
@@ -292,14 +291,6 @@ export default function Home() {
           onTestBirthTime={handleCalculateChart}
           onEditBirth={() => setShowBirthEditor(true)}
         />
-
-        {route.workspace === "kundali" && (
-          <ObservatoryHero
-            chartData={chartData}
-            onEditBirth={() => setShowBirthEditor(true)}
-            onOpenConsult={() => handleWorkspaceChange("consult")}
-          />
-        )}
 
         {(showBirthEditor || !chartData) && (
           <BirthForm

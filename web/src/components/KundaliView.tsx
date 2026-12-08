@@ -107,34 +107,44 @@ export const KundaliView: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Varga Selector Strip — wraps to a second row so all 16 divisionals
-          stay visible; the previous horizontal scroll hid D30/D40/D45/D60
-          behind an invisible scrollbar. */}
+      {/* Varga Selector: 3 quick-tabs (D1, D9, D10) + compact dropdown for D2-D60 */}
       <div
-        className="varga-strip"
         style={{
           display: "flex",
           alignItems: "center",
-          flexWrap: "wrap",
-          gap: "var(--space-1)",
-          maxWidth: "100%",
-          width: "100%",
-          padding: "4px 2px",
+          justifyContent: "space-between",
+          gap: "var(--space-2)",
+          padding: "2px 0",
         }}
         aria-label="Divisional chart selector"
       >
-        <Layers size={13} color="var(--text-low)" aria-hidden="true" style={{ flexShrink: 0, marginRight: "4px" }} />
-        {VARGAS.map((v) => (
-          <button
-            key={v}
-            onClick={() => onVargaChange(v)}
-            className={`chip${selectedVarga === v ? " active" : ""}`}
-            style={{ flexShrink: 0, padding: "3px 8px", fontSize: "var(--type-micro)" }}
-            aria-pressed={selectedVarga === v}
-          >
-            {v}
-          </button>
-        ))}
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          {(["D1", "D9", "D10"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => onVargaChange(v)}
+              className={`chip${selectedVarga === v ? " active" : ""}`}
+              style={{ padding: "4px 10px", fontSize: "var(--type-micro)" }}
+              aria-pressed={selectedVarga === v}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        <select
+          aria-label="Select divisional chart"
+          value={selectedVarga}
+          onChange={(e) => onVargaChange(e.target.value)}
+          className="native-btn"
+          style={{ fontSize: "var(--type-micro)", padding: "4px 10px" }}
+        >
+          {VARGAS.map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Render North Indian Chart */}
