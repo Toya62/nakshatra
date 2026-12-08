@@ -181,12 +181,37 @@ export const AuthModal: React.FC = () => {
           </button>
         </div>
 
-        {googleClientId && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "center" }}>
+          {googleClientId ? (
             <div ref={googleBtnRef} />
-            <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>or continue with email</div>
-          </div>
-        )}
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                setError(
+                  "Google Sign-In needs NEXT_PUBLIC_GOOGLE_CLIENT_ID and GOOGLE_OAUTH_CLIENT_ID configured.",
+                )
+              }
+              className="native-btn"
+              style={{
+                width: "100%",
+                padding: "9px 12px",
+                justifyContent: "center",
+                gap: "8px",
+                fontWeight: 600,
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
+                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z" />
+                <path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z" />
+                <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z" />
+              </svg>
+              <span>{mode === "login" ? "Continue with Google" : "Sign up with Google"}</span>
+            </button>
+          )}
+          <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>or continue with email</div>
+        </div>
 
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
           {mode === "register" && (
