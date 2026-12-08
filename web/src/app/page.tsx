@@ -188,17 +188,8 @@ export default function Home() {
         apiStatus={apiStatus}
         mobileMenuOpen={mobileMenuOpen}
         onToggleMobile={() => setMobileMenuOpen((v) => !v)}
-        onToggleSlim={handleToggleSlim}
-        sidebarSlim={sidebarSlim}
-      />
-
-      <Sidebar
         activeWorkspace={route.workspace}
         onWorkspaceChange={handleWorkspaceChange}
-        slim={sidebarSlim}
-        onToggleSlim={handleToggleSlim}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
       <main
@@ -207,6 +198,7 @@ export default function Home() {
           padding: "var(--space-6)",
           maxWidth: "1440px",
           width: "100%",
+          margin: "0 auto",
           display: "flex",
           flexDirection: "column",
           gap: "var(--space-6)",
