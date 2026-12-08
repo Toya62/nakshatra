@@ -151,7 +151,14 @@ test("buildFormattedChartExport windows the dasha trees to 2018-2035", () => {
       // Entirely after the window: dropped.
       { lord: "Venus", start: "2040-09-22 04:53:00", end: "2060-09-22 04:53:00", subs: [] },
     ],
-    current_md: { lord: "Mercury", start: "2016-09-22 04:53:00", end: "2033-09-22 04:53:00" },
+    current_md: {
+      lord: "Mercury",
+      start: "2016-09-22 04:53:00",
+      end: "2033-09-22 04:53:00",
+      subs: [
+        { lord: "Mercury", start: "2017-09-22 04:53:00", end: "2019-09-22 04:53:00" },
+      ],
+    },
   };
 
   const chart: ChartData = {
@@ -218,7 +225,23 @@ test("buildFormattedChartExport windows the dasha trees to 2018-2035", () => {
           { lord: "Pingala", start: "2030-05-22 04:53:00", end: "2036-05-22 04:53:00" },
         ],
       },
-      tribhagi: {
+      tribhagi_balanced: {
+        system: "Tribhagi",
+        current_md: {
+          lord: "Ketu",
+          start: "2033-09-22 04:53:00",
+          end: "2040-09-22 04:53:00",
+          subs: [
+            { lord: "Ketu", start: "2033-09-22 04:53:00", end: "2034-09-22 04:53:00" },
+          ],
+        },
+        mahadashas: [
+          { lord: "Sun", start: "1997-05-22 04:53:00", end: "2005-05-22 04:53:00" },
+          { lord: "Ketu", start: "2033-09-22 04:53:00", end: "2040-09-22 04:53:00" },
+          { lord: "Moon", start: "2048-07-10 04:53:00", end: "2055-07-10 04:53:00" },
+        ],
+      },
+      tribhagi_unbalanced: {
         system: "Tribhagi",
         mahadashas: [
           { lord: "Sun", start: "2050-01-01 00:00:00", end: "2060-01-01 00:00:00" },
@@ -238,22 +261,39 @@ test("buildFormattedChartExport windows the dasha trees to 2018-2035", () => {
     vim.mahadashas[0].subs?.map((s) => s.lord),
     ["Mercury", "Ketu"]
   );
-  // Current-period pointers are preserved, not windowed away.
+  // Current-period pointers are preserved, not windowed away, but their
+  // subs tree is not repeated in the export (it already lives in mahadashas).
   assert.equal(vim.current_md?.lord, "Mercury");
+  assert.equal(vim.current_md?.subs, undefined);
   // The input chart is not mutated.
   assert.equal(dashas.mahadashas.length, 3);
   assert.equal(dashas.mahadashas[1].subs?.length, 3);
+  assert.equal(dashas.current_md?.subs?.length, 1);
 
-  // Extended: Yogini keeps only the overlapping MD, Tribhagi keeps none.
+  // Extended: Yogini keeps only the overlapping MD. The real backend keys
+  // are tribhagi_balanced / tribhagi_unbalanced, not "tribhagi": the
+  // balanced tree keeps only the MD overlapping the window (the Moon MD
+  // from 2048 is dropped), the unbalanced tree keeps none, and the
+  // balanced current_md loses its repeated subs tree.
   const extended = out.dashas.extended as {
     yogini: { mahadashas: Array<{ lord: string }> };
-    tribhagi: { mahadashas: Array<{ lord: string }> };
+    tribhagi_balanced: {
+      mahadashas: Array<{ lord: string }>;
+      current_md?: { lord: string; subs?: unknown };
+    };
+    tribhagi_unbalanced: { mahadashas: Array<{ lord: string }> };
   };
   assert.deepEqual(
     extended.yogini.mahadashas.map((m) => m.lord),
     ["Pingala"]
   );
-  assert.deepEqual(extended.tribhagi.mahadashas, []);
+  assert.deepEqual(
+    extended.tribhagi_balanced.mahadashas.map((m) => m.lord),
+    ["Ketu"]
+  );
+  assert.equal(extended.tribhagi_balanced.current_md?.lord, "Ketu");
+  assert.equal(extended.tribhagi_balanced.current_md?.subs, undefined);
+  assert.deepEqual(extended.tribhagi_unbalanced.mahadashas, []);
 
   // windowDashaPeriods tolerates missing input.
   assert.deepEqual(windowDashaPeriods(null), []);
