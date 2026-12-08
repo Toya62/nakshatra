@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px;
+    height: 720px;
+    overflow: hidden;
+    background: #090d16;
+    color: #f3efe6;
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas {
+    position: relative;
+    width: 1920px;
+    height: 720px;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #d8b26e;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #c5a059;
+    display: inline-block;
+  }
+  h1 {
+    font-family: 'Cinzel', Georgia, serif;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.12;
+    color: #f7f3ea;
+  }
+  .sub {
+    font-size: 21px;
+    line-height: 1.55;
+    color: #b7c0d1;
+    max-width: 680px;
+  }
+  .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    color: #8f9bb0;
+    letter-spacing: 0.04em;
+  }
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    height: 52px;
+    padding: 0 28px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #d8b26e 0%, #c5a059 55%, #a87f34 100%);
+    color: #090d16;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    border: 1px solid #f0d59e;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand-name {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #f0d59e;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+
+<body>
+<div class="canvas" style="background: radial-gradient(circle at 77% 50%, rgba(216,178,110,0.12) 0%, rgba(12,18,34,0.92) 48%, #090d16 100%);">
+  <svg width="1920" height="720" viewBox="0 0 1920 720" style="position:absolute;inset:0;pointer-events:none;">
+    
+      <rect x="1270" y="150" width="420" height="420" stroke="#c5a059" stroke-opacity="0.36" stroke-width="1.5" fill="none"/>
+      <line x1="1270" y1="150" x2="1690" y2="570" stroke="#c5a059" stroke-opacity="0.25" stroke-width="1.2"/>
+      <line x1="1690" y1="150" x2="1270" y2="570" stroke="#c5a059" stroke-opacity="0.25" stroke-width="1.2"/>
+      <polygon points="1480,150 1690,360 1480,570 1270,360" stroke="#f0d59e" stroke-opacity="0.52" stroke-width="1.6" fill="rgba(197,160,89,0.03)"/>
+      <circle cx="1480" cy="360" r="326" stroke="#c5a059" stroke-opacity="0.24" stroke-width="1.2" fill="none"/>
+      <circle cx="1480" cy="360" r="294" stroke="#c5a059" stroke-opacity="0.16" stroke-width="1" fill="none"/>
+      <line x1="1780.0" y1="360.0" x2="1806.0" y2="360.0" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1791.9" y1="396.5" x2="1803.8" y2="397.8" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1771.9" y1="429.2" x2="1797.2" y2="435.2" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1775.1" y1="467.4" x2="1786.3" y2="471.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1748.1" y1="494.6" x2="1771.3" y2="506.3" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1742.3" y1="532.5" x2="1752.4" y2="539.1" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1709.8" y1="552.8" x2="1729.7" y2="569.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1695.5" y1="588.4" x2="1703.7" y2="597.1" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1659.1" y1="600.6" x2="1674.7" y2="621.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1637.0" y1="631.9" x2="1643.0" y2="642.3" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1598.8" y1="635.5" x2="1609.1" y2="659.3" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1570.1" y1="660.8" x2="1573.5" y2="672.3" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1532.1" y1="655.4" x2="1536.6" y2="681.0" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1498.3" y1="673.5" x2="1499.0" y2="685.4" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1462.6" y1="659.5" x2="1461.0" y2="685.4" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1425.5" y1="669.2" x2="1423.4" y2="681.0" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1394.0" y1="647.4" x2="1386.5" y2="672.3" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1355.6" y1="648.3" x2="1350.9" y2="659.3" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1330.0" y1="619.8" x2="1317.0" y2="642.3" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1292.5" y1="611.9" x2="1285.3" y2="621.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1274.1" y1="578.2" x2="1256.3" y2="597.1" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1239.5" y1="561.8" x2="1230.3" y2="569.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1229.4" y1="524.9" x2="1207.6" y2="539.1" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1199.4" y1="500.9" x2="1188.7" y2="506.3" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1198.1" y1="462.6" x2="1173.7" y2="471.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1174.5" y1="432.4" x2="1162.8" y2="435.2" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1182.0" y1="394.8" x2="1156.2" y2="397.8" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1166.0" y1="360.0" x2="1154.0" y2="360.0" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1182.0" y1="325.2" x2="1156.2" y2="322.2" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1174.5" y1="287.6" x2="1162.8" y2="284.8" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1198.1" y1="257.4" x2="1173.7" y2="248.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1199.4" y1="219.1" x2="1188.7" y2="213.7" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1229.4" y1="195.1" x2="1207.6" y2="180.9" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1239.5" y1="158.2" x2="1230.3" y2="150.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1274.1" y1="141.8" x2="1256.3" y2="122.9" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1292.5" y1="108.1" x2="1285.3" y2="98.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1330.0" y1="100.2" x2="1317.0" y2="77.7" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1355.6" y1="71.7" x2="1350.9" y2="60.7" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1394.0" y1="72.6" x2="1386.5" y2="47.7" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1425.5" y1="50.8" x2="1423.4" y2="39.0" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1462.6" y1="60.5" x2="1461.0" y2="34.6" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1498.3" y1="46.5" x2="1499.0" y2="34.6" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1532.1" y1="64.6" x2="1536.6" y2="39.0" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1570.1" y1="59.2" x2="1573.5" y2="47.7" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1598.8" y1="84.5" x2="1609.1" y2="60.7" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1637.0" y1="88.1" x2="1643.0" y2="77.7" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1659.1" y1="119.4" x2="1674.7" y2="98.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1695.5" y1="131.6" x2="1703.7" y2="122.9" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1709.8" y1="167.2" x2="1729.7" y2="150.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1742.3" y1="187.5" x2="1752.4" y2="180.9" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1748.1" y1="225.4" x2="1771.3" y2="213.7" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1775.1" y1="252.6" x2="1786.3" y2="248.5" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1771.9" y1="290.8" x2="1797.2" y2="284.8" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/><line x1="1791.9" y1="323.5" x2="1803.8" y2="322.2" stroke="#d8b26e" stroke-opacity="0.38" stroke-width="1.2"/>
+    
+    <line x1="110" y1="138" x2="960" y2="138" stroke="#c5a059" stroke-opacity="0.28" stroke-width="1"/>
+    <line x1="110" y1="582" x2="960" y2="582" stroke="#c5a059" stroke-opacity="0.28" stroke-width="1"/>
+  </svg>
+  <div style="position:relative;z-index:2;height:100%;padding:64px 110px;display:flex;flex-direction:column;justify-content:space-between;">
+    <div class="brand-row">
+      <svg width="52" height="52" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+  <title>Nakshatra Emblem</title>
+  <defs>
+    <linearGradient id="bronze" x1="32" y1="32" x2="224" y2="224" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8C5315" />
+      <stop offset="50%" stop-color="#C68B45" />
+      <stop offset="100%" stop-color="#7D4810" />
+    </linearGradient>
+    <radialGradient id="bead" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#E6B97A" />
+      <stop offset="55%" stop-color="#A86B24" />
+      <stop offset="100%" stop-color="#6B3D0B" />
+    </radialGradient>
+    <!-- Mask so back orbit stops behind Surya and front orbit has crisp gap over Surya -->
+    <mask id="sun-depth">
+      <rect width="256" height="256" fill="white" />
+      <ellipse cx="128" cy="128" rx="80" ry="33" transform="rotate(-34 128 128)" stroke="black" stroke-width="10" stroke-dasharray="190 400" stroke-dashoffset="-15" />
+    </mask>
+    <mask id="orbit-back">
+      <rect width="256" height="256" fill="white" />
+      <!-- Hide orbit where it passes behind upper-left of Surya -->
+      <path d="M 85 88 L 155 88 L 145 125 L 85 125 Z" fill="black" />
+    </mask>
+  </defs>
+
+  <!-- Outer double square frame + 4 corner dots -->
+  <rect x="32" y="32" width="192" height="192" stroke="url(#bronze)" stroke-width="3.2" />
+  <rect x="40" y="40" width="176" height="176" stroke="url(#bronze)" stroke-width="2.2" />
+  <circle cx="32" cy="32" r="4.5" fill="url(#bronze)" />
+  <circle cx="224" cy="32" r="4.5" fill="url(#bronze)" />
+  <circle cx="32" cy="224" r="4.5" fill="url(#bronze)" />
+  <circle cx="224" cy="224" r="4.5" fill="url(#bronze)" />
+
+  <!-- Four corner diagonal ticks -->
+  <line x1="40" y1="40" x2="66" y2="66" stroke="url(#bronze)" stroke-width="2.6" stroke-linecap="round" />
+  <line x1="216" y1="40" x2="190" y2="66" stroke="url(#bronze)" stroke-width="2.6" stroke-linecap="round" />
+  <line x1="216" y1="216" x2="190" y2="190" stroke="url(#bronze)" stroke-width="2.6" stroke-linecap="round" />
+  <line x1="40" y1="216" x2="66" y2="190" stroke="url(#bronze)" stroke-width="2.6" stroke-linecap="round" />
+
+  <!-- Bold Surya-Bindu (☉) with inner solar corona ring -->
+  <g mask="url(#sun-depth)">
+    <circle cx="128" cy="128" r="32" stroke="url(#bronze)" stroke-width="9.5" />
+    <circle cx="128" cy="128" r="21" stroke="url(#bronze)" stroke-width="1.6" opacity="0.65" />
+  </g>
+  <circle cx="128" cy="128" r="7.5" fill="url(#bronze)" />
+
+  <!-- Tilted orbit + 3 planet beads -->
+  <ellipse
+    cx="128"
+    cy="128"
+    rx="80"
+    ry="33"
+    transform="rotate(-34 128 128)"
+    stroke="url(#bronze)"
+    stroke-width="3"
+    mask="url(#orbit-back)"
+  />
+  <circle cx="158.7" cy="77.7" r="7.5" fill="url(#bead)" />
+  <circle cx="196.2" cy="87.5" r="7.5" fill="url(#bead)" />
+  <circle cx="81.5" cy="180.4" r="7.5" fill="url(#bead)" />
+</svg>
+
+      <div>
+        <div class="brand-name">Nakshatra</div>
+        <div class="meta" style="margin-top:2px;">SIDEREAL JYOTISH OBSERVATORY</div>
+      </div>
+    </div>
+    <div style="max-width:840px;display:flex;flex-direction:column;gap:20px;">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>North &amp; South Indian Charts · Navamsha D-9 · Dashamsha D-10</div>
+      <h1 style="font-size:54px;">Your Birth Chart, Mapped to the Second.</h1>
+      <p class="sub">Explore 16 Shodashvarga divisions, Ashtakoota compatibility, Gochara transits, and authentic Dasha timelines without guesswork.</p>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div class="meta">CALCULATION BY SWISS EPHEMERIS · INTERPRETATION CITED TO SCRIPTURE</div>
+      <a class="cta" href="#kundali">Explore Kundali &amp; Dashas →</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -283,6 +283,31 @@ export default function Home() {
           onOpenCheena={handlePrintCheena}
         />
 
+        {!chartData && (
+          <div
+            className="card"
+            style={{
+              padding: 0,
+              overflow: "hidden",
+              borderColor: "var(--gold-border)",
+            }}
+          >
+            <img
+              src="/hero-banner.png"
+              alt="Nakshatra: Classical Jyotish, Engine-Verified Precision"
+              width={1920}
+              height={720}
+              style={{
+                width: "100%",
+                height: "auto",
+                display: "block",
+                aspectRatio: "1920 / 720",
+                objectFit: "cover",
+              }}
+            />
+          </div>
+        )}
+
         {(showBirthEditor || !chartData) && (
           <BirthForm
             initialData={birthData}
