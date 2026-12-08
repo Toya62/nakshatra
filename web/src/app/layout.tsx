@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cinzel, JetBrains_Mono, IBM_Plex_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { ChartProvider } from "@/context/ChartContext";
 import { AuthModal } from "@/components/AuthModal";
 import { PricingModal } from "@/components/PricingModal";
 import "./globals.css";
@@ -111,9 +112,11 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <LanguageProvider>
           <AuthProvider>
-            {children}
-            <AuthModal />
-            <PricingModal />
+            <ChartProvider>
+              {children}
+              <AuthModal />
+              <PricingModal />
+            </ChartProvider>
           </AuthProvider>
         </LanguageProvider>
       </body>
