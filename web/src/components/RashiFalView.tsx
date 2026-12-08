@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Sun, ShieldAlert, Clock, Activity, Calendar } from "lucide-react";
+import { Sun, Clock, Activity, Calendar } from "lucide-react";
 import {
   BirthDataInput,
   GrahaResult,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/types";
 import { fetchRashiFal } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
+import { ErrorRetryState, ReadingModal, SegmentedTabs } from "@/ui";
 
 interface Props {
   birth?: BirthDataInput;
@@ -35,6 +36,8 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState("daily");
+  const [retryNonce, setRetryNonce] = useState(0);
+  const [modalOpen, setModalOpen] = useState(false);
   // The picker must show the date actually being read. It used to start
   // empty ("mm/dd/yyyy") while the header already showed the backend's
   // reference date, so initialise it to local today and keep it in sync
@@ -92,7 +95,7 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [birth, period, referenceDate]);
+  }, [birth, period, referenceDate, retryNonce]);
 
   if (!birth) {
     return (
@@ -130,11 +133,10 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
   if (error || !report) {
     return (
       <div style={{ maxWidth: "var(--size-container)", margin: "0 auto", width: "100%", padding: "var(--space-6)" }}>
-        <div className="card" style={{ padding: "var(--space-6)", borderColor: "var(--rose)" }}>
-          <ShieldAlert size={24} color="var(--rose)" style={{ marginBottom: "var(--space-2)" }} />
-          <h3 style={{ color: "var(--rose)", fontSize: "var(--type-body)", fontWeight: 700 }}>{t.rashiFal.calculationError}</h3>
-          <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>{error || "Unable to compute Rashi Fal."}</p>
-        </div>
+        <ErrorRetryState
+          message={error || "Unable to compute Rashi Fal."}
+          onRetry={() => setRetryNonce((n) => n + 1)}
+        />
       </div>
     );
   }
@@ -162,29 +164,22 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
           <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
               <label style={{ fontSize: "var(--type-label)", color: "var(--text-low)", textTransform: "uppercase" }}>{t.rashiFal.period}</label>
-              <div style={{ display: "flex", gap: "var(--space-1)" }}>
-                {PERIODS.map((p) => {
-                  const label = p.id === "daily" ? t.rashiFal.periods.daily : p.id === "monthly" ? t.rashiFal.periods.monthly : p.id === "yearly" ? t.rashiFal.periods.yearly : p.label;
-                  return (
-                    <button
-                      key={p.id}
-                      onClick={() => setPeriod(p.id)}
-                      style={{
-                        padding: "4px 10px",
-                        borderRadius: "var(--radius-sm)",
-                        border: `1px solid ${period === p.id ? "var(--gold-border)" : "var(--border-subtle)"}`,
-                        background: period === p.id ? "var(--gold-dim)" : "var(--bg-subtle)",
-                        color: period === p.id ? "var(--gold-vivid)" : "var(--text-mid)",
-                        fontSize: "var(--type-micro)",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedTabs
+                ariaLabel={t.rashiFal.period}
+                value={period}
+                onChange={setPeriod}
+                options={PERIODS.map((p) => ({
+                  value: p.id,
+                  label:
+                    p.id === "daily"
+                      ? t.rashiFal.periods.daily
+                      : p.id === "monthly"
+                        ? t.rashiFal.periods.monthly
+                        : p.id === "yearly"
+                          ? t.rashiFal.periods.yearly
+                          : p.label,
+                }))}
+              />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
               <label style={{ fontSize: "var(--type-label)", color: "var(--text-low)", textTransform: "uppercase" }}>{t.rashiFal.referenceDate}</label>
@@ -230,12 +225,38 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
 
       {/* ── Master Synthesis ── */}
       <div className="card" style={{ padding: "var(--space-4) var(--space-5)", background: "linear-gradient(135deg, var(--gold-dim) 0%, var(--bg-card) 100%)", border: "1px solid var(--gold-border)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
-          <Calendar size={16} color="var(--gold-vivid)" />
-          <h4 style={{ fontSize: "var(--type-body)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase", margin: 0 }}>{t.rashiFal.mastersSynthesis}</h4>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+            <Calendar size={16} color="var(--gold-vivid)" />
+            <h4 style={{ fontSize: "var(--type-body)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase", margin: 0 }}>{t.rashiFal.mastersSynthesis}</h4>
+          </div>
+          <button type="button" onClick={() => setModalOpen(true)} className="native-btn native-btn-accent">
+            {lang === "ne" ? "पूरा फल पढ्नुहोस्" : "Read Full Synthesis"}
+          </button>
         </div>
         <div style={{ color: "var(--text-high)", lineHeight: 1.7, fontSize: "var(--type-small)", whiteSpace: "pre-wrap" }}>{report.master_synthesis}</div>
       </div>
+
+      <ReadingModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        eyebrow={`${t.rashiFal.title} · ${report.period_label}`}
+        title={`${report.moon_sign} (${report.reference_date})`}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", fontSize: "var(--type-small)", color: "var(--text-high)", lineHeight: 1.7 }}>
+          <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{report.master_synthesis}</p>
+          <div style={{ display: "grid", gap: "var(--space-2)" }}>
+            <strong>{lang === "ne" ? "अनुकूल ग्रहहरू:" : "Supportive Transits:"}</strong>
+            <span style={{ color: "var(--emerald)" }}>
+              {favourable.map((g) => `${g.planet} (H${g.house_from_moon})`).join(", ") || "—"}
+            </span>
+            <strong>{lang === "ne" ? "सावधान रहनुपर्ने ग्रहहरू:" : "Challenging Transits:"}</strong>
+            <span style={{ color: "var(--rose)" }}>
+              {challenging.map((g) => `${g.planet} (H${g.house_from_moon})`).join(", ") || "—"}
+            </span>
+          </div>
+        </div>
+      </ReadingModal>
 
       {/* ── Graha Results ── */}
       <div className="card" style={{ padding: "var(--space-4) var(--space-5)" }}>

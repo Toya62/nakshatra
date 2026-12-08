@@ -11,6 +11,7 @@ interface Props {
   chart: ChartData;
   selectedVarga: string;
   onVargaChange: (varga: string) => void;
+  showVargaSelector?: boolean;
   size?: number;
 }
 
@@ -23,6 +24,7 @@ export const KundaliView: React.FC<Props> = ({
   chart,
   selectedVarga,
   onVargaChange,
+  showVargaSelector = true,
   size = 520,
 }) => {
   const { lang } = useLanguage();
@@ -63,33 +65,37 @@ export const KundaliView: React.FC<Props> = ({
         }}
         aria-label="Divisional chart controls"
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          {(["D1", "D9", "D10"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => onVargaChange(v)}
-              className={`chip${selectedVarga === v ? " active" : ""}`}
-              style={{ padding: "3px 9px", fontSize: "var(--type-micro)" }}
-              aria-pressed={selectedVarga === v}
-            >
-              {v}
-            </button>
-          ))}
-          <select
-            aria-label="Select divisional chart"
-            value={selectedVarga}
-            onChange={(e) => onVargaChange(e.target.value)}
-            className="native-btn"
-            style={{ fontSize: "var(--type-micro)", padding: "3px 8px", width: "auto" }}
-          >
-            {VARGAS.map((v) => (
-              <option key={v} value={v}>
+        {showVargaSelector ? (
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            {(["D1", "D9", "D10"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => onVargaChange(v)}
+                className={`chip${selectedVarga === v ? " active" : ""}`}
+                style={{ padding: "3px 9px", fontSize: "var(--type-micro)" }}
+                aria-pressed={selectedVarga === v}
+              >
                 {v}
-              </option>
+              </button>
             ))}
-          </select>
-        </div>
+            <select
+              aria-label="Select divisional chart"
+              value={selectedVarga}
+              onChange={(e) => onVargaChange(e.target.value)}
+              className="native-btn"
+              style={{ fontSize: "var(--type-micro)", padding: "3px 8px", width: "auto" }}
+            >
+              {VARGAS.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <span className="badge badge-gold">{selectedVarga}</span>
+        )}
 
         <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
           <button

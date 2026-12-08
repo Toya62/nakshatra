@@ -161,3 +161,25 @@ test("getVargaAscendant/getVargaMoon follow the selected divisional", () => {
   assert.strictEqual(moon.sign, "Aries");
   assert.strictEqual(moon.degreeInSign, 24.9);
 });
+
+test("getVargaPositions keeps Rahu and Ketu opposite in D2 Hora", () => {
+  const d2Chart: ChartData = {
+    ...CHART,
+    vargas: {
+      D2: {
+        Ascendant: "Cancer",
+        Sun: "Leo",
+        Moon: "Cancer",
+        "North Node": "Leo",
+        "South Node": "Aquarius",
+      },
+    },
+  };
+  const rows = getVargaPositions(d2Chart, "D2");
+  const rahu = rows.find((r) => r.name === "Rahu");
+  const ketu = rows.find((r) => r.name === "Ketu");
+  assert.ok(rahu && ketu);
+  assert.strictEqual(rahu.sign, "Leo");
+  assert.strictEqual(ketu.sign, "Aquarius");
+  assert.notStrictEqual(rahu.sign, ketu.sign);
+});

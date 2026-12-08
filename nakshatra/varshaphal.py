@@ -160,10 +160,10 @@ SAHAMS: list[tuple[str, str, str, str, str, str]] = [
     (
         "Punya Saham",
         "Fortune, merit and auspicious results for the year",
-        "Jupiter + Venus − Saturn",
-        "Jupiter",
-        "Venus",
-        "Saturn",
+        "Moon + Ascendant − Sun (day) / Sun + Ascendant − Moon (night)",
+        "Moon",
+        "Ascendant",
+        "Sun",
     ),
     (
         "Jara Saham",
@@ -224,14 +224,29 @@ SAHAMS: list[tuple[str, str, str, str, str, str]] = [
 ]
 
 
-def _compute_saham(chart: ChartData, p1: str, p2: str, p3: str) -> float | None:
+def _body_longitude(chart: ChartData, name: str) -> float | None:
+    if name == "Ascendant":
+        return chart.ascendant.longitude
+    body = _planet_by_name(chart, name)
+    return body.longitude if body else None
+
+
+def _is_day_chart(chart: ChartData) -> bool:
+    sun = _planet_by_name(chart, "Sun")
+    return sun.house in (7, 8, 9, 10, 11, 12) if sun else True
+
+
+def _compute_saham(chart: ChartData, name: str, p1: str, p2: str, p3: str) -> float | None:
     """Saham longitude = (p1 + p2 − p3) mod 360 using Varshaphal chart positions."""
-    b1 = _planet_by_name(chart, p1)
-    b2 = _planet_by_name(chart, p2)
-    b3 = _planet_by_name(chart, p3)
-    if not (b1 and b2 and b3):
+    if name == "Punya Saham" and not _is_day_chart(chart):
+        # Classical Tajika reversal for night births: Sun + Ascendant − Moon
+        p1, p3 = p3, p1
+    l1 = _body_longitude(chart, p1)
+    l2 = _body_longitude(chart, p2)
+    l3 = _body_longitude(chart, p3)
+    if l1 is None or l2 is None or l3 is None:
         return None
-    return (b1.longitude + b2.longitude - b3.longitude) % 360.0
+    return (l1 + l2 - l3) % 360.0
 
 
 # ---------------------------------------------------------------------------
@@ -521,7 +536,7 @@ def calculate_varshaphal(
     # 6. Sahams.
     sahams: list[SahamInfo] = []
     for name, meaning, formula, p1, p2, p3 in SAHAMS:
-        lon = _compute_saham(varsh, p1, p2, p3)
+        lon = _compute_saham(varsh, name, p1, p2, p3)
         if lon is None:
             continue
         sign = get_sign(lon)

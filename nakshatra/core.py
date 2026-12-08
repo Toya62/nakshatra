@@ -1548,7 +1548,12 @@ def calculate_chart(
         planet_lons = {p.name: p.longitude for p in planets}
         planet_lons["Rahu"] = rahu_lon
         planet_lons["Ketu"] = ketu_lon
-        kp_data = build_kp_section(planet_lons, placidus_cusps)
+        kp_data = build_kp_section(
+            planet_lons,
+            placidus_cusps,
+            ayanamsa=ayanamsa.value,
+            house_system="Placidus",
+        )
     except Exception as e:
         logger.warning("Failed to calculate KP section: %s", e)
     try:

@@ -78,3 +78,53 @@ def test_sade_sati_detection():
     assert report.sade_sati is not None
     assert hasattr(report.sade_sati, "is_active")
     assert hasattr(report.sade_sati, "phase")
+
+
+def test_unified_sade_sati_and_double_transit():
+    """F1/F2: Sade Sati and Double Transit share one canonical definition."""
+    from datetime import datetime, timezone
+    from nakshatra.rashi_fal import calculate_rashi_fal
+    from nakshatra.doshas import evaluate_shani_dosha
+    from nakshatra.transits import evaluate_sade_sati_state, compute_double_transit_houses
+
+    active, phase, house = evaluate_sade_sati_state("Capricorn", "Capricorn")
+    assert active is True
+    assert house == 1
+    assert phase == "Peak / Janma Shani (1st from Moon)"
+    assert evaluate_shani_dosha("Capricorn", "Capricorn")["phase"] == phase
+
+    # Saturn in Pisces (11), Jupiter in Cancer (3) -> Saturn aspects {11, 1, 5, 8},
+    # Jupiter aspects {3, 7, 9, 11}; intersection is Pisces (idx 11), house 3 from Capricorn (idx 9).
+    assert compute_double_transit_houses(11, 3, 9) == [3]
+
+    # Rashi Fal uses the same aspect-based Double Transit rule from Moon.
+    rf = calculate_rashi_fal(
+        BirthData(
+            year=1984, month=2, day=17, hour=9, minute=31,
+            latitude=27.7172, longitude=85.3240, timezone="Asia/Kathmandu",
+        ),
+        period="daily",
+        reference_date=datetime(2026, 11, 22, 12, 0, tzinfo=timezone.utc),
+    )
+    assert isinstance(rf.double_transit_houses, list)
+
+
+def test_varshaphal_punya_and_dhana_saham_distinct():
+    """F3: Punya Saham and Dhana Saham must use distinct formulas."""
+    from nakshatra.varshaphal import calculate_varshaphal
+
+    report = calculate_varshaphal(_sample_chart().birth_data, target_year=2026)
+    by_name = {s.name: s for s in report.sahams}
+    assert "Punya Saham" in by_name
+    assert "Dhana Saham" in by_name
+    assert by_name["Punya Saham"].formula != by_name["Dhana Saham"].formula
+    assert by_name["Punya Saham"].longitude != by_name["Dhana Saham"].longitude
+
+
+def test_kp_section_metadata_and_cusp_sub_lords():
+    """F4: KP section includes explicit system metadata and cusp_sub_lords."""
+    chart = _sample_chart()
+    assert chart.kp is not None
+    assert chart.kp["house_system"] == "Placidus"
+    assert chart.kp["ayanamsa"] == chart.ayanamsa.value
+    assert len(chart.kp["cusp_sub_lords"]) == 12

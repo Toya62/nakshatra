@@ -2,6 +2,8 @@
 
 import React from "react";
 import { ChartData, KpPlanetEntry, KpCuspEntry } from "@/lib/types";
+import { Eyebrow, ProPreviewBanner } from "@/ui";
+import { useAuth } from "@/context/AuthContext";
 
 interface KpViewProps {
   chart: ChartData;
@@ -20,9 +22,19 @@ function toArray<T extends Record<string, unknown>>(
 }
 
 export const KpView: React.FC<KpViewProps> = ({ chart }) => {
+  const { user } = useAuth();
+  const isPro = user?.tier === "pro";
   const kp = chart.kp;
-  const planetRows = toArray<KpPlanetEntry>(kp?.planets, "planet");
-  const cuspRows = toArray<KpCuspEntry>(kp?.cusps, "house");
+  const rawPlanets = (kp?.planets ?? kp?.designations) as
+    | KpPlanetEntry[]
+    | Record<string, KpPlanetEntry>
+    | undefined;
+  const allPlanetRows = toArray<KpPlanetEntry>(rawPlanets, "planet");
+  const planetRows = isPro ? allPlanetRows : allPlanetRows.slice(0, 3);
+  const allCuspRows = toArray<KpCuspEntry>(kp?.cusps, "house");
+  const cuspRows = isPro ? allCuspRows : allCuspRows.slice(0, 3);
+  const significators = (kp?.significators ?? {}) as Record<string, number[]>;
+  const cuspSubLords = (kp?.cusp_sub_lords ?? {}) as Record<string, string>;
 
   if (!kp || (planetRows.length === 0 && cuspRows.length === 0)) {
     return (
@@ -33,47 +45,40 @@ export const KpView: React.FC<KpViewProps> = ({ chart }) => {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+    <div className="view-stack">
       {planetRows.length > 0 && (
         <div className="card" style={{ overflow: "hidden" }}>
-          <div style={{ padding: "var(--space-4) var(--space-5)", borderBottom: "1px solid var(--border-subtle)" }}>
-            <h3 className="serif-section" style={{ margin: 0, fontSize: "var(--type-heading)", color: "var(--gold-vivid)" }}>
+          <div className="view-header" style={{ padding: "var(--space-4) var(--space-5)" }}>
+            <Eyebrow>Krishnamurti Paddhati</Eyebrow>
+            <h3 className="serif-section view-title" style={{ marginTop: "4px" }}>
               KP Planetary Sub-Lords
             </h3>
-            <p style={{ margin: "2px 0 0", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
+            <p className="view-subtitle">
               Sign Lord, Nakshatra Star Lord, and Sub-Lord for each planet
+              {kp.house_system ? ` · ${String(kp.house_system)} cusps` : ""}
             </p>
           </div>
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--type-small)" }}>
+          <div className="data-table-wrap">
+            <table className="data-table">
               <thead>
-                <tr
-                  style={{
-                    borderBottom: "1px solid var(--border-subtle)",
-                    background: "var(--bg-elevated)",
-                    color: "var(--text-mid)",
-                    fontSize: "var(--type-micro)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                  }}
-                >
-                  <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Planet</th>
-                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Sign</th>
-                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Sign Lord</th>
-                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Nakshatra</th>
-                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Star Lord</th>
-                  <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Sub Lord</th>
+                <tr>
+                  <th>Planet</th>
+                  <th>Sign</th>
+                  <th>Sign Lord</th>
+                  <th>Nakshatra</th>
+                  <th>Star Lord</th>
+                  <th>Sub Lord</th>
                 </tr>
               </thead>
               <tbody>
                 {planetRows.map((row, idx) => (
-                  <tr key={String(row.planet ?? idx)} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                    <td style={{ padding: "10px 14px", fontWeight: 600, color: "var(--text-high)" }}>{row.planet ?? "-"}</td>
-                    <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign ?? "-"}</td>
-                    <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign_lord ?? "-"}</td>
-                    <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.nakshatra ?? "-"}</td>
-                    <td style={{ padding: "10px 12px", color: "var(--text-high)" }}>{String(row.star_lord ?? row.nakshatra_lord ?? "-")}</td>
-                    <td style={{ padding: "10px 14px", fontWeight: 700, color: "var(--gold-vivid)" }}>{row.sub_lord ?? "-"}</td>
+                  <tr key={String(row.planet ?? idx)}>
+                    <td style={{ fontWeight: 600, color: "var(--text-high)" }}>{row.planet ?? "-"}</td>
+                    <td>{row.sign ?? "-"}</td>
+                    <td>{row.sign_lord ?? "-"}</td>
+                    <td>{row.nakshatra ?? "-"}</td>
+                    <td style={{ color: "var(--text-high)" }}>{String(row.star_lord ?? row.nakshatra_lord ?? "-")}</td>
+                    <td style={{ fontWeight: 700, color: "var(--accent)" }}>{row.sub_lord ?? "-"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -84,49 +89,80 @@ export const KpView: React.FC<KpViewProps> = ({ chart }) => {
 
       {cuspRows.length > 0 && (
         <div className="card" style={{ overflow: "hidden" }}>
-          <div style={{ padding: "var(--space-4) var(--space-5)", borderBottom: "1px solid var(--border-subtle)" }}>
-            <h3 className="serif-section" style={{ margin: 0, fontSize: "var(--type-heading)", color: "var(--gold-vivid)" }}>
+          <div className="view-header" style={{ padding: "var(--space-4) var(--space-5)" }}>
+            <Eyebrow>Placidus Cusps</Eyebrow>
+            <h3 className="serif-section view-title" style={{ marginTop: "4px" }}>
               KP House Cusps
             </h3>
-            <p style={{ margin: "2px 0 0", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
+            <p className="view-subtitle">
               Placidus/KP cusp degrees with Sign, Star, and Sub-Lords
             </p>
           </div>
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--type-small)" }}>
+          <div className="data-table-wrap">
+            <table className="data-table">
               <thead>
-                <tr
-                  style={{
-                    borderBottom: "1px solid var(--border-subtle)",
-                    background: "var(--bg-elevated)",
-                    color: "var(--text-mid)",
-                    fontSize: "var(--type-micro)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                  }}
-                >
-                  <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>House</th>
-                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Sign</th>
-                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Sign Lord</th>
-                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Star Lord</th>
-                  <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Sub Lord</th>
+                <tr>
+                  <th>House</th>
+                  <th>Sign</th>
+                  <th>Sign Lord</th>
+                  <th>Star Lord</th>
+                  <th>Sub Lord</th>
                 </tr>
               </thead>
               <tbody>
                 {cuspRows.map((row, idx) => (
-                  <tr key={String(row.house ?? idx)} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                    <td className="data-mono" style={{ padding: "10px 14px", fontWeight: 600, color: "var(--text-high)" }}>
+                  <tr key={String(row.house ?? idx)}>
+                    <td className="data-mono" style={{ fontWeight: 600, color: "var(--text-high)" }}>
                       {row.house ?? idx + 1}
                     </td>
-                    <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign ?? "-"}</td>
-                    <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign_lord ?? "-"}</td>
-                    <td style={{ padding: "10px 12px", color: "var(--text-high)" }}>{String(row.star_lord ?? row.nakshatra_lord ?? "-")}</td>
-                    <td style={{ padding: "10px 14px", fontWeight: 700, color: "var(--gold-vivid)" }}>{row.sub_lord ?? "-"}</td>
+                    <td>{row.sign ?? "-"}</td>
+                    <td>{row.sign_lord ?? "-"}</td>
+                    <td style={{ color: "var(--text-high)" }}>{String(row.star_lord ?? row.nakshatra_lord ?? "-")}</td>
+                    <td style={{ fontWeight: 700, color: "var(--accent)" }}>
+                      {row.sub_lord ?? cuspSubLords[String(row.house ?? idx + 1)] ?? "-"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {Object.keys(significators).length > 0 && (
+        <div className="card" style={{ overflow: "hidden" }}>
+          <div className="view-header" style={{ padding: "var(--space-4) var(--space-5)" }}>
+            <Eyebrow>House Significators</Eyebrow>
+            <h3 className="serif-section view-title" style={{ marginTop: "4px" }}>
+              KP Planetary Significators
+            </h3>
+            <p className="view-subtitle">
+              Houses signified by each graha via occupancy, ownership, and star-lordship
+            </p>
+          </div>
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Planet</th>
+                  <th>Signified Houses</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(isPro ? Object.entries(significators) : Object.entries(significators).slice(0, 3)).map(([planet, houses]) => (
+                  <tr key={planet}>
+                    <td style={{ fontWeight: 600, color: "var(--text-high)" }}>{planet}</td>
+                    <td className="data-mono">
+                      {Array.isArray(houses) && houses.length > 0 ? houses.map((h) => `H${h}`).join(", ") : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!isPro && (
+            <ProPreviewBanner featureName="KP Significators & Cusps" />
+          )}
         </div>
       )}
     </div>

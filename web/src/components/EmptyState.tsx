@@ -36,23 +36,31 @@ export const EmptyState: React.FC<Props> = ({
     >
       <div
         style={{
-          width: "56px",
-          height: "56px",
-          borderRadius: "50%",
-          background: "rgba(229, 185, 76, 0.08)",
-          border: "1px solid var(--gold-border)",
+          position: "relative",
+          width: "60px",
+          height: "60px",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "var(--gold-vivid)",
+          color: "var(--accent)",
           marginBottom: "var(--space-2)",
         }}
         aria-hidden="true"
       >
-        <Icon size={26} strokeWidth={1.75} />
+        <span
+          style={{
+            position: "absolute",
+            inset: "6px",
+            border: "1px solid var(--accent-border)",
+            background: "var(--accent-dim)",
+            borderRadius: "8px",
+            transform: "rotate(45deg)",
+          }}
+        />
+        <Icon size={24} strokeWidth={1.75} style={{ position: "relative", zIndex: 1 }} />
       </div>
 
-      <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)" }}>
+      <h3 className="serif-section" style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)" }}>
         {title}
       </h3>
 

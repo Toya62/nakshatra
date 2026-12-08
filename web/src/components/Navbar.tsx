@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Activity, Calendar, Compass, Crown, Eye, Heart, LayoutGrid, LogIn, LogOut, Menu, User, X } from "lucide-react";
+import { Activity, Calendar, Compass, Crown, Eye, Heart, LayoutGrid, LogIn, LogOut, User } from "lucide-react";
 import type { WorkspaceId } from "@/lib/workspaceRouting";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -62,46 +62,8 @@ export const Navbar: React.FC<Props> = ({
         gap: "var(--space-3)",
       }}
     >
-      {/* Left — Brand & Logo (preceded by hamburger toggle on mobile only) */}
+      {/* Left — Brand & Logo */}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-        {/* Mobile drawer toggle — hidden on desktop (>768px), visible on mobile */}
-        <button
-          type="button"
-          onClick={onToggleMobile}
-          aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="app-sidebar"
-          title={mobileMenuOpen ? "Close navigation" : "Open navigation"}
-          className="btn-icon hamburger-btn mobile-only"
-          style={{
-            background: "var(--bg-subtle)",
-            border: "1px solid var(--border-subtle)",
-            color: "var(--text-high)",
-            cursor: "pointer",
-            width: "36px",
-            height: "36px",
-            borderRadius: "var(--radius-md)",
-            alignItems: "center",
-            justifyContent: "center",
-            transition: "all 0.18s ease",
-            flexShrink: 0,
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = "var(--gold-border)";
-            e.currentTarget.style.color = "var(--gold-vivid)";
-            e.currentTarget.style.background = "var(--bg-input)";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = "var(--border-subtle)";
-            e.currentTarget.style.color = "var(--text-high)";
-            e.currentTarget.style.background = "var(--bg-subtle)";
-          }}
-        >
-          {mobileMenuOpen
-            ? <X size={18} aria-hidden="true" />
-            : <Menu size={18} aria-hidden="true" />}
-        </button>
-
         {/* Sacred Vedic Vector Emblem */}
         <NakshatraLogo size={38} />
 

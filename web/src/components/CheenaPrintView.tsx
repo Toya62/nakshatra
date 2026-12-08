@@ -33,16 +33,17 @@ export const CheenaPrintView: React.FC<Props> = ({ chart, birth }) => {
           textAlign: "center",
         }}
       >
-        <div style={{ fontSize: "11px", letterSpacing: "0.14em", color: "#92400e", textTransform: "uppercase" }}>
-          {t.cheena.subtitle}
+        <div style={{ fontSize: "11px", letterSpacing: "0.14em", color: "#9a3412", textTransform: "uppercase" }}>
+          ◆ {t.cheena.subtitle} ◆
         </div>
-        <h1 style={{ margin: "4px 0", fontSize: "24px", fontWeight: 700, color: "#78350f" }}>
+        <h1 style={{ margin: "4px 0", fontSize: "24px", fontWeight: 700, fontFamily: "var(--font-serif)", color: "#78350f" }}>
           {t.cheena.title}
         </h1>
         <div style={{ fontSize: "12px", color: "#4b5563" }}>
           {birth.place_name || `${birth.latitude.toFixed(2)}, ${birth.longitude.toFixed(2)}`} ·{" "}
           {num(`${birth.year}-${String(birth.month).padStart(2, "0")}-${String(birth.day).padStart(2, "0")}`)}{" "}
-          {num(`${String(birth.hour).padStart(2, "0")}:${String(birth.minute).padStart(2, "0")}`)} ({birth.timezone})
+          {num(`${String(birth.hour).padStart(2, "0")}:${String(birth.minute).padStart(2, "0")}`)} ({birth.timezone}) ·{" "}
+          {isNe ? "लग्न" : "Lagna"}: {chart.ascendant.sign} ({deg(chart.ascendant.degree_in_sign)})
         </div>
       </div>
 
@@ -77,7 +78,7 @@ export const CheenaPrintView: React.FC<Props> = ({ chart, birth }) => {
           </tr>
         </thead>
         <tbody>
-          {chart.planets.map((p) => (
+          {[...chart.planets, chart.rahu, chart.ketu].filter(Boolean).map((p) => (
             <tr key={p.name} style={{ borderBottom: "1px solid #e5e7eb" }}>
               <td style={{ padding: "4px" }}>
                 {isNe ? t.planets.names[p.name as keyof typeof t.planets.names] || p.name : p.name}

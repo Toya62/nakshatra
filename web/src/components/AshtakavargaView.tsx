@@ -28,7 +28,9 @@ const PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
 
 export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
   const { t, lang, num } = useLanguage();
-  const [activeTab, setActiveTab] = useState<"sav" | "bav">("sav");
+  const [activeTab, setActiveTab] = useState<"sav" | "bav" | "shodhita" | "kakshya">("sav");
+  const shodhitaSav = ashtakavarga?.shodhita_sarvashtakavarga ?? [];
+  const kakshyaMap = ashtakavarga?.kakshya ?? {};
 
   // Normalize SAV array (12 elements corresponding to Aries..Pisces)
   const savList: number[] = React.useMemo(() => {
@@ -140,6 +142,26 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
             <Layers size={13} aria-hidden="true" />
             {t.ashtakavarga.bhinnashtakavarga}
           </button>
+          {shodhitaSav.length === 12 && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("shodhita")}
+              className={`chip${activeTab === "shodhita" ? " active" : ""}`}
+              aria-pressed={activeTab === "shodhita"}
+            >
+              {lang === "ne" ? "शोधित" : "Shodhita"}
+            </button>
+          )}
+          {Object.keys(kakshyaMap).length > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("kakshya")}
+              className={`chip${activeTab === "kakshya" ? " active" : ""}`}
+              aria-pressed={activeTab === "kakshya"}
+            >
+              {lang === "ne" ? "कक्ष्या" : "Kakshya"}
+            </button>
+          )}
           <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)", marginLeft: "var(--space-1)" }}>
             {t.ashtakavarga.total}: {num(grandTotal)}
           </span>
@@ -285,6 +307,73 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
                 </td>
               </tr>
             </tfoot>
+          </table>
+        </div>
+      )}
+
+      {/* Tab 3: Shodhita Sarvashtakavarga */}
+      {activeTab === "shodhita" && shodhitaSav.length === 12 && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))",
+            gap: "var(--space-3)",
+          }}
+        >
+          {ZODIAC_SIGNS.map((sign, idx) => {
+            const score = shodhitaSav[idx] ?? 0;
+            const signLabel = lang === "ne" ? (t.zodiac.signs[sign as keyof typeof t.zodiac.signs] || sign) : sign;
+            return (
+              <div
+                key={sign}
+                style={{
+                  background: "var(--bg-subtle)",
+                  border: "1px solid var(--border-subtle)",
+                  borderRadius: "var(--radius-md)",
+                  padding: "var(--space-3)",
+                  textAlign: "center",
+                }}
+              >
+                <div style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", fontWeight: 600 }}>
+                  {signLabel}
+                </div>
+                <div className="data-mono" style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--accent)", marginTop: "4px" }}>
+                  {num(score)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Tab 4: Natal Kakshya */}
+      {activeTab === "kakshya" && Object.keys(kakshyaMap).length > 0 && (
+        <div className="data-table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>{t.transits.tablePlanet}</th>
+                <th>{lang === "ne" ? "राशि" : "Sign"}</th>
+                <th>{lang === "ne" ? "कक्ष्या स्वामी (बिन्दु)" : "Kakshya Lords (Bindus)"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(kakshyaMap).map(([planet, entries]) => {
+                const first = Array.isArray(entries) ? entries[0] : undefined;
+                if (!first) return null;
+                return (
+                  <tr key={planet}>
+                    <td style={{ fontWeight: 600, color: "var(--text-high)" }}>{planet}</td>
+                    <td>{first.sign}</td>
+                    <td className="data-mono">
+                      {Array.isArray(first.kakshyas)
+                        ? first.kakshyas.map((k) => `${k.lord.slice(0, 2)}:${num(k.bindus)}`).join(" · ")
+                        : "—"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
           </table>
         </div>
       )}

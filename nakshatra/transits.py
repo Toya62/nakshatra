@@ -263,6 +263,32 @@ class TransitWindowReport(BaseModel):
     summary: str = ""
 
 
+def evaluate_sade_sati_state(moon_sign: str, saturn_sign: str) -> tuple[bool, str | None, int]:
+    """Canonical Sade Sati evaluation: returns (is_active, phase_label, house_from_moon)."""
+    moon_idx = ZODIAC_SIGNS.index(moon_sign)
+    sat_idx = ZODIAC_SIGNS.index(saturn_sign)
+    house_from_moon = ((sat_idx - moon_idx) % 12) + 1
+    if house_from_moon == 12:
+        return True, "Rising (12th from Moon)", house_from_moon
+    if house_from_moon == 1:
+        return True, "Peak / Janma Shani (1st from Moon)", house_from_moon
+    if house_from_moon == 2:
+        return True, "Setting (2nd from Moon)", house_from_moon
+    return False, None, house_from_moon
+
+
+def compute_double_transit_houses(
+    saturn_sign_idx: int,
+    jupiter_sign_idx: int,
+    reference_sign_idx: int,
+) -> list[int]:
+    """Canonical Double Transit: houses from reference sign aspected/occupied by both Saturn and Jupiter."""
+    sat_aspected_signs = {saturn_sign_idx} | {((saturn_sign_idx + asp - 1) % 12) for asp in (3, 7, 10)}
+    jup_aspected_signs = {jupiter_sign_idx} | {((jupiter_sign_idx + asp - 1) % 12) for asp in (5, 7, 9)}
+    double_aspected_signs = sat_aspected_signs & jup_aspected_signs
+    return sorted(((s_idx - reference_sign_idx) % 12) + 1 for s_idx in double_aspected_signs)
+
+
 def calculate_transits(
     natal_chart: ChartData,
     transit_date: datetime | None = None,
@@ -475,16 +501,9 @@ def calculate_transits(
 
     # 1. Sade Sati Analysis
     saturn_transit = next(p for p in transit_planets if p.name == "Saturn")
-    sat_h_moon = saturn_transit.house_from_moon
-
-    sade_sati_active = sat_h_moon in (12, 1, 2)
-    sade_sati_phase = None
-    if sat_h_moon == 12:
-        sade_sati_phase = "Rising (12th from Moon)"
-    elif sat_h_moon == 1:
-        sade_sati_phase = "Peak / Janma Shani (1st from Moon)"
-    elif sat_h_moon == 2:
-        sade_sati_phase = "Setting (2nd from Moon)"
+    sade_sati_active, sade_sati_phase, sat_h_moon = evaluate_sade_sati_state(
+        natal_moon.sign, saturn_transit.sign
+    )
 
     sade_sati_info = SadeSatiInfo(
         is_active=sade_sati_active,
@@ -510,16 +529,8 @@ def calculate_transits(
     # 3. Double Transit Detection (Signs aspected by BOTH Saturn and Jupiter)
     sat_sign_idx = transiting_signs_by_planet["Saturn"]
     jup_sign_idx = transiting_signs_by_planet["Jupiter"]
-
-    # Signs aspected by Saturn: its occupied sign + 3rd, 7th, 10th aspects
-    sat_aspected_signs = {sat_sign_idx} | {((sat_sign_idx + asp - 1) % 12) for asp in [3, 7, 10]}
-    # Signs aspected by Jupiter: its occupied sign + 5th, 7th, 9th aspects
-    jup_aspected_signs = {jup_sign_idx} | {((jup_sign_idx + asp - 1) % 12) for asp in [5, 7, 9]}
-
-    double_aspected_signs = sat_aspected_signs & jup_aspected_signs
-    # Convert double aspected signs into houses from natal Lagna
-    double_transit_houses = sorted(
-        ((s_idx - natal_asc_idx) % 12) + 1 for s_idx in double_aspected_signs
+    double_transit_houses = compute_double_transit_houses(
+        sat_sign_idx, jup_sign_idx, natal_asc_idx
     )
 
     return TransitReport(

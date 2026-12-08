@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Bookmark, Edit3, FileText, Plus, Trash2, X } from "lucide-react";
+import { Bookmark, Edit3, FileText, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
@@ -19,6 +19,7 @@ interface Props {
   isEditing?: boolean;
   onEditBirth: () => void;
   onOpenCheena: () => void;
+  onOpenConsult?: () => void;
   onSelectChart?: (data: BirthDataInput) => void;
 }
 
@@ -28,6 +29,7 @@ export const ActiveNativeBar: React.FC<Props> = ({
   isEditing = false,
   onEditBirth,
   onOpenCheena,
+  onOpenConsult,
   onSelectChart,
 }) => {
   const { t, lang } = useLanguage();
@@ -242,6 +244,12 @@ export const ActiveNativeBar: React.FC<Props> = ({
           <FileText size={13} aria-hidden="true" />
           <span>{isNe ? "चिना PDF" : "Cheena PDF"}</span>
         </button>
+        {onOpenConsult && (
+          <button type="button" onClick={onOpenConsult} className="native-btn native-btn-accent">
+            <Sparkles size={13} aria-hidden="true" />
+            <span>{isNe ? "AI परामर्श" : "Ask AI"}</span>
+          </button>
+        )}
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import { getRandomBirthData, NEUTRAL_SSR_BIRTH_DATA, isPersonalDob } from "@/lib
 interface ChartContextValue {
   birthData: BirthDataInput;
   chartData: ChartData | null;
+  sampleChart: ChartData | null;
   loadingChart: boolean;
   chartError: string | null;
   setBirthData: React.Dispatch<React.SetStateAction<BirthDataInput>>;
@@ -21,6 +22,7 @@ const ChartContext = createContext<ChartContextValue | null>(null);
 export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [birthData, setBirthData] = useState<BirthDataInput>(NEUTRAL_SSR_BIRTH_DATA);
   const [chartData, setChartData] = useState<ChartData | null>(null);
+  const [sampleChart, setSampleChart] = useState<ChartData | null>(null);
   const [loadingChart, setLoadingChart] = useState(false);
   const [chartError, setChartError] = useState<string | null>(null);
 
@@ -89,22 +91,32 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     if (hasCachedChart) return;
 
-    setLoadingChart(true);
-    setChartError(null);
-    fetchChart(activeBirth)
-      .then((chart) => {
-        setChartData(chart);
-        try {
-          localStorage.setItem("nakshatra_birth_data", JSON.stringify(activeBirth));
-          localStorage.setItem("nakshatra_chart_data", JSON.stringify(chart));
-        } catch {}
-      })
-      .catch((e: unknown) => {
-        setChartError((e as Error).message);
-      })
-      .finally(() => {
-        setLoadingChart(false);
-      });
+    if (hasValidSavedBirth) {
+      setLoadingChart(true);
+      setChartError(null);
+      fetchChart(activeBirth)
+        .then((chart) => {
+          setChartData(chart);
+          try {
+            localStorage.setItem("nakshatra_birth_data", JSON.stringify(activeBirth));
+            localStorage.setItem("nakshatra_chart_data", JSON.stringify(chart));
+          } catch {}
+        })
+        .catch((e: unknown) => {
+          setChartError((e as Error).message);
+        })
+        .finally(() => {
+          setLoadingChart(false);
+        });
+    } else {
+      // No saved chart: keep chartData null so the landing page renders,
+      // and fetch a live D1 sample chart for the hero preview without saving it.
+      fetchChart(activeBirth)
+        .then((chart) => {
+          setSampleChart(chart);
+        })
+        .catch(() => {});
+    }
   }, []);
 
   return (
@@ -112,6 +124,7 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         birthData,
         chartData,
+        sampleChart,
         loadingChart,
         chartError,
         setBirthData,

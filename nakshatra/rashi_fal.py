@@ -136,19 +136,10 @@ _SCORE_WEIGHTS: dict[str, int] = {
 
 
 def _sade_sati(moon_sign: str, saturn_sign: str) -> tuple[bool, str | None]:
-    moon_idx = ZODIAC_SIGNS.index(moon_sign)
-    sat_idx = ZODIAC_SIGNS.index(saturn_sign)
-    offset = (sat_idx - moon_idx) % 12  # 0 = same sign (2.5th), etc.
-    # Sade Sati = Saturn transiting Moon sign, sign before, sign after.
-    if offset in {0, 11, 1}:
-        if offset == 11:
-            phase = "Rising (Saturn in 12th from Moon)"
-        elif offset == 0:
-            phase = "Peak (Saturn in natal Moon sign)"
-        else:
-            phase = "Setting (Saturn in 2nd from Moon)"
-        return True, phase
-    return False, None
+    from nakshatra.transits import evaluate_sade_sati_state
+
+    active, phase, _ = evaluate_sade_sati_state(moon_sign, saturn_sign)
+    return active, phase
 
 
 def calculate_rashi_fal(
@@ -265,12 +256,17 @@ def calculate_rashi_fal(
     else:
         overall = GOCHAR_VERDICT["mixed"]
 
-    # 4. Double Transit (Jupiter + Saturn same house from Moon).
+    # 4. Double Transit (canonical aspect-based rule, measured from Moon).
+    from nakshatra.transits import compute_double_transit_houses
+
     jup = next((g for g in graha_results if g.planet == "Jupiter"), None)
     sat = next((g for g in graha_results if g.planet == "Saturn"), None)
     double_transit_houses: list[int] = []
-    if jup and sat and jup.house_from_moon == sat.house_from_moon:
-        double_transit_houses.append(jup.house_from_moon)
+    if jup and sat:
+        sat_idx = ZODIAC_SIGNS.index(sat.sign)
+        jup_idx = ZODIAC_SIGNS.index(jup.sign)
+        moon_idx = ZODIAC_SIGNS.index(moon_sign)
+        double_transit_houses = compute_double_transit_houses(sat_idx, jup_idx, moon_idx)
 
     # 5. Sade Sati from natal Moon.
     sat_sign = sat.sign if sat else ""
@@ -295,8 +291,10 @@ def calculate_rashi_fal(
             f"exercise restraint in the matters they signify."
         )
     if double_transit_houses:
+        houses_str = ", ".join(str(h) for h in double_transit_houses)
+        label = "House" if len(double_transit_houses) == 1 else "Houses"
         parts.append(
-            f"Double Transit (Jupiter + Saturn) in House {double_transit_houses[0]} from Moon — "
+            f"Double Transit (Jupiter + Saturn) in {label} {houses_str} from Moon — "
             f"a major event trigger for the houses involved."
         )
     if sade_sati_active:
