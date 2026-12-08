@@ -361,6 +361,28 @@ html.theme-transitioning *::after {
   }
   .app-main {
     overflow-y: visible !important;
+    padding: 12px !important;
+    gap: 12px !important;
+  }
+  .app-header {
+    padding: 0 12px !important;
+    gap: 8px !important;
+  }
+  .navbar-tagline {
+    display: none !important;
+  }
+  .workspace-tabs {
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .workspace-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .workspace-tab {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
   }
   .app-sidebar {
     position: fixed;

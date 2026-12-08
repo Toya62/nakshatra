@@ -28,12 +28,12 @@ export const LanguageToggle: React.FC = () => {
         aria-pressed={lang === "en"}
         title="English"
         style={{
-          height: "26px",
-          padding: "0 10px",
+          height: "22px",
+          padding: "0 7px",
           borderRadius: "calc(var(--radius-md) - 3px)",
           border: "none",
           cursor: "pointer",
-          fontSize: "var(--type-micro)",
+          fontSize: "11px",
           fontWeight: lang === "en" ? 700 : 500,
           letterSpacing: "0.04em",
           background: lang === "en" ? "var(--gold-primary)" : "transparent",
@@ -49,12 +49,12 @@ export const LanguageToggle: React.FC = () => {
         aria-pressed={lang === "ne"}
         title="नेपाली (Nepali)"
         style={{
-          height: "26px",
-          padding: "0 10px",
+          height: "22px",
+          padding: "0 7px",
           borderRadius: "calc(var(--radius-md) - 3px)",
           border: "none",
           cursor: "pointer",
-          fontSize: "var(--type-micro)",
+          fontSize: "11px",
           fontWeight: lang === "ne" ? 700 : 500,
           letterSpacing: "0.04em",
           background: lang === "ne" ? "var(--gold-primary)" : "transparent",
