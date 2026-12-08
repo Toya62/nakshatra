@@ -72,7 +72,7 @@ export const KpView: React.FC<KpViewProps> = ({ chart }) => {
                     <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign ?? "-"}</td>
                     <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign_lord ?? "-"}</td>
                     <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.nakshatra ?? "-"}</td>
-                    <td style={{ padding: "10px 12px", color: "var(--text-high)" }}>{row.nakshatra_lord ?? "-"}</td>
+                    <td style={{ padding: "10px 12px", color: "var(--text-high)" }}>{String(row.star_lord ?? row.nakshatra_lord ?? "-")}</td>
                     <td style={{ padding: "10px 14px", fontWeight: 700, color: "var(--gold-vivid)" }}>{row.sub_lord ?? "-"}</td>
                   </tr>
                 ))}
@@ -120,7 +120,7 @@ export const KpView: React.FC<KpViewProps> = ({ chart }) => {
                     </td>
                     <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign ?? "-"}</td>
                     <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign_lord ?? "-"}</td>
-                    <td style={{ padding: "10px 12px", color: "var(--text-high)" }}>{row.nakshatra_lord ?? "-"}</td>
+                    <td style={{ padding: "10px 12px", color: "var(--text-high)" }}>{String(row.star_lord ?? row.nakshatra_lord ?? "-")}</td>
                     <td style={{ padding: "10px 14px", fontWeight: 700, color: "var(--gold-vivid)" }}>{row.sub_lord ?? "-"}</td>
                   </tr>
                 ))}
