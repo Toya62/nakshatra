@@ -37,7 +37,7 @@ export const LanguageToggle: React.FC = () => {
           fontWeight: lang === "en" ? 700 : 500,
           letterSpacing: "0.04em",
           background: lang === "en" ? "var(--gold-primary)" : "transparent",
-          color: lang === "en" ? "#090d16" : "var(--text-mid)",
+          color: lang === "en" ? "#FFFFFF" : "var(--text-mid)",
           transition: "background 0.16s ease, color 0.16s ease",
         }}
       >
@@ -58,7 +58,7 @@ export const LanguageToggle: React.FC = () => {
           fontWeight: lang === "ne" ? 700 : 500,
           letterSpacing: "0.04em",
           background: lang === "ne" ? "var(--gold-primary)" : "transparent",
-          color: lang === "ne" ? "#090d16" : "var(--text-mid)",
+          color: lang === "ne" ? "#FFFFFF" : "var(--text-mid)",
           transition: "background 0.16s ease, color 0.16s ease",
         }}
       >

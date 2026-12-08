@@ -26,45 +26,54 @@ export const KpView: React.FC<KpViewProps> = ({ chart }) => {
 
   if (!kp || (planetRows.length === 0 && cuspRows.length === 0)) {
     return (
-      <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
+      <div className="card" style={{ padding: "var(--space-6)", color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
         Krishnamurti Paddhati (KP) sub-lord data is not available for this chart.
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
       {planetRows.length > 0 && (
-        <div className="rounded-lg border border-border bg-card overflow-hidden">
-          <div className="border-b border-border px-4 py-3">
-            <h3 className="text-sm font-semibold text-foreground">
+        <div className="card" style={{ overflow: "hidden" }}>
+          <div style={{ padding: "var(--space-4) var(--space-5)", borderBottom: "1px solid var(--border-subtle)" }}>
+            <h3 className="serif-section" style={{ margin: 0, fontSize: "var(--type-heading)", color: "var(--gold-vivid)" }}>
               KP Planetary Sub-Lords
             </h3>
-            <p className="text-xs text-muted-foreground">
+            <p style={{ margin: "2px 0 0", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
               Sign Lord, Nakshatra Star Lord, and Sub-Lord for each planet
             </p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--type-small)" }}>
               <thead>
-                <tr className="border-b border-border bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
-                  <th className="px-3 py-2.5 font-medium">Planet</th>
-                  <th className="px-3 py-2.5 font-medium">Sign</th>
-                  <th className="px-3 py-2.5 font-medium">Sign Lord</th>
-                  <th className="px-3 py-2.5 font-medium">Nakshatra</th>
-                  <th className="px-3 py-2.5 font-medium">Star Lord</th>
-                  <th className="px-3 py-2.5 font-medium">Sub Lord</th>
+                <tr
+                  style={{
+                    borderBottom: "1px solid var(--border-subtle)",
+                    background: "var(--bg-elevated)",
+                    color: "var(--text-mid)",
+                    fontSize: "var(--type-micro)",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                  }}
+                >
+                  <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Planet</th>
+                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Sign</th>
+                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Sign Lord</th>
+                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Nakshatra</th>
+                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Star Lord</th>
+                  <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Sub Lord</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody>
                 {planetRows.map((row, idx) => (
-                  <tr key={String(row.planet ?? idx)} className="hover:bg-muted/20 transition-colors">
-                    <td className="px-3 py-2.5 font-medium text-foreground">{row.planet ?? "-"}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{row.sign ?? "-"}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{row.sign_lord ?? "-"}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{row.nakshatra ?? "-"}</td>
-                    <td className="px-3 py-2.5 text-foreground">{row.nakshatra_lord ?? "-"}</td>
-                    <td className="px-3 py-2.5 font-semibold text-primary">{row.sub_lord ?? "-"}</td>
+                  <tr key={String(row.planet ?? idx)} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                    <td style={{ padding: "10px 14px", fontWeight: 600, color: "var(--text-high)" }}>{row.planet ?? "-"}</td>
+                    <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign ?? "-"}</td>
+                    <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign_lord ?? "-"}</td>
+                    <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.nakshatra ?? "-"}</td>
+                    <td style={{ padding: "10px 12px", color: "var(--text-high)" }}>{row.nakshatra_lord ?? "-"}</td>
+                    <td style={{ padding: "10px 14px", fontWeight: 700, color: "var(--gold-vivid)" }}>{row.sub_lord ?? "-"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -74,36 +83,45 @@ export const KpView: React.FC<KpViewProps> = ({ chart }) => {
       )}
 
       {cuspRows.length > 0 && (
-        <div className="rounded-lg border border-border bg-card overflow-hidden">
-          <div className="border-b border-border px-4 py-3">
-            <h3 className="text-sm font-semibold text-foreground">
+        <div className="card" style={{ overflow: "hidden" }}>
+          <div style={{ padding: "var(--space-4) var(--space-5)", borderBottom: "1px solid var(--border-subtle)" }}>
+            <h3 className="serif-section" style={{ margin: 0, fontSize: "var(--type-heading)", color: "var(--gold-vivid)" }}>
               KP House Cusps
             </h3>
-            <p className="text-xs text-muted-foreground">
+            <p style={{ margin: "2px 0 0", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
               Placidus/KP cusp degrees with Sign, Star, and Sub-Lords
             </p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--type-small)" }}>
               <thead>
-                <tr className="border-b border-border bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
-                  <th className="px-3 py-2.5 font-medium">House</th>
-                  <th className="px-3 py-2.5 font-medium">Sign</th>
-                  <th className="px-3 py-2.5 font-medium">Sign Lord</th>
-                  <th className="px-3 py-2.5 font-medium">Star Lord</th>
-                  <th className="px-3 py-2.5 font-medium">Sub Lord</th>
+                <tr
+                  style={{
+                    borderBottom: "1px solid var(--border-subtle)",
+                    background: "var(--bg-elevated)",
+                    color: "var(--text-mid)",
+                    fontSize: "var(--type-micro)",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                  }}
+                >
+                  <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>House</th>
+                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Sign</th>
+                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Sign Lord</th>
+                  <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600 }}>Star Lord</th>
+                  <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Sub Lord</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody>
                 {cuspRows.map((row, idx) => (
-                  <tr key={String(row.house ?? idx)} className="hover:bg-muted/20 transition-colors">
-                    <td className="px-3 py-2.5 tabular-nums font-medium text-foreground">
+                  <tr key={String(row.house ?? idx)} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                    <td className="data-mono" style={{ padding: "10px 14px", fontWeight: 600, color: "var(--text-high)" }}>
                       {row.house ?? idx + 1}
                     </td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{row.sign ?? "-"}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{row.sign_lord ?? "-"}</td>
-                    <td className="px-3 py-2.5 text-foreground">{row.nakshatra_lord ?? "-"}</td>
-                    <td className="px-3 py-2.5 font-semibold text-primary">{row.sub_lord ?? "-"}</td>
+                    <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign ?? "-"}</td>
+                    <td style={{ padding: "10px 12px", color: "var(--text-mid)" }}>{row.sign_lord ?? "-"}</td>
+                    <td style={{ padding: "10px 12px", color: "var(--text-high)" }}>{row.nakshatra_lord ?? "-"}</td>
+                    <td style={{ padding: "10px 14px", fontWeight: 700, color: "var(--gold-vivid)" }}>{row.sub_lord ?? "-"}</td>
                   </tr>
                 ))}
               </tbody>

@@ -33,98 +33,113 @@ export const ShadbalaView: React.FC<ShadbalaViewProps> = ({ chart }) => {
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
+      <div className="card" style={{ padding: "var(--space-6)", color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
         Shadbala strength data is not available for this chart.
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg border border-border bg-card overflow-hidden">
-        <div className="border-b border-border px-4 py-3 flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">
-              Shadbala (Six-Fold Planetary Strength)
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Sthana, Dig, Kala, Cheshta, Naisargika, and Drik Bala in Shashtiamsas and Rupas
-            </p>
-          </div>
+    <div className="card" style={{ overflow: "hidden" }}>
+      <div
+        style={{
+          padding: "var(--space-4) var(--space-5)",
+          borderBottom: "1px solid var(--border-subtle)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "var(--space-2)",
+        }}
+      >
+        <div>
+          <h3 className="serif-section" style={{ margin: 0, fontSize: "var(--type-heading)", color: "var(--gold-vivid)" }}>
+            Shadbala (Six-Fold Planetary Strength)
+          </h3>
+          <p style={{ margin: "2px 0 0", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
+            Sthana, Dig, Kala, Cheshta, Naisargika, and Drik Bala in Shashtiamsas and Rupas
+          </p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
-                <th className="px-3 py-2.5 font-medium">Planet</th>
-                <th className="px-3 py-2.5 font-medium text-right">Sthana</th>
-                <th className="px-3 py-2.5 font-medium text-right">Dig</th>
-                <th className="px-3 py-2.5 font-medium text-right">Kala</th>
-                <th className="px-3 py-2.5 font-medium text-right">Cheshta</th>
-                <th className="px-3 py-2.5 font-medium text-right">Naisargika</th>
-                <th className="px-3 py-2.5 font-medium text-right">Drik</th>
-                <th className="px-3 py-2.5 font-medium text-right">Total (Rupas)</th>
-                <th className="px-3 py-2.5 font-medium text-right">Required</th>
-                <th className="px-3 py-2.5 font-medium text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              {rows.map(({ name, entry }) => {
-                const rupas = typeof entry.total_rupas === "number" ? entry.total_rupas : null;
-                const req = typeof entry.required_rupas === "number" ? entry.required_rupas : null;
-                const isStrong =
-                  typeof entry.is_strong === "boolean"
-                    ? entry.is_strong
-                    : rupas !== null && req !== null
-                      ? rupas >= req
-                      : null;
+        <span className="badge badge-gold">D1 · Rasi</span>
+      </div>
 
-                return (
-                  <tr key={name} className="hover:bg-muted/20 transition-colors">
-                    <td className="px-3 py-2.5 font-medium text-foreground">{name}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                      {fmtNum(entry.sthana_bala)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                      {fmtNum(entry.dig_bala)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                      {fmtNum(entry.kala_bala)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                      {fmtNum(entry.cheshta_bala)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                      {fmtNum(entry.naisargika_bala)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                      {fmtNum(entry.drik_bala)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-foreground">
-                      {fmtNum(rupas ?? entry.total_shashtiamsas)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                      {fmtNum(req)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      {isStrong === null ? (
-                        <span className="text-muted-foreground">-</span>
-                      ) : isStrong ? (
-                        <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-                          Strong
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400">
-                          Weak
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--type-small)" }}>
+          <thead>
+            <tr
+              style={{
+                borderBottom: "1px solid var(--border-subtle)",
+                background: "var(--bg-elevated)",
+                color: "var(--text-mid)",
+                fontSize: "var(--type-micro)",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+              }}
+            >
+              <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Planet</th>
+              <th style={{ padding: "10px 10px", textAlign: "right", fontWeight: 600 }}>Sthana</th>
+              <th style={{ padding: "10px 10px", textAlign: "right", fontWeight: 600 }}>Dig</th>
+              <th style={{ padding: "10px 10px", textAlign: "right", fontWeight: 600 }}>Kala</th>
+              <th style={{ padding: "10px 10px", textAlign: "right", fontWeight: 600 }}>Cheshta</th>
+              <th style={{ padding: "10px 10px", textAlign: "right", fontWeight: 600 }}>Naisargika</th>
+              <th style={{ padding: "10px 10px", textAlign: "right", fontWeight: 600 }}>Drik</th>
+              <th style={{ padding: "10px 10px", textAlign: "right", fontWeight: 600 }}>Total (Rupas)</th>
+              <th style={{ padding: "10px 10px", textAlign: "right", fontWeight: 600 }}>Required</th>
+              <th style={{ padding: "10px 14px", textAlign: "right", fontWeight: 600 }}>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ name, entry }) => {
+              const rupas = typeof entry.total_rupas === "number" ? entry.total_rupas : null;
+              const req = typeof entry.required_rupas === "number" ? entry.required_rupas : null;
+              const isStrong =
+                typeof entry.is_strong === "boolean"
+                  ? entry.is_strong
+                  : rupas !== null && req !== null
+                    ? rupas >= req
+                    : null;
+
+              return (
+                <tr key={name} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                  <td style={{ padding: "10px 14px", fontWeight: 600, color: "var(--text-high)" }}>{name}</td>
+                  <td className="data-mono" style={{ padding: "10px 10px", textAlign: "right", color: "var(--text-mid)" }}>
+                    {fmtNum(entry.sthana_bala)}
+                  </td>
+                  <td className="data-mono" style={{ padding: "10px 10px", textAlign: "right", color: "var(--text-mid)" }}>
+                    {fmtNum(entry.dig_bala)}
+                  </td>
+                  <td className="data-mono" style={{ padding: "10px 10px", textAlign: "right", color: "var(--text-mid)" }}>
+                    {fmtNum(entry.kala_bala)}
+                  </td>
+                  <td className="data-mono" style={{ padding: "10px 10px", textAlign: "right", color: "var(--text-mid)" }}>
+                    {fmtNum(entry.cheshta_bala)}
+                  </td>
+                  <td className="data-mono" style={{ padding: "10px 10px", textAlign: "right", color: "var(--text-mid)" }}>
+                    {fmtNum(entry.naisargika_bala)}
+                  </td>
+                  <td className="data-mono" style={{ padding: "10px 10px", textAlign: "right", color: "var(--text-mid)" }}>
+                    {fmtNum(entry.drik_bala)}
+                  </td>
+                  <td className="data-mono" style={{ padding: "10px 10px", textAlign: "right", fontWeight: 700, color: "var(--text-high)" }}>
+                    {fmtNum(rupas ?? entry.total_shashtiamsas)}
+                  </td>
+                  <td className="data-mono" style={{ padding: "10px 10px", textAlign: "right", color: "var(--text-mid)" }}>
+                    {fmtNum(req)}
+                  </td>
+                  <td style={{ padding: "10px 14px", textAlign: "right" }}>
+                    {isStrong === null ? (
+                      <span style={{ color: "var(--text-low)" }}>-</span>
+                    ) : isStrong ? (
+                      <span className="badge badge-emerald">Strong</span>
+                    ) : (
+                      <span className="badge badge-amber">Weak</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   );
