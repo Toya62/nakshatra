@@ -1006,30 +1006,31 @@ def evaluate_chart_kuja_dosha(chart: ChartData) -> KujaDoshaDetails:
         (1.0 if aff_lagna else 0.0) + (0.5 if aff_moon else 0.0) + (0.25 if aff_venus else 0.0)
     )
 
-    # Classical cancellations
+    # Classical cancellations - only apply when there is actually a dosha
     cancellations: list[str] = []
-    # 1. Mars in Aries, Scorpio, Capricorn, or Cancer
-    if mars.sign in ("Aries", "Scorpio"):
-        cancellations.append(f"Mars in own sign ({mars.sign})")
-    elif mars.sign == "Capricorn":
-        cancellations.append("Mars exalted in Capricorn")
-    elif mars.sign == "Cancer":
-        cancellations.append("Mars debilitated in Cancer (dosha attenuated)")
-    elif mars.sign in ("Leo", "Aquarius"):
-        cancellations.append(f"Mars in friendly sign {mars.sign}")
+    if is_manglik:
+        # 1. Mars in own sign, exaltation, debilitation, or friendly sign
+        if mars.sign in ("Aries", "Scorpio"):
+            cancellations.append(f"Mars in own sign ({mars.sign})")
+        elif mars.sign == "Capricorn":
+            cancellations.append("Mars exalted in Capricorn")
+        elif mars.sign == "Cancer":
+            cancellations.append("Mars debilitated in Cancer (dosha attenuated)")
+        elif mars.sign in ("Leo", "Aquarius"):
+            cancellations.append(f"Mars in friendly sign {mars.sign}")
 
-    # 2. Conjunction with Jupiter or Moon
-    if jupiter and jupiter.sign == mars.sign:
-        cancellations.append("Guru-Mangala Yoga (Mars conjunct Jupiter)")
-    if moon and moon.sign == mars.sign:
-        cancellations.append("Chandra-Mangala Yoga (Mars conjunct Moon)")
+        # 2. Conjunction with Jupiter or Moon
+        if jupiter and jupiter.sign == mars.sign:
+            cancellations.append("Guru-Mangala Yoga (Mars conjunct Jupiter)")
+        if moon and moon.sign == mars.sign:
+            cancellations.append("Chandra-Mangala Yoga (Mars conjunct Moon)")
 
-    # 3. Benefic aspect from Jupiter
-    if jupiter:
-        jup_idx = ZODIAC_SIGNS.index(jupiter.sign)
-        jup_to_mars = ((mars_idx - jup_idx) % 12) + 1
-        if jup_to_mars in (5, 7, 9):
-            cancellations.append(f"Mars aspected by benefic Jupiter ({jup_to_mars}th aspect)")
+        # 3. Benefic aspect from Jupiter (Parashari 5th, 7th, 9th aspects)
+        if jupiter:
+            jup_idx = ZODIAC_SIGNS.index(jupiter.sign)
+            jup_to_mars = ((mars_idx - jup_idx) % 12) + 1
+            if jup_to_mars in (5, 7, 9):
+                cancellations.append(f"Mars aspected by benefic Jupiter ({jup_to_mars}th aspect)")
 
     is_cancelled = bool(cancellations) and is_manglik
 
