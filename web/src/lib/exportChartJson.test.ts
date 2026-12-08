@@ -81,11 +81,18 @@ test("buildFormattedChartExport organizes core and extended Jyotish sections cle
     ashtakavarga: {
       sarvashtakavarga: [28, 30, 25, 31, 29, 27, 26, 32, 28, 30, 26, 25],
       bhinnashtakavarga: {},
+      kakshya: {
+        Sun: [{ sign: "Aries", kakshyas: [{ lord: "Mars", bindus: 1 }] }],
+      },
     },
     panchanga: { tithi: { name: "Dashami" } },
     shadbala: { Sun: { total_rupas: 6.2 } },
     upagrahas: { Gulika: { sign: "Leo" } },
     yogas: { active_yogas: ["Budhaditya"] },
+    transits: { sade_sati: { is_active: false, phase: "None" } },
+    kp: { sub_lord: "Venus" },
+    bhava_chalit: { houses: [] },
+    lal_kitab: { remedies: [] },
   };
 
   const out = buildFormattedChartExport(sampleChart, {
@@ -105,4 +112,11 @@ test("buildFormattedChartExport organizes core and extended Jyotish sections cle
   assert.deepEqual(out.yogas, { active_yogas: ["Budhaditya"] });
   assert.deepEqual(out.doshas, { mangalik: false });
   assert.deepEqual(out.dashas.extended, { yogini: [] });
+  assert.deepEqual(out.transits, { sade_sati: { is_active: false, phase: "None" } });
+  assert.deepEqual(out.kp, { sub_lord: "Venus" });
+  assert.deepEqual(out.bhava_chalit, { houses: [] });
+  assert.deepEqual(out.lal_kitab, { remedies: [] });
+  assert.deepEqual(out.ashtakavarga?.kakshya, {
+    Sun: [{ sign: "Aries", kakshyas: [{ lord: "Mars", bindus: 1 }] }],
+  });
 });

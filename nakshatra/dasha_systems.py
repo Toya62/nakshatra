@@ -24,6 +24,7 @@ YOGINI_SEQUENCE: tuple[tuple[str, str, int], ...] = (
     ("Sankata", "Rahu", 8),
 )
 
+
 # 9 Vimshottari lords & base years (scaled 2/3 for balanced Tribhagi, 1/3 for unbalanced)
 VIMSHOTTARI_BASE: tuple[tuple[str, int], ...] = (
     ("Ketu", 7),
@@ -88,6 +89,27 @@ def calculate_yogini_dasha(
             sub_yogini, sub_lord, sub_years = YOGINI_SEQUENCE[sub_idx]
             sub_dur_years = dur_years * (sub_years / 36.0)
             sub_end = sub_cursor + timedelta(days=sub_dur_years * DAYS_PER_YEAR)
+
+            # Pratyantardashas proportional within the Antardasha
+            sub_subs: list[dict[str, Any]] = []
+            sub_sub_cursor = sub_cursor
+            for sub_sub_step in range(8):
+                sub_sub_idx = (sub_idx + sub_sub_step) % 8
+                sub_sub_yogini, sub_sub_lord, sub_sub_years = YOGINI_SEQUENCE[sub_sub_idx]
+                sub_sub_dur_years = sub_dur_years * (sub_sub_years / 36.0)
+                sub_sub_end = sub_sub_cursor + timedelta(days=sub_sub_dur_years * DAYS_PER_YEAR)
+                sub_subs.append(
+                    {
+                        "yogini": sub_sub_yogini,
+                        "lord": sub_sub_lord,
+                        "start": _fmt_dt(sub_sub_cursor),
+                        "end": _fmt_dt(sub_sub_end),
+                        "duration_years": round(sub_sub_dur_years, 3),
+                        "level": 3,
+                    }
+                )
+                sub_sub_cursor = sub_sub_end
+
             subs.append(
                 {
                     "yogini": sub_yogini,
@@ -96,6 +118,7 @@ def calculate_yogini_dasha(
                     "end": _fmt_dt(sub_end),
                     "duration_years": round(sub_dur_years, 3),
                     "level": 2,
+                    "subs": sub_subs,
                 }
             )
             sub_cursor = sub_end
@@ -117,6 +140,7 @@ def calculate_yogini_dasha(
     now_str = _fmt_dt(now)
     current_md = _find_active(mahadashas, now_str)
     current_ad = _find_active(current_md["subs"], now_str) if current_md else None
+    current_pd = _find_active(current_ad["subs"], now_str) if current_ad else None
 
     return {
         "system": "Yogini",
@@ -124,6 +148,7 @@ def calculate_yogini_dasha(
         "starting_yogini": YOGINI_SEQUENCE[start_idx][0],
         "current_md": current_md,
         "current_ad": current_ad,
+        "current_pd": current_pd,
         "mahadashas": mahadashas,
     }
 
@@ -160,6 +185,26 @@ def calculate_tribhagi_dasha(
             sub_lord, sub_base_years = VIMSHOTTARI_BASE[sub_idx]
             sub_dur_years = dur_years * (sub_base_years / 120.0)
             sub_end = sub_cursor + timedelta(days=sub_dur_years * DAYS_PER_YEAR)
+
+            # Pratyantardashas proportional within the Antardasha
+            sub_subs: list[dict[str, Any]] = []
+            sub_sub_cursor = sub_cursor
+            for sub_sub_step in range(9):
+                sub_sub_idx = (sub_idx + sub_sub_step) % 9
+                sub_sub_lord, sub_sub_base_years = VIMSHOTTARI_BASE[sub_sub_idx]
+                sub_sub_dur_years = sub_dur_years * (sub_sub_base_years / 120.0)
+                sub_sub_end = sub_sub_cursor + timedelta(days=sub_sub_dur_years * DAYS_PER_YEAR)
+                sub_subs.append(
+                    {
+                        "lord": sub_sub_lord,
+                        "start": _fmt_dt(sub_sub_cursor),
+                        "end": _fmt_dt(sub_sub_end),
+                        "duration_years": round(sub_sub_dur_years, 3),
+                        "level": 3,
+                    }
+                )
+                sub_sub_cursor = sub_sub_end
+
             subs.append(
                 {
                     "lord": sub_lord,
@@ -167,6 +212,7 @@ def calculate_tribhagi_dasha(
                     "end": _fmt_dt(sub_end),
                     "duration_years": round(sub_dur_years, 3),
                     "level": 2,
+                    "subs": sub_subs,
                 }
             )
             sub_cursor = sub_end
@@ -187,6 +233,7 @@ def calculate_tribhagi_dasha(
     now_str = _fmt_dt(now)
     current_md = _find_active(mahadashas, now_str)
     current_ad = _find_active(current_md["subs"], now_str) if current_md else None
+    current_pd = _find_active(current_ad["subs"], now_str) if current_ad else None
 
     return {
         "system": "Tribhagi",
@@ -194,5 +241,6 @@ def calculate_tribhagi_dasha(
         "total_cycle_years": cycle_years,
         "current_md": current_md,
         "current_ad": current_ad,
+        "current_pd": current_pd,
         "mahadashas": mahadashas,
     }

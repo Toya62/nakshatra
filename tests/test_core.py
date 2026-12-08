@@ -402,6 +402,35 @@ class TestVedicExtensions:
         # In reference chart, Moon Navamsa (D9) is Cancer
         assert chart.vargas["D9"]["Moon"] == "Cancer"
 
+    def test_varga_nodes_always_opposite(self):
+        """Doctrinal rule: in every varga Ketu sits opposite Rahu.
+
+        The varga formula maps opposite D1 signs to the same varga sign in
+        D16/D20/D24/D30/D40/D45, so an independently computed Ketu used to
+        land on Rahu's varga sign. Ketu is now forced to the opposite sign.
+        """
+        birth = BirthData(
+            year=1997,
+            month=5,
+            day=22,
+            hour=4,
+            minute=53,
+            latitude=27.8667,
+            longitude=83.4833,
+            timezone="Asia/Kathmandu",
+        )
+        chart = calculate_chart(birth)
+        assert chart.vargas is not None
+        signs = [
+            "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+            "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+        ]
+        for v_name, v in chart.vargas.items():
+            rahu_sign = v.get("North Node")
+            ketu_sign = v.get("South Node")
+            assert rahu_sign is not None and ketu_sign is not None, v_name
+            assert signs.index(ketu_sign) == (signs.index(rahu_sign) + 6) % 12, v_name
+
     def test_ashtakavarga(self):
         birth = BirthData(
             year=1997,

@@ -31,6 +31,8 @@ export interface PlanetPosition {
   house: number;
   retrograde: boolean;
   dignity?: string;
+  combust?: boolean;
+  combustion_orb_deg?: number | null;
 }
 
 export interface AscendantData {
@@ -58,6 +60,7 @@ export interface VimshottariData {
   current_md?: DashaPeriod;
   current_ad?: DashaPeriod;
   current_pd?: DashaPeriod;
+  current_sd?: DashaPeriod;
   mahadashas: DashaPeriod[];
 }
 
@@ -69,6 +72,7 @@ export interface AshtakavargaData {
   bav?: Record<string, Record<string, number>>;
   shodhita_sarvashtakavarga?: number[];
   shodhita_bhinnashtakavarga?: Record<string, number[]>;
+  kakshya?: Record<string, Array<{ sign: string; kakshyas: Array<{ lord: string; bindus: number }> }>>;
 }
 
 export interface VedicAspect {
@@ -89,6 +93,10 @@ export interface ChartData {
   houses: { index: number; sign: string; degree: number }[];
   vargas?: Record<string, Record<string, string>>;
   d10_chart?: unknown;
+  transits?: unknown;
+  kp?: unknown;
+  bhava_chalit?: unknown;
+  lal_kitab?: unknown;
   dashas?: VimshottariData;
   ashtakavarga?: AshtakavargaData;
   shadbala?: unknown;

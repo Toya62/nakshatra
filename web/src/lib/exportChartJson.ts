@@ -47,5 +47,9 @@ export function buildFormattedChartExport(
     special_lagnas: extended.specialLagnas ?? null,
     varshaphal: extended.varshaphal ?? null,
     vedic_aspects: chart.vedic_aspects ?? [],
+    transits: chart.transits ?? null,
+    kp: chart.kp ?? null,
+    bhava_chalit: chart.bhava_chalit ?? null,
+    lal_kitab: chart.lal_kitab ?? null,
   };
 }
