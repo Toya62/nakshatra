@@ -115,8 +115,11 @@ export const Navbar: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Right — Auth + Language Toggle + Theme Toggle + API status */}
+      {/* Right — Language Switch + Theme + Auth + Go Pro */}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+        <LanguageToggle />
+        <ThemeToggle />
+        <div style={{ width: "1px", height: "18px", background: "var(--gold-border)", margin: "0 2px" }} aria-hidden="true" />
         {user ? (
           <>
             <button
@@ -124,10 +127,14 @@ export const Navbar: React.FC<Props> = ({
               onClick={openPricingModal}
               className="native-btn"
               title="Subscription plan"
-              style={{ gap: "5px" }}
+              style={{
+                gap: "5px",
+                borderColor: user.tier === "pro" ? "var(--gold-border)" : undefined,
+                color: user.tier === "pro" ? "var(--gold-vivid)" : undefined,
+              }}
             >
               <Crown size={13} color={user.tier === "pro" ? "var(--gold-vivid)" : "currentColor"} aria-hidden="true" />
-              <span>{user.tier === "pro" ? "Pro" : "Free"}</span>
+              <span>{user.tier === "pro" ? "Pro" : "Go Pro"}</span>
             </button>
             <span
               className="native-btn"
@@ -148,17 +155,31 @@ export const Navbar: React.FC<Props> = ({
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            onClick={openAuthModal}
-            className="native-btn native-btn-accent"
-          >
-            <LogIn size={13} aria-hidden="true" />
-            <span>Sign In</span>
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={openAuthModal}
+              className="native-btn"
+            >
+              <LogIn size={13} aria-hidden="true" />
+              <span>Sign In</span>
+            </button>
+            <button
+              type="button"
+              onClick={openPricingModal}
+              className="btn-primary"
+              style={{
+                padding: "5px 12px",
+                fontSize: "var(--type-micro)",
+                fontWeight: 700,
+                borderRadius: "999px",
+                letterSpacing: "0.04em",
+              }}
+            >
+              GO PRO
+            </button>
+          </>
         )}
-        <LanguageToggle />
-        <ThemeToggle />
         {apiStatus === "offline" && (
           <div
             className="badge badge-rose"
