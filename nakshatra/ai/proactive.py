@@ -74,12 +74,14 @@ def acknowledge_alerts(
     session_id: str | None,
     chart_hash: str,
     snapshot: dict[str, Any],
+    tenant_id: str = "default",
 ) -> bool:
     """Mark the given snapshot as seen: future checks compare against it."""
     if not session_id or not isinstance(snapshot, dict):
         return False
     _load_snapshots()
-    _LAST_ALERT_SNAPSHOT[(session_id, chart_hash)] = {
+    scoped_sid = f"{tenant_id}:{session_id}"
+    _LAST_ALERT_SNAPSHOT[(scoped_sid, chart_hash)] = {
         k: snapshot.get(k)
         for k in ("md_lord", "ad_lord", "saturn_sign", "sade_sati_active")
     }
@@ -92,6 +94,7 @@ def build_proactive_alerts(
     transits: TransitReport,
     session_id: str | None = None,
     chart_hash: str = "default",
+    tenant_id: str = "default",
 ) -> dict[str, Any]:
     """Generate deterministic dasha and transit alerts without LLM date invention.
 
@@ -117,7 +120,7 @@ def build_proactive_alerts(
 
     alerts: list[dict[str, str]] = []
     _load_snapshots()
-    key = (session_id or "anon", chart_hash)
+    key = (f"{tenant_id}:{session_id}" if session_id else f"{tenant_id}:anon", chart_hash)
     prev = _LAST_ALERT_SNAPSHOT.get(key) if session_id else None
     baseline_known = prev is not None
 
@@ -206,17 +209,26 @@ def build_proactive_alerts(
 _REMEDY_PLANS: dict[tuple[str, str], dict[str, Any]] = {}
 
 
-def save_remedy_plan(session_id: str | None, chart_hash: str, plan: dict[str, Any]) -> None:
-    """Persist a generated remedy plan for (session_id, chart_hash)."""
+def save_remedy_plan(
+    session_id: str | None,
+    chart_hash: str,
+    plan: dict[str, Any],
+    tenant_id: str = "default",
+) -> None:
+    """Persist a generated remedy plan for (tenant_id, session_id, chart_hash)."""
     if session_id:
-        _REMEDY_PLANS[(session_id, chart_hash)] = plan
+        _REMEDY_PLANS[(f"{tenant_id}:{session_id}", chart_hash)] = plan
 
 
-def get_remedy_plan(session_id: str | None, chart_hash: str) -> dict[str, Any] | None:
-    """Return the saved remedy plan for (session_id, chart_hash), if any."""
+def get_remedy_plan(
+    session_id: str | None,
+    chart_hash: str,
+    tenant_id: str = "default",
+) -> dict[str, Any] | None:
+    """Return the saved remedy plan for (tenant_id, session_id, chart_hash), if any."""
     if not session_id:
         return None
-    return _REMEDY_PLANS.get((session_id, chart_hash))
+    return _REMEDY_PLANS.get((f"{tenant_id}:{session_id}", chart_hash))
 
 
 def build_remedy_plan(
