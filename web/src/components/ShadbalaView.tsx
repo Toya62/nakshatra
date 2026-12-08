@@ -2,6 +2,8 @@
 
 import React from "react";
 import { ChartData, ShadbalaPlanetEntry } from "@/lib/types";
+import { useAuth } from "@/context/AuthContext";
+import { ProPreviewBanner } from "@/ui";
 
 interface ShadbalaViewProps {
   chart: ChartData;
@@ -29,7 +31,10 @@ function fmtNum(val: unknown): string {
 }
 
 export const ShadbalaView: React.FC<ShadbalaViewProps> = ({ chart }) => {
-  const rows = normalizeShadbalaRows(chart.shadbala);
+  const { user } = useAuth();
+  const isPro = user?.tier === "pro";
+  const allRows = normalizeShadbalaRows(chart.shadbala);
+  const rows = isPro ? allRows : allRows.slice(0, 3);
 
   if (rows.length === 0) {
     return (
@@ -141,6 +146,9 @@ export const ShadbalaView: React.FC<ShadbalaViewProps> = ({ chart }) => {
           </tbody>
         </table>
       </div>
+      {!isPro && allRows.length > 3 && (
+        <ProPreviewBanner featureName="Shadbala" />
+      )}
     </div>
   );
 };

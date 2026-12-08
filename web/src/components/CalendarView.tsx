@@ -188,7 +188,7 @@ export const CalendarView: React.FC<Props> = ({
                   {num(day)}
                 </span>
                 <span style={{ fontSize: "var(--type-label)", color: "var(--gold-vivid)" }}>
-                  {loadingMonth ? "…" : bs ? num(bs.day) : ""}
+                  {loadingMonth ? "..." : bs ? num(bs.day) : ""}
                 </span>
               </button>
             );
@@ -235,11 +235,11 @@ export const CalendarView: React.FC<Props> = ({
             </div>
             <div>
               <div style={{ fontSize: "var(--type-label)", color: "var(--text-low)", textTransform: "uppercase" }}>{t.panchanga.sunrise}</div>
-              <div style={{ fontSize: "var(--type-body)", fontWeight: 600, color: "var(--text-high)" }}>{dayData.sunrise_time || "—"}</div>
+              <div style={{ fontSize: "var(--type-body)", fontWeight: 600, color: "var(--text-high)" }}>{dayData.sunrise_time || "-"}</div>
             </div>
             <div>
               <div style={{ fontSize: "var(--type-label)", color: "var(--text-low)", textTransform: "uppercase" }}>{t.panchanga.sunset}</div>
-              <div style={{ fontSize: "var(--type-body)", fontWeight: 600, color: "var(--text-high)" }}>{dayData.sunset_time || "—"}</div>
+              <div style={{ fontSize: "var(--type-body)", fontWeight: 600, color: "var(--text-high)" }}>{dayData.sunset_time || "-"}</div>
             </div>
           </div>
         </div>

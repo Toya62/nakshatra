@@ -295,7 +295,7 @@ Recommendation: ${report.recommendation}
         </button>
       </form>
 
-      {/* Empty state — what the report will contain once both charts are
+      {/* Empty state: what the report will contain once both charts are
           cast. No score is shown or implied before calculation. */}
       {!report && !loading && !error && (
         <div className="card" style={{ padding: "var(--space-5)" }}>

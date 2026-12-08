@@ -27,6 +27,7 @@ export const NEPALI_MONTHS = [
 interface Props {
   initialData?: BirthDataInput;
   onSubmit: (data: BirthDataInput) => void;
+  onLoadSample?: () => void;
   onCancel?: () => void;
   loading?: boolean;
 }
@@ -63,7 +64,7 @@ const COMMON_TIMEZONES = [
   { value: "UTC", label: "UTC (UTC +00:00) • Universal Time" },
 ];
 
-export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onCancel, loading }) => {
+export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample, onCancel, loading }) => {
   const { t, lang } = useLanguage();
   // Store values as editable strings so users can clear inputs without getting trapped on "0"
   const [year, setYear] = useState(String(initialData?.year ?? 2000));
@@ -971,7 +972,17 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onCancel, lo
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginLeft: "auto" }}>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)", marginLeft: "auto" }}>
+          {onLoadSample && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onLoadSample}
+              className="btn-secondary"
+            >
+              {lang === "ne" ? "नमूना कुण्डली लोड गर्नुहोस्" : "Load Sample Chart"}
+            </button>
+          )}
           {onCancel && (
             <button
               type="button"

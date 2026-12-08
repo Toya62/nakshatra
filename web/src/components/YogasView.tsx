@@ -136,7 +136,7 @@ export const YogasView: React.FC<Props> = ({ birth }) => {
           {t.yogas.parasharaEngine}
         </span>
         {/* Yogas are defined on the birth (D1) chart, so they do not change
-            with the divisional selector — say so instead of implying D9. */}
+            with the divisional selector: say so instead of implying D9. */}
         <span
           className="badge badge-gold"
           style={{ fontSize: "var(--type-micro)" }}
@@ -167,7 +167,7 @@ export const YogasView: React.FC<Props> = ({ birth }) => {
         </p>
       )}
 
-      {/* Yoga list — accordion */}
+      {/* Yoga list: accordion */}
       {!loading && !error && yogas.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
           {yogas.map((y, idx) => (

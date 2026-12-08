@@ -64,9 +64,11 @@ export const PricingModal: React.FC = () => {
         className="card"
         style={{
           width: "100%",
-          maxWidth: "680px",
+          maxWidth: "880px",
+          maxHeight: "90vh",
+          overflowY: "auto",
           padding: "var(--space-6)",
-          borderColor: "var(--gold-border)",
+          borderColor: "var(--border-card)",
           position: "relative",
           display: "flex",
           flexDirection: "column",
@@ -85,38 +87,62 @@ export const PricingModal: React.FC = () => {
 
         <div>
           <h2 id="pricing-modal-title" style={{ fontFamily: "var(--font-serif)", fontSize: "var(--type-title)", color: "var(--text-high)" }}>
-            Nakshatra Consultation Plans
+            Nakshatra Plans
           </h2>
           <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "4px" }}>
-            Swiss Ephemeris charts, Vargas, Dashas, and Yogas are always free and unlimited.
+            Core D1, Vimshottari MD/AD, Panchanga, and daily Rashifal are free with no sign-in required.
           </p>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "var(--space-4)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: "var(--space-4)" }}>
+          {/* Plan 1: Guest */}
           <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-            <div style={{ fontWeight: 700, fontSize: "var(--type-heading)", color: "var(--text-high)" }}>Seeker (Free)</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+              <div style={{ fontWeight: 700, fontSize: "var(--type-heading)", color: "var(--text-high)" }}>Guest</div>
+              <span className="badge badge-cyan">No Sign-In</span>
+            </div>
             <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "var(--text-high)" }}>$0</div>
             <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "8px", fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
-              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--emerald)" /> Unlimited Birth Charts &amp; Vargas</li>
-              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--emerald)" /> 5 AI Consultations / day (2 as guest)</li>
-              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--emerald)" /> Cited BPHS &amp; Phaladeepika answers</li>
+              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--emerald)" /> Sample chart &amp; basic D1 + MD/AD</li>
+              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--emerald)" /> Daily Panchanga, Patro &amp; Rashifal</li>
+              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--emerald)" /> 2 AI consultations / day</li>
+            </ul>
+          </div>
+
+          {/* Plan 2: Seeker (Free Account) */}
+          <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+              <div style={{ fontWeight: 700, fontSize: "var(--type-heading)", color: "var(--text-high)" }}>Seeker</div>
+              <span className="badge badge-emerald">Free Account</span>
+            </div>
+            <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "var(--text-high)" }}>$0</div>
+            <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "8px", fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
+              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--emerald)" /> Everything in Guest</li>
+              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--emerald)" /> Saved charts &amp; Bhava Chalit</li>
+              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--emerald)" /> 5 AI consultations / day</li>
             </ul>
             {!user && (
-              <button type="button" onClick={() => { closePricingModal(); openAuthModal(); }} className="native-btn" style={{ marginTop: "auto", padding: "9px" }}>
-                Sign in for 5/day free
+              <button type="button" onClick={() => { closePricingModal(); openAuthModal(); }} className="native-btn" style={{ marginTop: "auto", padding: "9px", justifyContent: "center" }}>
+                Sign in free
               </button>
             )}
           </div>
 
-          <div className="card" style={{ padding: "var(--space-5)", borderColor: "var(--gold-border)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-            <div style={{ fontWeight: 700, fontSize: "var(--type-heading)", color: "var(--gold-vivid)", display: "flex", alignItems: "center", gap: "6px" }}>
-              <Crown size={16} aria-hidden="true" /> Jyotish Pro
+          {/* Plan 3: Jyotish Pro */}
+          <div className="card" style={{ padding: "var(--space-5)", borderColor: "var(--accent-border)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+              <div style={{ fontWeight: 700, fontSize: "var(--type-heading)", color: "var(--accent)", display: "flex", alignItems: "center", gap: "6px" }}>
+                <Crown size={16} aria-hidden="true" /> Jyotish Pro
+              </div>
+              <span className="badge badge-gold">Full Depth</span>
             </div>
-            <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "var(--text-high)" }}>$9 <span style={{ fontSize: "var(--type-small)", fontWeight: 400, color: "var(--text-low)" }}>/ month</span></div>
+            <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "var(--text-high)" }}>
+              $9 <span style={{ fontSize: "var(--type-small)", fontWeight: 400, color: "var(--text-low)" }}>/ month</span>
+            </div>
             <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "8px", fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
-              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--gold-vivid)" /> 100 AI Consultations / day</li>
-              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--gold-vivid)" /> Priority Gemini Pro &amp; 9router models</li>
-              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--gold-vivid)" /> Dated Remedy Planner &amp; Dasha alerts</li>
+              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--accent)" /> Full Shadbala, Bhavabala &amp; KP detail</li>
+              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--accent)" /> Extended Dashas, alerts &amp; Cheena PDF</li>
+              <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--accent)" /> 100 AI consultations / day</li>
             </ul>
             <button
               type="button"

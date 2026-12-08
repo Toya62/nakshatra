@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
 import { LagnaBoundaryBanner } from "@/components/LagnaBoundaryBanner";
 import { BirthForm } from "@/components/BirthForm";
+import { LandingHome } from "@/components/LandingHome";
 import { TodayWorkspace } from "@/components/TodayWorkspace";
 import { KundaliWorkspace } from "@/components/KundaliWorkspace";
 import { TimingWorkspace } from "@/components/TimingWorkspace";
@@ -14,6 +15,7 @@ import { ConsultWorkspace } from "@/components/ConsultWorkspace";
 import { CheenaPrintView } from "@/components/CheenaPrintView";
 import { BottomNav } from "@/components/BottomNav";
 import { BirthDataInput } from "@/lib/types";
+import { getRandomBirthData } from "@/lib/randomBirth";
 import { checkApiHealth, acknowledgeAlerts, fetchProactiveAlertsFull, ProactiveAlert } from "@/lib/api";
 import { useChart } from "@/context/ChartContext";
 import { Sparkles } from "lucide-react";
@@ -45,6 +47,7 @@ export default function Home() {
   const {
     birthData,
     chartData,
+    sampleChart,
     loadingChart,
     chartError,
     calculateChart,
@@ -205,14 +208,17 @@ export default function Home() {
         }}
         key={route.workspace}
       >
-        <ActiveNativeBar
-          birthData={birthData}
-          chartData={chartData}
-          isEditing={showBirthEditor}
-          onEditBirth={() => setShowBirthEditor((v) => !v)}
-          onOpenCheena={handlePrintCheena}
-          onSelectChart={handleCalculateChart}
-        />
+        {chartData && (
+          <ActiveNativeBar
+            birthData={birthData}
+            chartData={chartData}
+            isEditing={showBirthEditor}
+            onEditBirth={() => setShowBirthEditor((v) => !v)}
+            onOpenCheena={handlePrintCheena}
+            onOpenConsult={() => handleWorkspaceChange("consult")}
+            onSelectChart={handleCalculateChart}
+          />
+        )}
 
         <LagnaBoundaryBanner
           chartData={chartData}
@@ -221,11 +227,21 @@ export default function Home() {
           onEditBirth={() => setShowBirthEditor(true)}
         />
 
-        {(showBirthEditor || !chartData) && (
+        {chartData && showBirthEditor && (
           <BirthForm
             initialData={birthData}
             onSubmit={handleCalculateChart}
-            onCancel={chartData ? () => setShowBirthEditor(false) : undefined}
+            onLoadSample={() => handleCalculateChart(getRandomBirthData())}
+            onCancel={() => setShowBirthEditor(false)}
+            loading={loadingChart}
+          />
+        )}
+
+        {!chartData && route.workspace !== "kundali" && (
+          <BirthForm
+            initialData={birthData}
+            onSubmit={handleCalculateChart}
+            onLoadSample={() => handleCalculateChart(getRandomBirthData())}
             loading={loadingChart}
           />
         )}
@@ -276,7 +292,24 @@ export default function Home() {
           />
         )}
 
-        {route.workspace === "kundali" && (
+        {route.workspace === "kundali" && !chartData && (
+          <LandingHome
+            birthData={birthData}
+            sampleChart={sampleChart}
+            loadingChart={loadingChart}
+            onSubmitBirth={handleCalculateChart}
+            onLoadSample={() => handleCalculateChart(getRandomBirthData())}
+            onNavigateWorkspace={(ws, st) =>
+              updateRoute({
+                workspace: ws,
+                subTab: st || WORKSPACE_DEFAULT_SUBTAB[ws],
+              })
+            }
+            onOpenLegal={() => setLegalModalOpen(true)}
+          />
+        )}
+
+        {route.workspace === "kundali" && chartData && (
           <KundaliWorkspace
             subTab={route.subTab}
             onSubTabChange={handleSubTabChange}

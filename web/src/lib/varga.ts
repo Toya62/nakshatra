@@ -8,7 +8,7 @@ import type { ChartData } from "./types.ts";
  * or houses. This module derives the rest client-side:
  *
  * - Sign / house: from `chart.vargas` (authoritative) and the varga
- *   Ascendant — never recomputed here.
+ *   Ascendant: never recomputed here.
  * - Degree within the divisional sign: the planet's position inside its
  *   segment of the D1 sign, scaled back to a 0-30 degree arc:
  *   `(degreeInSign * n) % 30`, where n is the division count. This keeps
@@ -22,7 +22,7 @@ import type { ChartData } from "./types.ts";
  *
  * Retrograde status is the same in every varga (motion is D1-based), so it
  * is carried over unchanged. Yogas and Ashtakavarga are D1-only by
- * definition and are NOT derived here — they are labelled D1 in the UI.
+ * definition and are NOT derived here: they are labelled D1 in the UI.
  */
 
 export const ZODIAC_SIGNS = [
@@ -115,7 +115,7 @@ export const VARGA_SHORT_NAMES: Record<string, string> = {
   D60: "Shastiamsa",
 };
 
-/** (Nakshatra name, lord) in order — mirrors nakshatra/core.py NAKSHATRAS. */
+/** (Nakshatra name, lord) in order: mirrors nakshatra/core.py NAKSHATRAS. */
 export const NAKSHATRAS: ReadonlyArray<readonly [string, string]> = [
   ["Ashwini", "Ketu"],
   ["Bharani", "Venus"],

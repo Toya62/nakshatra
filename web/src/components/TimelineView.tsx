@@ -44,7 +44,7 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
   const mahadashas = dashas?.mahadashas || [];
 
   // The selection defaults to current_md, which older API payloads shipped
-  // without subdivisions (subs: null) — the Breakdown card then rendered
+  // without subdivisions (subs: null): the Breakdown card then rendered
   // its header over a blank grid. Resolve the selection against the full
   // mahadasha tree (and the antardasha against its parent's subs) so the
   // card always has its bhuktis; fall back to the selection itself.

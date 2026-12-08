@@ -82,7 +82,7 @@ export const SpecialLagnasView: React.FC<Props> = ({ birth }: Props) => {
         <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
           <Clock size={32} color="var(--gold-vivid)" className="spin" style={{ margin: "0 auto var(--space-3)" }} />
           <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)", marginBottom: "var(--space-1)" }}>
-            Computing Special Lagnas…
+            Computing Special Lagnas...
           </h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
             Deriving each vishesha lagna from its classical pada/midpoint rule.

@@ -278,7 +278,7 @@ export const PanchangaView: React.FC<Props> = ({
         </>
       )}
 
-      {/* Tomorrow preview — real next-day limbs, so the page carries
+      {/* Tomorrow preview: real next-day limbs, so the page carries
           forward instead of ending after today's five cards. */}
       {tomorrow && !loading && (
         <div className="card" style={{ padding: "var(--space-4) var(--space-5)" }}>

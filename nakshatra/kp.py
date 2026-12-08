@@ -238,18 +238,26 @@ def get_kp_significators(
 
 
 def build_kp_section(
-    planet_longitudes: dict[str, float], cusp_longitudes: list[float]
+    planet_longitudes: dict[str, float],
+    cusp_longitudes: list[float],
+    *,
+    ayanamsa: str = "jhora_lahiri",
+    house_system: str = "Placidus",
 ) -> dict:
     """Build the KP section for JSON export.
 
-    Returns {"designations": {planet: KPDesignation dict}, "cusps": [...],
-    "significators": {planet: [house numbers]}}.
+    Returns {"house_system": "Placidus", "ayanamsa": ..., "designations": ...,
+    "cusps": [...], "cusp_sub_lords": {house: sub_lord}, "significators": ...}.
     """
+    cusps = get_kp_cusps(cusp_longitudes)
     return {
+        "house_system": house_system,
+        "ayanamsa": ayanamsa,
         "designations": {
             planet: get_kp_designation(lon).model_dump()
             for planet, lon in planet_longitudes.items()
         },
-        "cusps": get_kp_cusps(cusp_longitudes),
+        "cusps": cusps,
+        "cusp_sub_lords": {c["house"]: c["sub_lord"] for c in cusps},
         "significators": get_kp_significators(planet_longitudes, cusp_longitudes),
     }

@@ -6,7 +6,7 @@ interface IconProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
 }
 
-/** 1. Birth Chart (Kundali Mandala — Classical North Indian 1st Bhava Diamond) */
+/** 1. Birth Chart (Kundali Mandala: Classical North Indian 1st Bhava Diamond) */
 export const KundaliIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -185,7 +185,7 @@ export const ConsultationIcon: React.FC<IconProps> = ({ size = 22, ...props }) =
   </svg>
 );
 
-/** 9. Varshaphal / Barsha Fal (Annual Solar Return — Sun with Orbit Ring) */
+/** 9. Varshaphal / Barsha Fal (Annual Solar Return: Sun with Orbit Ring) */
 export const VarshaphalIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -222,7 +222,7 @@ export const KalsarpIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   </svg>
 );
 
-/** 11. Special Lagnas (Multiple Ascendant Points — Jewel Crown) */
+/** 11. Special Lagnas (Multiple Ascendant Points: Jewel Crown) */
 export const SpecialLagnasIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -242,7 +242,7 @@ export const SpecialLagnasIcon: React.FC<IconProps> = ({ size = 22, ...props }) 
   </svg>
 );
 
-/** 12. Chakra Systems (Navatara / Compound / Ghati — Concentric Wheels) */
+/** 12. Chakra Systems (Navatara / Compound / Ghati: Concentric Wheels) */
 export const ChakraIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -262,7 +262,7 @@ export const ChakraIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   </svg>
 );
 
-/** 13. Rashi Fal / Moon-sign Horoscope (Chandra Lagna — Crescent Moon) */
+/** 13. Rashi Fal / Moon-sign Horoscope (Chandra Lagna: Crescent Moon) */
 export const RashiFalIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"

@@ -59,9 +59,9 @@ export const ConsultationView: React.FC<Props> = ({
   // Gemini-style thinking indicator: rotating stage text + elapsed seconds
   // while the first token is pending, and "Thought for Xs" once done.
   const THINKING_STAGES = [
-    "Reading your chart…",
-    "Searching the scriptures…",
-    "Composing your answer…",
+    "Reading your chart...",
+    "Searching the scriptures...",
+    "Composing your answer...",
   ];
   const [thinkingSeconds, setThinkingSeconds] = useState(0);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
@@ -620,7 +620,7 @@ export const ConsultationView: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Suggested Questions — wrapped grid, not a horizontal scroll carousel,
+      {/* Suggested Questions: wrapped grid, not a horizontal scroll carousel,
           so every suggestion is visible without sideways scrolling. */}
       <div
         style={{
@@ -796,7 +796,7 @@ export const ConsultationView: React.FC<Props> = ({
                             <span style={{ color: "var(--text-low)", fontSize: "var(--type-micro)" }}>{thinkingSeconds}s</span>
                           </div>
                         ) : (
-                          <span style={{ color: "var(--text-low)", fontSize: "var(--type-body)" }}>Thinking…</span>
+                          <span style={{ color: "var(--text-low)", fontSize: "var(--type-body)" }}>Thinking...</span>
                         )}
                         <div className="skeleton" style={{ height: "14px", width: "70%" }} />
                         <div className="skeleton" style={{ height: "14px", width: "90%" }} />
