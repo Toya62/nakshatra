@@ -13,8 +13,11 @@ Nakshatra Synthesis - LLM answer generation over retrieved context.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
+import threading
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from typing import Any, Literal
@@ -57,6 +60,70 @@ from nakshatra.ai.prompts import (  # noqa: F401
 )
 from nakshatra.ai.retrieval import SearchResult
 from nakshatra.ai.validate import ValidationResult, validate_answer
+
+logger = logging.getLogger(__name__)
+
+_ROUTER_STATE_LOCK = threading.Lock()
+_MODEL_COOLDOWN_UNTIL: dict[str, float] = {}
+_DISCOVERED_MODELS_CACHE: dict[str, tuple[float, list[str]]] = {}
+_NON_CHAT_MODEL_TOKENS = ("embed", "whisper", "tts", "dall-e", "imagen", "moderation", "audio")
+
+
+def _model_cooldown_sec() -> float:
+    try:
+        return max(0.0, float(os.environ.get("AI_MODEL_COOLDOWN_SEC", "60")))
+    except ValueError:
+        return 60.0
+
+
+def _candidate_timeout_sec() -> float:
+    try:
+        return max(2.0, float(os.environ.get("AI_CANDIDATE_TIMEOUT_SEC", "10")))
+    except ValueError:
+        return 10.0
+
+
+def _request_budget_sec() -> float:
+    try:
+        return max(5.0, float(os.environ.get("AI_REQUEST_BUDGET_SEC", "25")))
+    except ValueError:
+        return 25.0
+
+
+def _mark_model_cooldown(base_url: str, model: str) -> None:
+    sec = _model_cooldown_sec()
+    if sec <= 0:
+        return
+    key = f"{base_url}|{model}"
+    with _ROUTER_STATE_LOCK:
+        _MODEL_COOLDOWN_UNTIL[key] = time.monotonic() + sec
+
+
+def _filter_cooldown_candidates(base_url: str, candidates: list[str]) -> list[str]:
+    now = time.monotonic()
+    with _ROUTER_STATE_LOCK:
+        active = [
+            m for m in candidates
+            if _MODEL_COOLDOWN_UNTIL.get(f"{base_url}|{m}", 0.0) <= now
+        ]
+        if active:
+            return active
+        # All candidates cooled down: reset their cooldowns so we still attempt recovery.
+        for m in candidates:
+            _MODEL_COOLDOWN_UNTIL.pop(f"{base_url}|{m}", None)
+    return list(candidates)
+
+
+def _model_priority_key(model_id: str) -> tuple[int, str]:
+    low = model_id.lower()
+    if "combo" in low:
+        return (0, low)
+    if low.startswith("ag/") or "gemini" in low:
+        return (1, low)
+    if any(low.startswith(p) for p in ("groq/", "iflow/", "qwen/", "deepseek/", "openrouter/")):
+        return (2, low)
+    return (3, low)
+
 
 # Task 13 step 8: the only supported consultation languages. The API
 # rejects anything else (400); get_system_prompt() accepts the legacy
@@ -700,21 +767,66 @@ class LLMSynthesizer(BaseSynthesizer):
             self._client = OpenAI(
                 api_key=api_key,
                 base_url=base_url,
-                timeout=12.0,
+                timeout=_candidate_timeout_sec(),
                 max_retries=0,
             )
         return self._client
 
     @staticmethod
-    def _is_connection_error(exc: Exception) -> bool:
+    def _is_host_unreachable_error(exc: Exception) -> bool:
+        """Return True only when the router/host itself is unreachable (not a single model timeout)."""
         name = type(exc).__name__.lower()
         msg = str(exc).lower()
+        if "timeout" in name or "timed out" in msg or "readtimeout" in name:
+            return False
         return any(
             k in name or k in msg
-            for k in ("connection", "connecterror", "timeout", "timed out", "refused", "unreachable")
+            for k in (
+                "connecterror",
+                "connectionrefused",
+                "connection refused",
+                "connection error",
+                "unreachable",
+                "name or service not known",
+                "nodename nor servname",
+                "failed to establish a new connection",
+            )
         )
 
-    def _openai_candidates(self) -> list[str]:
+    @staticmethod
+    def _is_connection_error(exc: Exception) -> bool:
+        return LLMSynthesizer._is_host_unreachable_error(exc)
+
+    def _discover_router_models(self, client: Any, base_url: str) -> list[str]:
+        if not base_url or self.provider == "ollama":
+            return []
+        if os.environ.get("AI_AUTO_DISCOVER_MODELS", "true").lower().strip() in ("0", "false", "no"):
+            return []
+        now = time.monotonic()
+        with _ROUTER_STATE_LOCK:
+            cached = _DISCOVERED_MODELS_CACHE.get(base_url)
+            if cached and cached[0] > now:
+                return list(cached[1])
+        try:
+            resp = client.models.list(timeout=2.0)
+            raw_ids = [
+                str(getattr(m, "id", "")).strip()
+                for m in (getattr(resp, "data", None) or [])
+                if getattr(m, "id", None)
+            ]
+            chat_ids = [
+                mid for mid in raw_ids
+                if mid and not any(tok in mid.lower() for tok in _NON_CHAT_MODEL_TOKENS)
+            ]
+            chat_ids.sort(key=_model_priority_key)
+        except Exception as exc:
+            logger.debug("Router model discovery skipped for %s: %s", base_url, exc)
+            chat_ids = []
+        with _ROUTER_STATE_LOCK:
+            _DISCOVERED_MODELS_CACHE[base_url] = (now + 300.0, chat_ids)
+        return list(chat_ids)
+
+    def _openai_candidates(self, client: Any = None) -> list[str]:
         candidates = [self.model]
         base_url = self._base_url or os.environ.get("OPENAI_BASE_URL") or ""
         extra_env = os.environ.get("AI_FALLBACK_MODELS", "")
@@ -734,15 +846,30 @@ class LLMSynthesizer(BaseSynthesizer):
         for fallback in fallbacks:
             if fallback not in candidates:
                 candidates.append(fallback)
-        return candidates
+        if client is not None and base_url:
+            for discovered in self._discover_router_models(client, base_url):
+                if discovered not in candidates:
+                    candidates.append(discovered)
+        filtered = _filter_cooldown_candidates(base_url, candidates)
+        try:
+            max_cands = max(1, int(os.environ.get("AI_MAX_FALLBACK_CANDIDATES", "6")))
+        except ValueError:
+            max_cands = 6
+        return filtered[:max_cands]
 
     def _complete_openai(self, prompt: str, system_prompt: str = SYSTEM_PROMPT) -> str:
         client = self._openai_client()
         max_tokens = int(os.environ.get("MAX_OUTPUT_TOKENS", "4096"))
-        candidates = self._openai_candidates()
+        base_url = self._base_url or os.environ.get("OPENAI_BASE_URL") or ""
+        candidates = self._openai_candidates(client)
+        cand_timeout = _candidate_timeout_sec()
+        budget = _request_budget_sec()
+        t_start = time.monotonic()
 
         last_err: Exception | None = None
         for cand in candidates:
+            if time.monotonic() - t_start >= budget:
+                break
             try:
                 kwargs: dict[str, Any] = {
                     "model": cand,
@@ -753,7 +880,7 @@ class LLMSynthesizer(BaseSynthesizer):
                     "temperature": 0.35,
                     "frequency_penalty": 0.3,
                     "presence_penalty": 0.2,
-                    "timeout": 12.0,
+                    "timeout": cand_timeout,
                     "max_tokens": max_tokens,
                 }
                 response = client.chat.completions.create(**kwargs)
@@ -761,8 +888,9 @@ class LLMSynthesizer(BaseSynthesizer):
                 return str(response.choices[0].message.content)
             except Exception as e:
                 last_err = e
-                if self._is_connection_error(e):
+                if self._is_host_unreachable_error(e):
                     break
+                _mark_model_cooldown(base_url, cand)
                 continue
         if last_err:
             raise last_err
@@ -902,10 +1030,16 @@ class LLMSynthesizer(BaseSynthesizer):
     def _stream_openai(self, prompt: str, system_prompt: str = SYSTEM_PROMPT) -> Iterator[str]:
         client = self._openai_client()
         max_tokens = int(os.environ.get("MAX_OUTPUT_TOKENS", "4096"))
-        candidates = self._openai_candidates()
+        base_url = self._base_url or os.environ.get("OPENAI_BASE_URL") or ""
+        candidates = self._openai_candidates(client)
+        cand_timeout = _candidate_timeout_sec()
+        budget = _request_budget_sec()
+        t_start = time.monotonic()
 
         last_err: Exception | None = None
         for cand in candidates:
+            if time.monotonic() - t_start >= budget:
+                break
             had_content = False
             try:
                 kwargs: dict[str, Any] = {
@@ -918,7 +1052,7 @@ class LLMSynthesizer(BaseSynthesizer):
                     "frequency_penalty": 0.3,
                     "presence_penalty": 0.2,
                     "stream": True,
-                    "timeout": 12.0,
+                    "timeout": cand_timeout,
                     "max_tokens": max_tokens,
                 }
                 response = client.chat.completions.create(**kwargs)
@@ -937,8 +1071,9 @@ class LLMSynthesizer(BaseSynthesizer):
                 if had_content:
                     raise
                 last_err = e
-                if self._is_connection_error(e):
+                if self._is_host_unreachable_error(e):
                     break
+                _mark_model_cooldown(base_url, cand)
                 continue
         if last_err:
             raise last_err

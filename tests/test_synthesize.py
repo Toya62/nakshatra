@@ -415,3 +415,153 @@ class TestLLMSynthesizer:
         answer = synthesizer.synthesize("career?", [_result()])
         assert answer.model == "gemini-3.8-flash"
         assert len(answer.answer.strip()) > 0
+
+
+class TestRouterFallbackAndDiscovery:
+    def _clear_router_caches(self):
+        from nakshatra.ai import synthesize as syn_mod
+
+        with syn_mod._ROUTER_STATE_LOCK:
+            syn_mod._MODEL_COOLDOWN_UNTIL.clear()
+            syn_mod._DISCOVERED_MODELS_CACHE.clear()
+
+    def test_timeout_falls_back_to_next_model_and_cools_down(self):
+        self._clear_router_caches()
+        calls: list[str] = []
+
+        class _TimeoutErr(Exception):
+            pass
+
+        class _FakeCompletions:
+            def create(self, **kwargs):
+                m = kwargs["model"]
+                calls.append(m)
+                if m == "nakshatra-combo":
+                    raise _TimeoutErr("Request timed out.")
+
+                class _Msg:
+                    content = "Sun in 10th indicates authority [1]."
+
+                class _Choice:
+                    message = _Msg()
+
+                class _Resp:
+                    choices = [_Choice()]
+
+                return _Resp()
+
+        class _FakeChat:
+            completions = _FakeCompletions()
+
+        class _FakeModels:
+            def list(self, **_kw):
+                class _M:
+                    def __init__(self, mid):
+                        self.id = mid
+
+                class _Resp:
+                    data = [_M("groq/llama-3.3-70b"), _M("text-embedding-3-small")]
+
+                return _Resp()
+
+        class _FakeClient:
+            chat = _FakeChat()
+            models = _FakeModels()
+
+        synth = LLMSynthesizer(
+            provider="openai",
+            model="nakshatra-combo",
+            api_key="k",
+            base_url="http://127.0.0.1:20128/v1",
+        )
+        synth._client = _FakeClient()
+
+        out1 = synth._complete_openai("career?")
+        assert "authority" in out1
+        assert calls == ["nakshatra-combo", "ag/gemini-3.8-flash"]
+
+        # Second request skips cooled-down nakshatra-combo immediately.
+        calls.clear()
+        synth2 = LLMSynthesizer(
+            provider="openai",
+            model="nakshatra-combo",
+            api_key="k",
+            base_url="http://127.0.0.1:20128/v1",
+        )
+        synth2._client = _FakeClient()
+        out2 = synth2._complete_openai("career?")
+        assert "authority" in out2
+        assert calls == ["ag/gemini-3.8-flash"]
+
+    def test_connect_error_breaks_immediately_without_trying_fallbacks(self):
+        self._clear_router_caches()
+        calls: list[str] = []
+
+        class ConnectError(Exception):
+            pass
+
+        class _FakeCompletions:
+            def create(self, **kwargs):
+                calls.append(kwargs["model"])
+                raise ConnectError("Connection refused")
+
+        class _FakeChat:
+            completions = _FakeCompletions()
+
+        class _FakeModels:
+            def list(self, **_kw):
+                return type("R", (), {"data": []})()
+
+        class _FakeClient:
+            chat = _FakeChat()
+            models = _FakeModels()
+
+        synth = LLMSynthesizer(
+            provider="openai",
+            model="nakshatra-combo",
+            api_key="k",
+            base_url="http://127.0.0.1:20128/v1",
+        )
+        synth._client = _FakeClient()
+
+        with pytest.raises(ConnectError):
+            synth._complete_openai("career?")
+        assert calls == ["nakshatra-combo"]
+
+    def test_discovered_models_exclude_non_chat_and_prioritize(self):
+        self._clear_router_caches()
+
+        class _M:
+            def __init__(self, mid):
+                self.id = mid
+
+        class _FakeModels:
+            def list(self, **_kw):
+                return type(
+                    "R",
+                    (),
+                    {
+                        "data": [
+                            _M("text-embedding-3-small"),
+                            _M("openai/whisper-1"),
+                            _M("groq/llama-3.3-70b"),
+                            _M("gemini/gemini-2.5-pro"),
+                        ]
+                    },
+                )()
+
+        class _FakeClient:
+            models = _FakeModels()
+
+        synth = LLMSynthesizer(
+            provider="openai",
+            model="nakshatra-combo",
+            api_key="k",
+            base_url="http://127.0.0.1:20128/v1",
+        )
+        cands = synth._openai_candidates(_FakeClient())
+        assert "text-embedding-3-small" not in cands
+        assert "openai/whisper-1" not in cands
+        assert "gemini/gemini-2.5-pro" in cands
+        assert "groq/llama-3.3-70b" in cands
+        assert cands.index("gemini/gemini-2.5-pro") < cands.index("groq/llama-3.3-70b")
