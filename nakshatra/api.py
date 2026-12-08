@@ -2186,7 +2186,7 @@ async def rag_ask_stream(
     )
 
 
-def _explain_with_llm(prompt: str) -> str | None:
+def _explain_with_llm(prompt: str, birth_context: dict[str, Any] | None = None) -> str | None:
     """Ask the configured synthesizer to explain; None when unavailable.
 
     Used for Phase 7 explanations (remedy plan, muhurtha trade-offs,
@@ -2196,7 +2196,9 @@ def _explain_with_llm(prompt: str) -> str | None:
     """
     try:
         synth = _rag_service.synthesizer
-        ans = synth.synthesize(prompt, [], language="en", ui_mode="markdown")
+        ans = synth.synthesize(
+            prompt, [], birth_context=birth_context, language="en", ui_mode="markdown"
+        )
         text = (ans.answer or "").strip()
         if ans.model == "fallback" or len(text) < 40:
             return None
@@ -2288,14 +2290,14 @@ async def ai_remedy_plan(
     )
     if plan["steps"]:
         steps_text = "; ".join(
-            f"{s['planet']} (house {s['house']}): {s['action']} daily "
-            f"{s['start_date']} to {s['end_date']}"
+            f"{s['planet']} (house {s['house']}): {s['action']} | Seva: {s['seva']} | Avoid: {s['avoid']} ({s['start_date']} to {s['end_date']})"
             for s in plan["steps"]
         )
         llm_text = _explain_with_llm(
-            f"Explain this dated Vedic remedy plan in plain English in 2-4 sentences. "
-            f"The dates are fixed by the chart, do not change them. Steps: {steps_text}. "
-            f"Current dasha: {plan['active_dasha']}."
+            f"Explain ONLY these exact Lal Kitab remedy steps in 2-4 concise sentences for the user's chart. "
+            f"Do NOT invent extra remedies, do NOT contradict Seva items, do NOT change dates, and do NOT ask for birth date/time/location (the chart is already provided). "
+            f"Steps: {steps_text}. Current dasha: {plan['active_dasha']}.",
+            birth_context=chart.model_dump(),
         )
         if llm_text:
             plan["explanation"] = llm_text

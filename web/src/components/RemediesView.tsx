@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { BirthDataInput, RemediesReport } from "@/lib/types";
 import { fetchRemedies, fetchRemedyPlan, fetchSavedRemedyPlan, type RemedyPlan } from "@/lib/api";
 import { EmptyState } from "./EmptyState";
@@ -218,9 +220,11 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
                 {plan.start_date} to {plan.end_date} ({plan.duration_days} days)
                 {plan.active_dasha ? ` · Dasha: ${plan.active_dasha}` : ""}
               </p>
-              <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-1)" }}>
-                {plan.explanation}
-              </p>
+              <div className="markdown-chat-body" style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-1)", lineHeight: 1.55 }}>
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  {plan.explanation}
+                </ReactMarkdown>
+              </div>
               {plan.steps.length === 0 ? (
                 <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-2)" }}>
                   {plan.message}
