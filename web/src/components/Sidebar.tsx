@@ -281,10 +281,10 @@ export const Sidebar: React.FC<Props> = ({
                 <Icon size={18} strokeWidth={active ? 2.1 : 1.75} aria-hidden="true" style={{ flexShrink: 0 }} />
                 {!slim && (
                   <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                    <span style={{ fontSize: "0.92rem", fontWeight: active ? 600 : 500, lineHeight: 1.25 }}>
+                    <span style={{ fontSize: "1.02rem", fontWeight: active ? 600 : 500, lineHeight: 1.25 }}>
                       {label}
                     </span>
-                    <span style={{ fontSize: "0.78rem", color: "var(--text-mid)", opacity: 0.85, lineHeight: 1.35, marginTop: "2px" }}>
+                    <span style={{ fontSize: "0.86rem", color: "var(--text-mid)", opacity: 0.9, lineHeight: 1.35, marginTop: "2px" }}>
                       {sub}
                     </span>
                   </span>

@@ -429,7 +429,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   y="5"
                   textAnchor="middle"
                   fill={isHovered ? "var(--gold-bright)" : "var(--chart-badge-text)"}
-                  fontSize="15"
+                  fontSize="17"
                   fontWeight="800"
                   fontFamily="var(--font-serif)"
                 >
@@ -445,7 +445,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                     y="45"
                     textAnchor="middle"
                     fill="var(--gold-vivid)"
-                    fontSize="12"
+                    fontSize="13.5"
                     fontWeight="700"
                     fontFamily="var(--font-sans)"
                     letterSpacing="1.4"
@@ -455,10 +455,10 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   {vKey === "D1" && (
                     <text
                       x={cx}
-                      y="60"
+                      y="62"
                       textAnchor="middle"
                       fill="var(--text-mid)"
-                      fontSize="11"
+                      fontSize="12"
                       fontWeight="600"
                       fontFamily="var(--font-mono)"
                     >
@@ -477,8 +477,8 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   const isDiamond = [1, 4, 7, 10].includes(ch.house);
                   const useTwoCol = n >= 3;
                   const showDegree = vKey === "D1" && n <= 2;
-                  const fontSize = n >= 5 ? 12.5 : useTwoCol ? 13 : (vKey === "D1" ? 13.5 : 15);
-                  const stepY = n >= 5 ? 16 : useTwoCol ? 19 : 23;
+                  const fontSize = n >= 5 ? 13.5 : useTwoCol ? 14.5 : (vKey === "D1" ? 15.5 : 17);
+                  const stepY = n >= 5 ? 18 : useTwoCol ? 21 : 26;
                   const colOffsetX = isDiamond ? 38 : 30;
                   const half = Math.ceil(n / 2);
 

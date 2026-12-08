@@ -20,7 +20,8 @@
 
 html[lang="ne"] {
   --font-sans: var(--font-devanagari), 'Noto Sans Devanagari', var(--font-ibm-plex-sans), 'Mukta', system-ui, -apple-system, sans-serif;
-  line-height: 1.5;
+  font-size: 17.5px;
+  line-height: 1.55;
 }
 
 [lang="ne"] body {
@@ -30,15 +31,15 @@ html[lang="ne"] {
 
 :root {
 
-  --type-display: 2.35rem;  /* 37.6px - wordmark only */
-  --type-title:   1.45rem;  /* 23.2px - major tab headers & modal titles */
-  --type-section: 1.3rem;   /* 20.8px - sidebar labels, major section headings */
-  --type-heading: 1.2rem;   /* 19.2px - card headings */
-  --type-body:    1.0625rem;/* 17.0px - body copy */
-  --type-label:   0.96rem;  /* 15.4px - field labels, buttons, chips, captions */
-  --type-data:    1.0rem;   /* 16.0px - degrees, coordinates, numbers */
-  --type-small:   0.96rem;  /* 15.4px - secondary notes, card descriptions */
-  --type-micro:   0.88rem;  /* 14.1px - timestamps, metadata, pill tags */
+  --type-display: 2.5rem;   /* 40.0px - wordmark only */
+  --type-title:   1.55rem;  /* 24.8px - major tab headers & modal titles */
+  --type-section: 1.38rem;  /* 22.1px - sidebar labels, major section headings */
+  --type-heading: 1.25rem;  /* 20.0px - card headings */
+  --type-body:    1.125rem; /* 18.0px - body copy */
+  --type-label:   1.0rem;   /* 16.0px - field labels, buttons, chips, captions */
+  --type-data:    1.0625rem;/* 17.0px - degrees, coordinates, numbers */
+  --type-small:   1.0rem;   /* 16.0px - secondary notes, card descriptions */
+  --type-micro:   0.92rem;  /* 14.7px - timestamps, metadata, pill tags */
 
   /* Surfaces — Swiss Observatory Precision Slate */
   --bg-void:       #070b14;
