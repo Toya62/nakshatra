@@ -159,22 +159,16 @@ export const Navbar: React.FC<Props> = ({
         )}
         <LanguageToggle />
         <ThemeToggle />
-        <div
-          className={`badge ${
-            apiStatus === "connected"
-              ? "badge-emerald"
-              : apiStatus === "checking"
-              ? "badge-cyan"
-              : "badge-rose"
-          }`}
-          style={{ gap: "5px", fontSize: "var(--type-micro)" }}
-          title={`Backend API: ${apiStatus}`}
-        >
-          <Activity size={11} aria-hidden="true" />
-          <span className="badge-status-text">
-            {apiStatus === "checking" ? t.common.connecting : apiStatus === "connected" ? t.common.connected : t.common.offline}
-          </span>
-        </div>
+        {apiStatus === "offline" && (
+          <div
+            className="badge badge-rose"
+            style={{ gap: "5px", fontSize: "var(--type-micro)" }}
+            title="Backend API offline"
+          >
+            <Activity size={11} aria-hidden="true" />
+            <span className="badge-status-text">{t.common.offline}</span>
+          </div>
+        )}
       </div>
     </header>
   );

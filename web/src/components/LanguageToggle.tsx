@@ -1,66 +1,69 @@
 "use client";
 
 import React from "react";
-import { Globe } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
 export const LanguageToggle: React.FC = () => {
-  const { lang, toggleLang } = useLanguage();
+  const { lang, setLang } = useLanguage();
 
   return (
-    <button
-      type="button"
-      onClick={toggleLang}
-      className="btn-icon"
-      aria-pressed={lang === "ne"}
-      aria-label={`Switch language, currently ${lang === "en" ? "English" : "Nepali"}`}
-      title={lang === "en" ? "नेपाली भाषामा बदल्नुहोस् (Switch to Nepali)" : "Switch to English"}
+    <div
+      role="group"
+      aria-label="Language switch"
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: "6px",
-        padding: "0 10px",
-        height: "36px",
+        padding: "3px",
+        height: "34px",
         borderRadius: "var(--radius-md)",
         background: "var(--bg-subtle)",
         border: "1px solid var(--border-subtle)",
-        color: "var(--text-high)",
-        cursor: "pointer",
-        fontSize: "var(--type-label)",
-        fontWeight: 600,
-        transition: "all 0.18s ease",
+        gap: "2px",
         userSelect: "none",
       }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = "var(--gold-border)";
-        e.currentTarget.style.color = "var(--gold-vivid)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = "var(--border-subtle)";
-        e.currentTarget.style.color = "var(--text-high)";
-      }}
     >
-      <Globe size={15} color="var(--gold-vivid)" aria-hidden="true" />
-      <span style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}>
-        <span
-          style={{
-            color: lang === "en" ? "var(--gold-vivid)" : "var(--text-low)",
-            fontWeight: lang === "en" ? 700 : 500,
-          }}
-        >
-          EN
-        </span>
-        <span style={{ color: "var(--border-subtle)", fontSize: "11px" }}>|</span>
-        <span
-          style={{
-            color: lang === "ne" ? "var(--gold-vivid)" : "var(--text-low)",
-            fontWeight: lang === "ne" ? 700 : 500,
-            fontFamily: "var(--font-sans)",
-          }}
-        >
-          ने
-        </span>
-      </span>
-    </button>
+      <button
+        type="button"
+        onClick={() => setLang("en")}
+        aria-pressed={lang === "en"}
+        title="English"
+        style={{
+          height: "26px",
+          padding: "0 10px",
+          borderRadius: "calc(var(--radius-md) - 3px)",
+          border: "none",
+          cursor: "pointer",
+          fontSize: "var(--type-micro)",
+          fontWeight: lang === "en" ? 700 : 500,
+          letterSpacing: "0.04em",
+          background: lang === "en" ? "var(--gold-primary)" : "transparent",
+          color: lang === "en" ? "#090d16" : "var(--text-mid)",
+          transition: "background 0.16s ease, color 0.16s ease",
+        }}
+      >
+        EN
+      </button>
+      <button
+        type="button"
+        onClick={() => setLang("ne")}
+        aria-pressed={lang === "ne"}
+        title="नेपाली (Nepali)"
+        style={{
+          height: "26px",
+          padding: "0 10px",
+          borderRadius: "calc(var(--radius-md) - 3px)",
+          border: "none",
+          cursor: "pointer",
+          fontSize: "var(--type-micro)",
+          fontWeight: lang === "ne" ? 700 : 500,
+          letterSpacing: "0.04em",
+          background: lang === "ne" ? "var(--gold-primary)" : "transparent",
+          color: lang === "ne" ? "#090d16" : "var(--text-mid)",
+          transition: "background 0.16s ease, color 0.16s ease",
+        }}
+      >
+        NE
+      </button>
+    </div>
   );
 };
