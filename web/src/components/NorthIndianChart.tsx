@@ -104,15 +104,6 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
     };
 
     if (vData && vKey !== "D1") {
-      const ascSign = vData["Ascendant"] || chart.ascendant.sign;
-      signPlanets[ascSign]?.push({
-        key: "Asc",
-        label: "ASC",
-        name: "Ascendant",
-        isAsc: true,
-        dignity: { isExalted: false, isDebilitated: false, isOwnSign: false, symbol: "", label: "" },
-      });
-
       const allPlanets = [...chart.planets, chart.rahu, chart.ketu];
       for (const p of allPlanets) {
         let vName = p.name;
@@ -140,15 +131,6 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
         }
       }
     } else {
-      signPlanets[chart.ascendant.sign]?.push({
-        key: "Asc",
-        label: "ASC",
-        name: "Ascendant",
-        isAsc: true,
-        degree: `${chart.ascendant.degree_in_sign.toFixed(1)}°`,
-        dignity: { isExalted: false, isDebilitated: false, isOwnSign: false, symbol: "", label: "" },
-      });
-
       const allPlanets = [...chart.planets, chart.rahu, chart.ketu];
       for (const p of allPlanets) {
         let abbr = p.name.slice(0, 2);
@@ -193,102 +175,102 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
     return houses;
   }, [chart, varga, ascSignName, ascSignNum, vData, vKey]);
 
-  // Chamber geometry definitions with dedicated corner Rashi positions (NO collisions)
+  // Chamber geometry: true triangle centroids (1/3 from flat edge) & symmetrical inner-corner sign anchors
   const chambers = [
     // House 1 (Top diamond — Kendra & Trikona)
     {
       house: 1,
       polygon: `${cx},0 130,130 ${cx},${cy} 390,130`,
-      contentPos: { x: cx, y: 138 },
-      signPos: { x: cx, y: 220 },
+      contentPos: { x: cx, y: 128 },
+      signPos: { x: cx, y: 234 },
       type: "kendra-trikona" as const,
     },
     // House 2 (Top-left triangle)
     {
       house: 2,
       polygon: `0,0 ${cx},0 130,130`,
-      contentPos: { x: 130, y: 58 },
-      signPos: { x: 215, y: 26 },
+      contentPos: { x: 130, y: 45 },
+      signPos: { x: 130, y: 108 },
       type: "regular" as const,
     },
     // House 3 (Left-upper triangle — Upachaya)
     {
       house: 3,
       polygon: `0,0 0,${cy} 130,130`,
-      contentPos: { x: 58, y: 130 },
-      signPos: { x: 26, y: 215 },
+      contentPos: { x: 45, y: 130 },
+      signPos: { x: 108, y: 130 },
       type: "upachaya" as const,
     },
     // House 4 (Left diamond — Kendra)
     {
       house: 4,
       polygon: `0,${cy} 130,130 ${cx},${cy} 130,390`,
-      contentPos: { x: 130, y: 260 },
-      signPos: { x: 130, y: 180 },
+      contentPos: { x: 125, y: 260 },
+      signPos: { x: 234, y: 264 },
       type: "kendra" as const,
     },
     // House 5 (Left-lower triangle — Trikona)
     {
       house: 5,
       polygon: `0,${cy} 0,${h} 130,390`,
-      contentPos: { x: 58, y: 390 },
-      signPos: { x: 26, y: 315 },
+      contentPos: { x: 45, y: 390 },
+      signPos: { x: 108, y: 390 },
       type: "trikona" as const,
     },
     // House 6 (Bottom-left triangle — Dusthana)
     {
       house: 6,
       polygon: `0,${h} ${cx},${h} 130,390`,
-      contentPos: { x: 130, y: 462 },
-      signPos: { x: 215, y: 494 },
+      contentPos: { x: 130, y: 475 },
+      signPos: { x: 130, y: 412 },
       type: "dusthana" as const,
     },
     // House 7 (Bottom diamond — Kendra)
     {
       house: 7,
       polygon: `${cx},${h} 130,390 ${cx},${cy} 390,390`,
-      contentPos: { x: cx, y: 390 },
-      signPos: { x: 180, y: 390 },
+      contentPos: { x: cx, y: 392 },
+      signPos: { x: cx, y: 294 },
       type: "kendra" as const,
     },
     // House 8 (Bottom-right triangle — Dusthana)
     {
       house: 8,
       polygon: `${cx},${h} ${w},${h} 390,390`,
-      contentPos: { x: 390, y: 462 },
-      signPos: { x: 305, y: 494 },
+      contentPos: { x: 390, y: 475 },
+      signPos: { x: 390, y: 412 },
       type: "dusthana" as const,
     },
     // House 9 (Right-lower triangle — Trikona)
     {
       house: 9,
       polygon: `${w},${cy} ${w},${h} 390,390`,
-      contentPos: { x: 462, y: 390 },
-      signPos: { x: 494, y: 305 },
+      contentPos: { x: 475, y: 390 },
+      signPos: { x: 412, y: 390 },
       type: "trikona" as const,
     },
     // House 10 (Right diamond — Kendra)
     {
       house: 10,
       polygon: `${w},${cy} 390,130 ${cx},${cy} 390,390`,
-      contentPos: { x: 390, y: 260 },
-      signPos: { x: 390, y: 180 },
+      contentPos: { x: 395, y: 260 },
+      signPos: { x: 286, y: 264 },
       type: "kendra" as const,
     },
     // House 11 (Right-upper triangle — Upachaya)
     {
       house: 11,
       polygon: `${w},${cy} ${w},0 390,130`,
-      contentPos: { x: 462, y: 130 },
-      signPos: { x: 494, y: 215 },
+      contentPos: { x: 475, y: 130 },
+      signPos: { x: 412, y: 130 },
       type: "upachaya" as const,
     },
     // House 12 (Top-right triangle — Dusthana)
     {
       house: 12,
       polygon: `260,0 ${w},0 390,130`,
-      contentPos: { x: 390, y: 58 },
-      signPos: { x: 305, y: 26 },
+      contentPos: { x: 390, y: 45 },
+      signPos: { x: 390, y: 108 },
       type: "dusthana" as const,
     },
   ];
@@ -401,36 +383,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           pointerEvents="none"
         />
 
-        {/* 3. Center Ashtalakshmi / Yantra Astrolabe Emblem */}
-        <g transform={`translate(${cx}, ${cy})`} pointerEvents="none">
-          <circle r="30" fill="none" stroke="var(--gold-border)" strokeWidth="1" strokeDasharray="3 3" />
-          <rect x="-30" y="-24" width="60" height="48" rx="8" fill="var(--chart-center-bg)" stroke="var(--chart-center-stroke)" strokeWidth="1.4" />
-          <rect x="-24" y="-24" width="48" height="48" rx="8" fill="none" stroke="var(--cyan-border)" strokeWidth="1" transform="rotate(45)" />
-          <text
-            y="-4"
-            textAnchor="middle"
-            fill="var(--gold-bright)"
-            fontSize="12.5"
-            fontWeight="700"
-            fontFamily="var(--font-serif)"
-            letterSpacing="1"
-          >
-            {vKey}
-          </text>
-          <text
-            y="10"
-            textAnchor="middle"
-            fill="var(--text-mid)"
-            fontSize="9.5"
-            fontWeight="600"
-            fontFamily="var(--font-sans)"
-            letterSpacing="1"
-          >
-            {vKey === "D1" ? "RASI" : vKey === "D9" ? "NAVAMSA" : "VARGA"}
-          </text>
-        </g>
-
-        {/* 4. Foreground: Rashi Seals, LAGNA Header & Planet Pills (Rendered on Top of Lines) */}
+        {/* 3. Foreground: Rashi Seals, LAGNA Apex & Borderless Planet Tokens */}
         {chambers.map((ch) => {
           const data = houseData[ch.house - 1];
           const planets = data ? data.planets : [];
@@ -478,272 +431,90 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                 </text>
               </g>
 
-              {/* House 1 LAGNA Title Badge inside House 1 */}
+              {/* House 1 Single Apex Label: LAGNA 10.7° (D1) or LAGNA (D2-D60) */}
               {ch.house === 1 && (
-                <g transform={`translate(${cx}, 44)`}>
-                  <rect
-                    x="-36"
-                    y="-11"
-                    width="72"
-                    height="22"
-                    rx="11"
-                    fill="var(--gold-dim)"
-                    stroke="var(--gold-border)"
-                    strokeWidth="1"
-                  />
-                  <text
-                    x="0"
-                    y="4"
-                    textAnchor="middle"
-                    fill="var(--gold-bright)"
-                    fontSize="12"
-                    fontWeight="800"
-                    fontFamily="var(--font-sans)"
-                    letterSpacing="1.8"
-                  >
-                    {lang === "ne" ? "लग्न" : "LAGNA"}
-                  </text>
-                </g>
+                <text
+                  x={cx}
+                  y="34"
+                  textAnchor="middle"
+                  fill="var(--gold-vivid)"
+                  fontSize="11"
+                  fontWeight="700"
+                  fontFamily="var(--font-mono)"
+                  letterSpacing="1.4"
+                >
+                  {lang === "ne" ? "लग्न" : "LAGNA"}
+                  {vKey === "D1" ? ` ${num(`${chart.ascendant.degree_in_sign.toFixed(1)}°`)}` : ""}
+                </text>
               )}
 
-              {/* Formatted Planet Micro-Pills */}
+              {/* Borderless Typographic Planet Tokens with Density Breakpoints */}
               <g transform={`translate(${ch.contentPos.x}, ${ch.contentPos.y})`}>
                 {(() => {
                   const n = planets.length;
                   if (n === 0) return null;
 
-                  const layout = getNorthIndianPillLayout(ch.house, n, planets.some((p) => !!p.degree));
-                  const { cols, pillW, pillH, stepY, colOffsetX } = layout;
-                  const halfW = pillW / 2;
-
-                  if (cols === 1) {
-                    // Single column vertical stack
-                    return planets.map((p, pIdx) => {
-                      const posY = (pIdx - (n - 1) / 2) * stepY;
-                      const style = GRAHA_STYLES[p.key] || {
-                        abbr: p.label, glyph: "•", name: p.name, color: "var(--text-high)", bg: "var(--bg-subtle)", border: "var(--border-subtle)"
-                      };
-
-                      const hasDegree = !!p.degree;
-                      const hasRetro = !!p.isRetro;
-                      const hasDignity = !!p.dignity?.symbol;
-                      const badgeX = hasDegree ? 3 : halfW - 12;
-
-                      return (
-                        <g key={pIdx} transform={`translate(0, ${posY})`}>
-                          {/* Solid Base Card for sharp contrast against chart */}
-                          <rect
-                            className="graha-pill"
-                            x={-halfW}
-                            y={-pillH / 2}
-                            width={pillW}
-                            height={pillH}
-                            rx="5"
-                            fill="var(--chart-pill-bg)"
-                            stroke={style.color}
-                            strokeOpacity="0.38"
-                            strokeWidth="1.2"
-                            filter="url(#pillShadow)"
-                          />
-                          {/* Subtle Graha Tint Overlay */}
-                          <rect
-                            x={-halfW}
-                            y={-pillH / 2}
-                            width={pillW}
-                            height={pillH}
-                            rx="5"
-                            fill={style.color}
-                            opacity="0.08"
-                            pointerEvents="none"
-                          />
-
-                          {/* Graha Glyph + Abbreviation */}
-                          <text
-                            x={-halfW + 8}
-                            y="4.5"
-                            fill={style.color}
-                            fontSize="13"
-                            fontWeight="700"
-                            fontFamily="var(--font-sans)"
-                          >
-                            {p.isAsc ? (lang === "ne" ? "ल" : "ASC") : `${style.glyph} ${lang === "ne" ? (t.planets.glyphs[p.name as keyof typeof t.planets.glyphs] || p.label) : p.label}`}
-                          </text>
-
-                          {/* Retrograde & Dignity Markers — widened to 13px center-to-center */}
-                          {hasRetro && hasDignity ? (
-                            <g>
-                              <text
-                                x={badgeX - 6.5}
-                                y="4"
-                                textAnchor="middle"
-                                fill="var(--amber)"
-                                fontSize="10"
-                                fontWeight="800"
-                                fontFamily="var(--font-mono)"
-                              >
-                                ℞
-                              </text>
-                              <text
-                                x={badgeX + 6.5}
-                                y="4"
-                                textAnchor="middle"
-                                fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
-                                fontSize="10.5"
-                                fontWeight="800"
-                              >
-                                {p.dignity.symbol}
-                              </text>
-                            </g>
-                          ) : hasRetro ? (
-                            <text
-                              x={badgeX}
-                              y="4"
-                              textAnchor="middle"
-                              fill="var(--amber)"
-                              fontSize="10.5"
-                              fontWeight="800"
-                              fontFamily="var(--font-mono)"
-                            >
-                              ℞
-                            </text>
-                          ) : hasDignity ? (
-                            <text
-                              x={badgeX}
-                              y="4"
-                              textAnchor="middle"
-                              fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
-                              fontSize="10.5"
-                              fontWeight="800"
-                            >
-                              {p.dignity.symbol}
-                            </text>
-                          ) : null}
-
-                          {/* Degrees */}
-                          {p.degree && (
-                            <text
-                              x={halfW - 7}
-                              y="4"
-                              textAnchor="end"
-                              fill="var(--text-mid)"
-                              fontSize="11"
-                              fontWeight="600"
-                              fontFamily="var(--font-mono)"
-                            >
-                              {num(p.degree)}
-                            </text>
-                          )}
-                        </g>
-                      );
-                    });
-                  }
-
-                  // 2-column grid for corner houses (n >= 4) or diamond houses (n >= 4)
+                  const isDiamond = [1, 4, 7, 10].includes(ch.house);
+                  const useTwoCol = n >= 3;
+                  const showDegree = vKey === "D1" && n <= 2;
+                  const fontSize = n >= 5 ? 11 : useTwoCol ? 11.5 : 13;
+                  const stepY = n >= 5 ? 15 : useTwoCol ? 17 : 21;
+                  const colOffsetX = isDiamond ? 36 : 28;
                   const half = Math.ceil(n / 2);
 
                   return planets.map((p, pIdx) => {
-                    const col = pIdx < half ? 0 : 1;
-                    const row = pIdx < half ? pIdx : pIdx - half;
-                    const posX = col === 0 ? -colOffsetX : colOffsetX;
-                    const posY = (row - (half - 1) / 2) * stepY;
+                    const col = useTwoCol ? (pIdx < half ? 0 : 1) : 0;
+                    const row = useTwoCol ? (pIdx < half ? pIdx : pIdx - half) : pIdx;
+                    const rowCount = useTwoCol ? half : n;
+                    const posX = useTwoCol ? (col === 0 ? -colOffsetX : colOffsetX) : 0;
+                    const posY = (row - (rowCount - 1) / 2) * stepY + 4;
                     const style = GRAHA_STYLES[p.key] || {
                       abbr: p.label, glyph: "•", name: p.name, color: "var(--text-high)", bg: "var(--bg-subtle)", border: "var(--border-subtle)"
                     };
 
-                    const hasDegree = !!p.degree;
-                    const hasRetro = !!p.isRetro;
-                    const hasDignity = !!p.dignity?.symbol;
-                    const badgeX = hasDegree ? 3 : halfW - 12;
+                    const labelText = lang === "ne"
+                      ? (t.planets.glyphs[p.name as keyof typeof t.planets.glyphs] || p.label)
+                      : p.label;
 
                     return (
-                      <g key={pIdx} transform={`translate(${posX}, ${posY})`}>
-                        <rect
-                          className="graha-pill"
-                          x={-halfW}
-                          y={-pillH / 2}
-                          width={pillW}
-                          height={pillH}
-                          rx="4"
-                          fill="var(--chart-pill-bg)"
-                          stroke={style.color}
-                          strokeOpacity="0.35"
-                          strokeWidth="1.1"
-                          filter="url(#pillShadow)"
-                        />
-                        <rect
-                          x={-halfW}
-                          y={-pillH / 2}
-                          width={pillW}
-                          height={pillH}
-                          rx="4"
-                          fill={style.color}
-                          opacity="0.08"
-                          pointerEvents="none"
-                        />
-                        <text
-                          x={-halfW + 5}
-                          y="3"
-                          fill={style.color}
-                          fontSize="10.5"
-                          fontWeight="700"
-                          fontFamily="var(--font-sans)"
-                        >
-                          {p.isAsc ? (lang === "ne" ? "ल" : "ASC") : (lang === "ne" ? (t.planets.glyphs[p.name as keyof typeof t.planets.glyphs] || p.label) : p.label)}
-                        </text>
-                        {hasRetro && hasDignity ? (
-                          <g>
-                            <text
-                              x={badgeX - 6.5}
-                              y="3"
-                              textAnchor="middle"
-                              fill="var(--amber)"
-                              fontSize="9"
-                              fontWeight="800"
-                              fontFamily="var(--font-mono)"
-                            >
-                              ℞
-                            </text>
-                            <text
-                              x={badgeX + 6.5}
-                              y="3"
-                              textAnchor="middle"
-                              fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
-                              fontSize="9"
-                              fontWeight="800"
-                            >
-                              {p.dignity.symbol}
-                            </text>
-                          </g>
-                        ) : hasRetro ? (
-                          <text x={badgeX} y="3" textAnchor="middle" fill="var(--amber)" fontSize="9" fontWeight="800">
-                            ℞
-                          </text>
-                        ) : hasDignity ? (
-                          <text
-                            x={badgeX}
-                            y="3"
-                            textAnchor="middle"
+                      <text
+                        key={pIdx}
+                        x={posX}
+                        y={posY}
+                        textAnchor="middle"
+                        fontSize={fontSize}
+                        fontWeight="700"
+                        fontFamily="var(--font-sans)"
+                      >
+                        {!useTwoCol && (
+                          <tspan fill={style.color}>{style.glyph} </tspan>
+                        )}
+                        <tspan fill={style.color}>{labelText}</tspan>
+                        {p.isRetro && (
+                          <tspan fill="var(--amber)" fontSize={fontSize - 2} fontWeight="800">
+                            {" ℞"}
+                          </tspan>
+                        )}
+                        {p.dignity?.symbol && (
+                          <tspan
                             fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
-                            fontSize="9"
+                            fontSize={fontSize - 2}
                             fontWeight="800"
                           >
-                            {p.dignity.symbol}
-                          </text>
-                        ) : null}
-                        {p.degree && (
-                          <text
-                            x={halfW - 5}
-                            y="3"
-                            textAnchor="end"
+                            {` ${p.dignity.symbol}`}
+                          </tspan>
+                        )}
+                        {showDegree && p.degree && (
+                          <tspan
                             fill="var(--text-mid)"
-                            fontSize="9.5"
-                            fontWeight="600"
+                            fontSize={fontSize - 2.5}
+                            fontWeight="500"
                             fontFamily="var(--font-mono)"
                           >
-                            {num(p.degree)}
-                          </text>
+                            {` ${num(p.degree)}`}
+                          </tspan>
                         )}
-                      </g>
+                      </text>
                     );
                   });
                 })()}
