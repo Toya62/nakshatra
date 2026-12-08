@@ -72,8 +72,9 @@ class SessionMemoryStore:
         session_id: str | None,
         chart_hash: str,
         client_history: list[dict[str, Any]] | None = None,
+        tenant_id: str = "default",
     ) -> list[dict[str, str]]:
-        """Return authoritative history for (session_id, chart_hash), resetting if chart changed."""
+        """Return authoritative history for (tenant_id, session_id, chart_hash), resetting if chart changed."""
         normalized_client = [
             {"role": str(m.get("role", "user")), "content": str(m.get("content", ""))}
             for m in (client_history or [])
@@ -83,15 +84,16 @@ class SessionMemoryStore:
         if not session_id:
             return normalized_client
 
+        scoped_key = f"{tenant_id}:{session_id}"
         now = time.time()
         with self._lock:
             self._prune_expired(now)
-            entry = self._sessions.get(session_id)
+            entry = self._sessions.get(scoped_key)
             if entry is None:
                 # First use of this session: seed the store from the client
                 # history so a server restart does not drop older context
                 # from the second request on.
-                self._sessions[session_id] = {
+                self._sessions[scoped_key] = {
                     "chart_hash": chart_hash,
                     "expires_at": now + self._ttl_seconds,
                     "messages": normalized_client,
@@ -100,7 +102,7 @@ class SessionMemoryStore:
                 return normalized_client
             if entry["chart_hash"] != chart_hash:
                 # Chart changed: reset stored memory for this session.
-                del self._sessions[session_id]
+                del self._sessions[scoped_key]
                 return []
             stored: list[dict[str, str]] = list(entry["messages"])
             # Server copy wins when stored and client disagree; if server is empty, seed from client.
@@ -112,21 +114,23 @@ class SessionMemoryStore:
         chart_hash: str,
         question: str,
         answer: str,
+        tenant_id: str = "default",
     ) -> None:
-        """Record a completed user/assistant turn for the session."""
+        """Record a completed user/assistant turn for the tenant-scoped session."""
         if not session_id:
             return
+        scoped_key = f"{tenant_id}:{session_id}"
         now = time.time()
         with self._lock:
             self._prune_expired(now)
-            entry = self._sessions.get(session_id)
+            entry = self._sessions.get(scoped_key)
             if entry is None or entry["chart_hash"] != chart_hash:
                 messages: list[dict[str, str]] = []
             else:
                 messages = list(entry["messages"])
             messages.append({"role": "user", "content": question})
             messages.append({"role": "assistant", "content": answer})
-            self._sessions[session_id] = {
+            self._sessions[scoped_key] = {
                 "chart_hash": chart_hash,
                 "expires_at": now + self._ttl_seconds,
                 "messages": messages[-self._max_messages :],

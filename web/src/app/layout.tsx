@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Cinzel, JetBrains_Mono, IBM_Plex_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { AuthProvider } from "@/context/AuthContext";
+import { AuthModal } from "@/components/AuthModal";
+import { PricingModal } from "@/components/PricingModal";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -93,8 +96,7 @@ export default function RootLayout({
               (function() {
                 try {
                   var savedTheme = localStorage.getItem('nakshatra_theme');
-                  var prefTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                  var theme = savedTheme || prefTheme;
+                  var theme = savedTheme || 'light';
                   document.documentElement.setAttribute('data-theme', theme);
                   var savedLang = localStorage.getItem('nakshatra_language');
                   if (savedLang) {
@@ -107,7 +109,13 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            {children}
+            <AuthModal />
+            <PricingModal />
+          </AuthProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

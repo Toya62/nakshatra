@@ -16,12 +16,21 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from nakshatra.tenancy import TenantRegistry, default_tenant_registry
+
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Sliding-window rate limiter per client IP."""
+    """Sliding-window rate limiter per (tenant_id, client IP)."""
 
-    def __init__(self, app: Any, requests_per_minute: int | None = None) -> None:
+    def __init__(
+        self,
+        app: Any,
+        requests_per_minute: int | None = None,
+        registry: TenantRegistry | None = None,
+    ) -> None:
         super().__init__(app)
+        self._explicit_rpm = requests_per_minute is not None
+        self._registry = registry or default_tenant_registry
         if requests_per_minute is None:
             rpm_str = os.environ.get("RATE_LIMIT_PER_MINUTE", "60")
             try:
@@ -52,19 +61,38 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return request.client.host if request.client else "127.0.0.1"
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        if self.rpm <= 0 or request.url.path in self._exempt_paths:
+        if request.url.path in self._exempt_paths:
+            return await call_next(request)
+
+        tenant_id = "default"
+        rpm_limit = self.rpm
+        if not self._explicit_rpm:
+            try:
+                t_ctx = self._registry.resolve_from_headers(
+                    host=request.headers.get("host"),
+                    x_tenant_id=request.headers.get("x-tenant-id"),
+                    x_api_key=request.headers.get("x-api-key"),
+                    authorization=request.headers.get("authorization"),
+                )
+                tenant_id = t_ctx.tenant_id
+                rpm_limit = t_ctx.config.rpm_limit
+            except Exception:
+                tenant_id = (request.headers.get("x-tenant-id") or "default").strip() or "default"
+
+        if rpm_limit <= 0:
             return await call_next(request)
 
         now = time.time()
         client_ip = self._get_client_ip(request)
+        bucket_key = f"{tenant_id}:{client_ip}"
         window_start = now - 60.0
 
         # Purge timestamps older than 60s
-        timestamps = [t for t in self._records[client_ip] if t > window_start]
+        timestamps = [t for t in self._records[bucket_key] if t > window_start]
         if timestamps:
-            self._records[client_ip] = timestamps
+            self._records[bucket_key] = timestamps
         else:
-            self._records.pop(client_ip, None)
+            self._records.pop(bucket_key, None)
 
         # Periodic prune if cache grows large
         if len(self._records) > 5000:
@@ -72,10 +100,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             for ip in stale:
                 self._records.pop(ip, None)
 
-        if len(timestamps) >= self.rpm:
+        if len(timestamps) >= rpm_limit:
             retry_after = int(60.0 - (now - timestamps[0])) + 1
             headers = {
-                "X-RateLimit-Limit": str(self.rpm),
+                "X-RateLimit-Limit": str(rpm_limit),
                 "X-RateLimit-Remaining": "0",
                 "X-RateLimit-Reset": str(int(now + retry_after)),
                 "Retry-After": str(max(1, retry_after)),
@@ -86,10 +114,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 headers=headers,
             )
 
-        self._records[client_ip].append(now)
-        remaining = max(0, self.rpm - len(self._records[client_ip]))
+        self._records[bucket_key].append(now)
+        remaining = max(0, rpm_limit - len(self._records[bucket_key]))
         response = await call_next(request)
-        response.headers["X-RateLimit-Limit"] = str(self.rpm)
+        response.headers["X-RateLimit-Limit"] = str(rpm_limit)
         response.headers["X-RateLimit-Remaining"] = str(remaining)
         response.headers["X-RateLimit-Reset"] = str(int(now + 60))
         return response

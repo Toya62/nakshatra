@@ -20,7 +20,8 @@
 
 html[lang="ne"] {
   --font-sans: var(--font-devanagari), 'Noto Sans Devanagari', var(--font-ibm-plex-sans), 'Mukta', system-ui, -apple-system, sans-serif;
-  line-height: 1.5;
+  font-size: 17.5px;
+  line-height: 1.55;
 }
 
 [lang="ne"] body {
@@ -30,25 +31,25 @@ html[lang="ne"] {
 
 :root {
 
-  --type-display: 2.35rem;  /* 37.6px - wordmark only */
-  --type-title:   1.45rem;  /* 23.2px - major tab headers & modal titles */
-  --type-section: 1.3rem;   /* 20.8px - sidebar labels, major section headings */
-  --type-heading: 1.2rem;   /* 19.2px - card headings */
-  --type-body:    1.0625rem;/* 17.0px - body copy */
-  --type-label:   0.94rem;  /* 15.0px - field labels, buttons, chips, captions */
-  --type-data:    1.0rem;   /* 16.0px - degrees, coordinates, numbers */
-  --type-small:   0.94rem;  /* 15.0px - secondary notes, card descriptions */
-  --type-micro:   0.85rem;  /* 13.6px - timestamps, metadata, pill tags */
+  --type-display: 2.5rem;   /* 40.0px - wordmark only */
+  --type-title:   1.55rem;  /* 24.8px - major tab headers & modal titles */
+  --type-section: 1.38rem;  /* 22.1px - sidebar labels, major section headings */
+  --type-heading: 1.25rem;  /* 20.0px - card headings */
+  --type-body:    1.125rem; /* 18.0px - body copy */
+  --type-label:   1.0rem;   /* 16.0px - field labels, buttons, chips, captions */
+  --type-data:    1.0625rem;/* 17.0px - degrees, coordinates, numbers */
+  --type-small:   1.0rem;   /* 16.0px - secondary notes, card descriptions */
+  --type-micro:   0.92rem;  /* 14.7px - timestamps, metadata, pill tags */
 
-  /* Surfaces — Swiss Observatory Precision Slate */
-  --bg-void:       #090d16;
-  --bg-base:       #0c1222;
-  --bg-card:       #0f172a;
-  --bg-card-hover: #162038;
-  --bg-input:      #080d19;
-  --bg-overlay:    rgba(6, 9, 18, 0.94);
-  --bg-subtle:     rgba(255, 255, 255, 0.04);
-  --bg-elevated:   #1a243d;
+  /* Surfaces — Warm Obsidian (no slate/indigo) */
+  --bg-void:       #11100f;
+  --bg-base:       #11100f;
+  --bg-card:       #181715;
+  --bg-card-hover: #1f1d1a;
+  --bg-input:      #141311;
+  --bg-overlay:    rgba(17, 16, 15, 0.92);
+  --bg-subtle:     rgba(255, 255, 255, 0.03);
+  --bg-elevated:   #22201d;
 
   /* Gold — refined burnished sacred brass (matte, no neon glow) */
   --gold-primary: #c5a059;
@@ -74,8 +75,8 @@ html[lang="ne"] {
 
   /* Text — tuned for optical contrast without harsh white glare */
   --text-high:   #f8fafc;
-  --text-mid:    #94a3b8;
-  --text-low:    #64748b;
+  --text-mid:    #cbd5e1;
+  --text-low:    #94a3b8;
 
   /* Aliases for strict visual typography consistency across all views */
   --text-main:   var(--text-high);
@@ -164,32 +165,32 @@ html[lang="ne"] {
   --graha-mercury: #34d399;
   --graha-jupiter: #fbbf24;
   --graha-venus: #f472b6;
-  --graha-saturn: #818cf8;
+  --graha-saturn: #93c5fd;
   --graha-rahu: #c084fc;
-  --graha-ketu: #94a3b8;
+  --graha-ketu: #cbd5e1;
 }
 
 /* ─── Light Mode Theme Tokens (Sacred Dawn Parchment & Sandalwood) ──────── */
 [data-theme="light"] {
-  /* Surfaces — Warm Sacred Nepali Patrika Parchment */
-  --bg-void:       #f5efe2;
-  --bg-base:       #faf6ee;
-  --bg-card:       #fffdf8;
-  --bg-card-hover: #ffffff;
-  --bg-input:      #f2ead9;
-  --bg-overlay:    rgba(245, 239, 226, 0.90);
-  --bg-subtle:     rgba(120, 53, 15, 0.06);
-  --bg-elevated:   #fffdf8;
+  /* Surfaces — Editorial Vedic Almanac Light Parchment */
+  --bg-void:       #f6f3ec;
+  --bg-base:       #f6f3ec;
+  --bg-card:       #ffffff;
+  --bg-card-hover: #faf8f4;
+  --bg-input:      #f6f3ec;
+  --bg-overlay:    rgba(28, 25, 23, 0.45);
+  --bg-subtle:     rgba(28, 25, 23, 0.03);
+  --bg-elevated:   #ffffff;
 
-  /* Gold — Burnished Brass & Vermilion Accent */
-  --gold-primary: #9a5b13;
-  --gold-vivid:   #9a5b13;
-  --gold-bright:  #78350f;
-  --gold-deep:    #78350f;
-  --gold-dim:     rgba(154, 91, 19, 0.11);
-  --gold-border:  rgba(120, 53, 15, 0.24);
-  --gold-glow:    0 0 24px rgba(154, 91, 19, 0.14);
-  --border-card:  rgba(120, 53, 15, 0.14);
+  /* Accent — Burnished Brass & Terracotta */
+  --gold-primary: #8c6b32;
+  --gold-vivid:   #8c6b32;
+  --gold-bright:  #6e5222;
+  --gold-deep:    #5c4319;
+  --gold-dim:     rgba(140, 107, 50, 0.08);
+  --gold-border:  #e4ddd0;
+  --gold-glow:    none;
+  --border-card:  #e4ddd0;
 
   /* Cyan & Sapphire */
   --cyan-vivid:  #0284c7;
@@ -1094,8 +1095,8 @@ button:focus-visible {
   }
 
   .chip {
-    font-size: 11px !important;
-    padding: 3px 7px !important;
+    font-size: 12.5px !important;
+    padding: 4px 8px !important;
   }
 }
 
@@ -1250,6 +1251,10 @@ button:focus-visible {
   gap: var(--space-4);
 }
 
+.dual-chart-grid > * {
+  min-width: 0;
+}
+
 @media (max-width: 1024px) {
   .dual-chart-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1316,7 +1321,7 @@ button[aria-label*="OpenUI"] {
     border: none;
     color: var(--text-low);
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     padding: 4px 2px;
     cursor: pointer;
@@ -1374,5 +1379,43 @@ button[aria-label*="OpenUI"] {
   }
   .observatory-hero-dial {
     display: none !important;
+  }
+}
+
+.obs-input {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-high);
+  font-family: var(--font-sans);
+  font-size: var(--type-small);
+  line-height: 1.4;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.obs-input:focus {
+  outline: none;
+  border-color: var(--gold-primary);
+  box-shadow: 0 0 0 2px var(--gold-dim);
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding: 0 10px !important;
+    gap: 6px !important;
+  }
+  .navbar-tagline {
+    display: none;
+  }
+  .varga-strip {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .varga-strip::-webkit-scrollbar {
+    display: none;
   }
 }

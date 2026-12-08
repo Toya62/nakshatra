@@ -11,23 +11,25 @@ interface Props {
   onOpenConsult: () => void;
 }
 
+const round2 = (n: number) => Number(n.toFixed(2));
+
 const RASHI_SPOKES = Array.from({ length: 12 }, (_, i) => {
   const rad = (i * 30 * Math.PI) / 180;
   return {
-    x1: 160 + 52 * Math.cos(rad),
-    y1: 160 + 52 * Math.sin(rad),
-    x2: 160 + 148 * Math.cos(rad),
-    y2: 160 + 148 * Math.sin(rad),
+    x1: round2(160 + 52 * Math.cos(rad)),
+    y1: round2(160 + 52 * Math.sin(rad)),
+    x2: round2(160 + 148 * Math.cos(rad)),
+    y2: round2(160 + 148 * Math.sin(rad)),
   };
 });
 
 const NAKSHATRA_TICKS = Array.from({ length: 27 }, (_, i) => {
   const rad = (i * (360 / 27) * Math.PI) / 180;
   return {
-    x1: 160 + 132 * Math.cos(rad),
-    y1: 160 + 132 * Math.sin(rad),
-    x2: 160 + 142 * Math.cos(rad),
-    y2: 160 + 142 * Math.sin(rad),
+    x1: round2(160 + 132 * Math.cos(rad)),
+    y1: round2(160 + 132 * Math.sin(rad)),
+    x2: round2(160 + 142 * Math.cos(rad)),
+    y2: round2(160 + 142 * Math.sin(rad)),
   };
 });
 

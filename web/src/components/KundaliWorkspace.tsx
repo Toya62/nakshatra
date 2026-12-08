@@ -72,15 +72,6 @@ export const KundaliWorkspace: React.FC<Props> = ({
           onChange={onSubTabChange}
           ariaLabel={isNe ? "कुण्डली खण्डहरू" : "Kundali sections"}
         />
-        <button
-          type="button"
-          onClick={onPrintCheena}
-          className="native-btn native-btn-accent"
-          style={{ marginBottom: "6px" }}
-        >
-          <Printer size={13} aria-hidden="true" />
-          <span>{isNe ? "चिना प्रिन्ट / PDF" : "Print Cheena PDF"}</span>
-        </button>
       </div>
 
       {!chartData && loadingChart && !chartError && (
@@ -94,13 +85,13 @@ export const KundaliWorkspace: React.FC<Props> = ({
           {/* Authentic Side-by-Side D1 Lagna + Independent Right-Chart Varga */}
           <div className="dual-chart-grid">
             <div className="card" style={{ padding: "var(--space-4)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
-                <span className="serif-section" style={{ fontSize: "1rem", color: "var(--gold-bright)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", minHeight: "34px", marginBottom: "var(--space-2)" }}>
+                <span className="serif-section" style={{ fontSize: "0.95rem", color: "var(--gold-bright)", whiteSpace: "nowrap" }}>
                   {selectedVarga === "D1"
                     ? (isNe ? "लग्न कुण्डली (D1)" : "Lagna Chart (D1)")
                     : (isNe ? `विभागीय कुण्डली (${selectedVarga})` : `Divisional Chart (${selectedVarga})`)}
                 </span>
-                <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>
+                <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "56%" }}>
                   {VARGA_NAMES[selectedVarga] || selectedVarga}
                 </span>
               </div>
@@ -113,13 +104,13 @@ export const KundaliWorkspace: React.FC<Props> = ({
             </div>
 
             <div className="card" style={{ padding: "var(--space-4)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
-                <span className="serif-section" style={{ fontSize: "1rem", color: "var(--gold-bright)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", minHeight: "34px", marginBottom: "var(--space-2)" }}>
+                <span className="serif-section" style={{ fontSize: "0.95rem", color: "var(--gold-bright)", whiteSpace: "nowrap" }}>
                   {rightVarga === "D9"
                     ? (isNe ? "नवांश कुण्डली (D9)" : "Navamsha Chart (D9)")
-                    : (isNe ? `तुलना कुण्डली (${rightVarga})` : `Comparison Chart (${rightVarga})`)}
+                    : (isNe ? `तुलना कुण्डली (${rightVarga})` : `Comparison (${rightVarga})`)}
                 </span>
-                <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>
+                <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "56%" }}>
                   {VARGA_NAMES[rightVarga] || rightVarga}
                 </span>
               </div>

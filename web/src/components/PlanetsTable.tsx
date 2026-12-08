@@ -225,7 +225,7 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
 
                   {/* Nakshatra — wraps instead of forcing the table wider */}
                   <td style={{ padding: "7px 6px", color: "var(--text-high)", lineHeight: 1.3 }}>
-                    {b.nakshatra}
+                    {lang === "ne" ? (t.nakshatras[b.nakshatra as keyof typeof t.nakshatras] || b.nakshatra) : b.nakshatra}
                   </td>
 
                   {/* Pada */}
@@ -243,7 +243,11 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
 
                   {/* Motion */}
                   <td style={{ padding: "7px 6px", whiteSpace: "nowrap" }}>
-                    {b.retrograde ? (
+                    {b.name === "Ascendant" ? (
+                      <span style={{ color: "var(--text-low)" }}>—</span>
+                    ) : b.name === "Rahu" || b.name === "Ketu" ? (
+                      <span className="badge badge-gold">{lang === "ne" ? "सदैव वक्री" : "Always Retro"}</span>
+                    ) : b.retrograde ? (
                       <span className="badge badge-rose">{lang === "ne" ? "℞ वक्री" : "℞ Retro"}</span>
                     ) : (
                       <span className="badge badge-emerald">{lang === "ne" ? "मार्गी" : "Direct"}</span>

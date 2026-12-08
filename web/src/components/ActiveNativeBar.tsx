@@ -1,10 +1,17 @@
 "use client";
 
-import React from "react";
-import { Edit3, FileText, X } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Bookmark, Edit3, FileText, Plus, Trash2, X } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
 import { formatDateByLang, formatNumber } from "@/lib/i18n/formatters";
+import {
+  SavedChartItem,
+  deleteUserChart,
+  fetchSavedCharts,
+  saveUserChart,
+} from "@/lib/api";
 
 interface Props {
   birthData: BirthDataInput;
@@ -12,6 +19,7 @@ interface Props {
   isEditing?: boolean;
   onEditBirth: () => void;
   onOpenCheena: () => void;
+  onSelectChart?: (data: BirthDataInput) => void;
 }
 
 export const ActiveNativeBar: React.FC<Props> = ({
@@ -20,9 +28,76 @@ export const ActiveNativeBar: React.FC<Props> = ({
   isEditing = false,
   onEditBirth,
   onOpenCheena,
+  onSelectChart,
 }) => {
   const { t, lang } = useLanguage();
+  const { user, openAuthModal } = useAuth();
   const isNe = lang === "ne";
+
+  const [savedCharts, setSavedCharts] = useState<SavedChartItem[]>([]);
+  const [selectedSavedId, setSelectedSavedId] = useState<string>("");
+  const [addingSave, setAddingSave] = useState(false);
+  const [saveLabel, setSaveLabel] = useState("");
+  const [saving, setSaving] = useState(false);
+  const autoLoadedUserRef = useRef<string | null>(null);
+
+  const loadSaved = useCallback(async () => {
+    if (!user) {
+      setSavedCharts([]);
+      setSelectedSavedId("");
+      autoLoadedUserRef.current = null;
+      return;
+    }
+    const items = await fetchSavedCharts();
+    setSavedCharts(items);
+    if (items.length > 0 && autoLoadedUserRef.current !== user.id && onSelectChart) {
+      autoLoadedUserRef.current = user.id;
+      setSelectedSavedId(items[0].id);
+      onSelectChart(items[0].birth);
+    }
+  }, [user, onSelectChart]);
+
+  useEffect(() => {
+    loadSaved();
+  }, [loadSaved]);
+
+  const handleQuickSave = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!user) {
+      openAuthModal();
+      return;
+    }
+    if (!addingSave) {
+      setSaveLabel(birthData.place_name || `${birthData.year}-${birthData.month}-${birthData.day}`);
+      setAddingSave(true);
+      return;
+    }
+    const finalLabel =
+      saveLabel.trim() || birthData.place_name || `${birthData.year}-${birthData.month}-${birthData.day}`;
+    setSaving(true);
+    try {
+      const created = await saveUserChart(finalLabel, birthData);
+      setSavedCharts((prev) => [created, ...prev]);
+      setSelectedSavedId(created.id);
+      setAddingSave(false);
+      setSaveLabel("");
+    } catch {
+      // Silently ignore transient save error
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteSelected = async () => {
+    if (!selectedSavedId) return;
+    try {
+      await deleteUserChart(selectedSavedId);
+      setSavedCharts((prev) => prev.filter((c) => c.id !== selectedSavedId));
+      setSelectedSavedId("");
+    } catch {
+      // Ignore transient error
+    }
+  };
 
   const moon = chartData?.planets.find((p) => p.name === "Moon");
   const currentMd = chartData?.dashas?.current_md?.lord;
@@ -80,6 +155,80 @@ export const ActiveNativeBar: React.FC<Props> = ({
       </div>
 
       <div className="active-native-actions">
+        {user && savedCharts.length > 0 && onSelectChart && (
+          <>
+            <select
+              aria-label={isNe ? "सुरक्षित कुण्डली छान्नुहोस्" : "Switch saved chart"}
+              value={selectedSavedId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setSelectedSavedId(id);
+                const found = savedCharts.find((c) => c.id === id);
+                if (found) onSelectChart(found.birth);
+              }}
+              className="native-btn"
+              style={{ maxWidth: "160px", paddingRight: "20px" }}
+            >
+              <option value="" disabled>
+                {isNe ? `मेरो कुण्डली (${savedCharts.length})` : `My Charts (${savedCharts.length})`}
+              </option>
+              {savedCharts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            {selectedSavedId && (
+              <button
+                type="button"
+                onClick={handleDeleteSelected}
+                className="native-btn"
+                aria-label={isNe ? "छानिएको कुण्डली मेटाउनुहोस्" : "Delete selected chart"}
+                title={isNe ? "मेटाउनुहोस्" : "Delete selected chart"}
+                style={{ color: "var(--rose)" }}
+              >
+                <Trash2 size={13} aria-hidden="true" />
+              </button>
+            )}
+          </>
+        )}
+
+        {addingSave ? (
+          <form onSubmit={handleQuickSave} style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+            <input
+              type="text"
+              value={saveLabel}
+              onChange={(e) => setSaveLabel(e.target.value)}
+              placeholder={isNe ? "कुण्डली नाम..." : "Chart name..."}
+              className="obs-input"
+              style={{ width: "130px", padding: "4px 8px", fontSize: "var(--type-micro)" }}
+              autoFocus
+            />
+            <button type="submit" disabled={saving} className="native-btn native-btn-accent">
+              {saving ? "..." : (isNe ? "थप्नुहोस्" : "Save")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAddingSave(false)}
+              className="native-btn"
+              aria-label={isNe ? "रद्द" : "Cancel"}
+            >
+              <X size={13} aria-hidden="true" />
+            </button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => handleQuickSave()}
+            disabled={saving}
+            className="native-btn"
+            title={user ? (isNe ? "नयाँ कुण्डली थप्नुहोस्" : "Save / append current chart") : (isNe ? "कुण्डली सुरक्षित गर्न साइन इन गर्नुहोस्" : "Sign in to save charts")}
+          >
+            {user ? <Plus size={13} aria-hidden="true" /> : <Bookmark size={13} aria-hidden="true" />}
+            <span>{user ? (isNe ? "थप्नुहोस्" : "Save") : (isNe ? "कुण्डली सुरक्षित" : "Save Chart")}</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onEditBirth}

@@ -1,11 +1,12 @@
 "use client";
 
 import React from "react";
-import { Activity, Menu, X } from "lucide-react";
+import { Activity, Crown, LogIn, LogOut, Menu, User, X } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { NakshatraLogo } from "@/components/NakshatraLogo";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
 
 // Re-export TabId from Sidebar so existing imports still work
 export type { TabId } from "@/components/Sidebar";
@@ -23,7 +24,9 @@ export const Navbar: React.FC<Props> = ({
   mobileMenuOpen,
   onToggleMobile,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isNe = lang === "ne";
+  const { user, tenant, openAuthModal, openPricingModal, logout } = useAuth();
 
   return (
     <header
@@ -85,18 +88,26 @@ export const Navbar: React.FC<Props> = ({
         <NakshatraLogo size={38} />
 
         <div>
-          <h1
-            className="serif-display gold-gradient-text"
-            style={{ fontSize: "1.32rem", fontWeight: 700, lineHeight: 1, letterSpacing: "0.11em" }}
-          >
-            NAKSHATRA
-          </h1>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <h1
+              className="serif-display gold-gradient-text"
+              style={{ fontSize: "1.32rem", fontWeight: 700, lineHeight: 1, letterSpacing: "0.11em" }}
+            >
+              {tenant.tenant_id !== "default" ? tenant.display_name.toUpperCase() : "NAKSHATRA"}
+            </h1>
+            {tenant.tenant_id !== "default" && (
+              <span className="badge badge-gold" style={{ fontSize: "10px", padding: "2px 6px" }}>
+                {tenant.tenant_id}
+              </span>
+            )}
+          </div>
           <p
+            className="navbar-tagline"
             style={{
-              fontSize: "10.5px",
+              fontSize: "12px",
               fontWeight: 600,
               color: "var(--text-low)",
-              letterSpacing: "0.14em",
+              letterSpacing: "0.1em",
               marginTop: "3px",
               textTransform: "uppercase",
             }}
@@ -106,26 +117,81 @@ export const Navbar: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Right — Language Toggle + Theme Toggle + API status */}
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+      {/* Right — Language Switch + Theme + Auth + Go Pro */}
+      <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
         <LanguageToggle />
         <ThemeToggle />
-        <div
-          className={`badge ${
-            apiStatus === "connected"
-              ? "badge-emerald"
-              : apiStatus === "checking"
-              ? "badge-cyan"
-              : "badge-rose"
-          }`}
-          style={{ gap: "5px", fontSize: "var(--type-micro)" }}
-          title={`Backend API: ${apiStatus}`}
-        >
-          <Activity size={11} aria-hidden="true" />
-          <span className="badge-status-text">
-            {apiStatus === "checking" ? t.common.connecting : apiStatus === "connected" ? t.common.connected : t.common.offline}
-          </span>
-        </div>
+        <div style={{ width: "1px", height: "18px", background: "var(--gold-border)", margin: "0 2px" }} aria-hidden="true" />
+        {user ? (
+          <>
+            <button
+              type="button"
+              onClick={openPricingModal}
+              className="native-btn"
+              title="Subscription plan"
+              style={{
+                gap: "5px",
+                borderColor: user.tier === "pro" ? "var(--gold-border)" : undefined,
+                color: user.tier === "pro" ? "var(--gold-vivid)" : undefined,
+              }}
+            >
+              <Crown size={13} color={user.tier === "pro" ? "var(--gold-vivid)" : "currentColor"} aria-hidden="true" />
+              <span>{user.tier === "pro" ? (isNe ? "प्रो" : "Pro") : (isNe ? "प्रो लिनुहोस्" : "Go Pro")}</span>
+            </button>
+            <span
+              className="native-btn"
+              style={{ cursor: "default", maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              title={user.email}
+            >
+              <User size={13} aria-hidden="true" />
+              <span>{user.name || user.email.split("@")[0]}</span>
+            </span>
+            <button
+              type="button"
+              onClick={logout}
+              className="native-btn"
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut size={13} aria-hidden="true" />
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={openAuthModal}
+              className="native-btn"
+            >
+              <LogIn size={13} aria-hidden="true" />
+              <span>{isNe ? "साइन इन" : "Sign In"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={openPricingModal}
+              className="btn-primary"
+              style={{
+                padding: "5px 12px",
+                fontSize: "var(--type-micro)",
+                fontWeight: 700,
+                borderRadius: "999px",
+                letterSpacing: "0.04em",
+              }}
+            >
+              {isNe ? "प्रो" : "GO PRO"}
+            </button>
+          </>
+        )}
+        {apiStatus === "offline" && (
+          <div
+            className="badge badge-rose"
+            style={{ gap: "5px", fontSize: "var(--type-micro)" }}
+            title="Backend API offline"
+          >
+            <Activity size={11} aria-hidden="true" />
+            <span className="badge-status-text">{t.common.offline}</span>
+          </div>
+        )}
       </div>
     </header>
   );

@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 
 import anyio
 from dotenv import load_dotenv
-from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
@@ -39,6 +39,12 @@ from nakshatra.ai.embeddings import SearchResult
 from nakshatra.ai.memory import compute_chart_hash, default_session_memory
 from nakshatra.ai.service import RAGService, validate_birth_context
 from nakshatra.ai.synthesize import Answer
+from nakshatra.auth_store import UsageStatus, UserRecord
+from nakshatra.auth_tokens import (
+    create_access_token,
+    decode_access_token,
+    verify_google_id_token,
+)
 from nakshatra.calendar_bs import (
     DEVANAGARI_NAKSHATRAS,
     DEVANAGARI_PLANETS,
@@ -91,6 +97,7 @@ from nakshatra.rashi_fal import (
 )
 from nakshatra.rate_limit import RateLimitMiddleware
 from nakshatra.sapana_fal import search_sapana_fal
+from nakshatra.tenancy import TenantContext, default_tenant_registry
 from nakshatra.transits import (
     TransitReport,
     TransitWindowReport,
@@ -1645,11 +1652,295 @@ async def rag_ingest(
         raise HTTPException(status_code=500, detail=f"Ingestion error: {str(e)}")
 
 
+def _client_ip_from_request(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    real_ip = request.headers.get("x-real-ip")
+    if real_ip:
+        return real_ip.strip()
+    return request.client.host if request.client else "127.0.0.1"
+
+
+def get_tenant_context(
+    request: Request,
+    x_tenant_id: str | None = Header(None, alias="X-Tenant-Id"),
+    x_api_key: str | None = Header(None, alias="X-API-Key"),
+    authorization: str | None = Header(None),
+) -> TenantContext:
+    return default_tenant_registry.resolve_from_headers(
+        host=request.headers.get("host"),
+        x_tenant_id=x_tenant_id,
+        x_api_key=x_api_key,
+        authorization=authorization,
+    )
+
+
+def get_optional_user(
+    tenant: TenantContext = Depends(get_tenant_context),
+    authorization: str | None = Header(None),
+) -> UserRecord | None:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return None
+    token = authorization[7:].strip()
+    claims = decode_access_token(token, expected_tenant_id=tenant.tenant_id)
+    if not claims or not claims.get("sub"):
+        return None
+    from nakshatra import auth_store as auth_store_mod
+
+    return auth_store_mod.default_auth_store.get_user(
+        str(claims["sub"]), tenant_id=tenant.tenant_id
+    )
+
+
+def _subject_key_and_tier(
+    http_request: Request, tenant: TenantContext, user: UserRecord | None
+) -> tuple[str, str]:
+    if user is not None:
+        return f"{tenant.tenant_id}:user:{user.id}", user.tier
+    return f"{tenant.tenant_id}:guest:{_client_ip_from_request(http_request)}", "guest"
+
+
+def _consume_ai_quota_or_429(
+    http_request: Request, tenant: TenantContext, user: UserRecord | None
+) -> UsageStatus:
+    from nakshatra import auth_store as auth_store_mod
+
+    subject_key, tier = _subject_key_and_tier(http_request, tenant, user)
+    ok, status = auth_store_mod.default_auth_store.consume_ai_quota(
+        subject_key, tier  # type: ignore[arg-type]
+    )
+    if not ok:
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                f"Daily AI consultation limit reached ({status.daily_limit}/day). "
+                "Sign in or upgrade to Pro to continue."
+            ),
+        )
+    return status
+
+
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+    name: str = ""
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class GoogleAuthRequest(BaseModel):
+    id_token: str
+
+
+@app.get("/tenant/me", tags=["Tenancy & Auth"])
+def get_tenant_me(tenant: TenantContext = Depends(get_tenant_context)) -> dict[str, Any]:
+    """Return safe public metadata for the active tenant (never includes secrets)."""
+    return {
+        "tenant_id": tenant.tenant_id,
+        "display_name": tenant.config.display_name,
+        "rpm_limit": tenant.config.rpm_limit,
+        "daily_ai_limit": tenant.config.daily_ai_limit,
+    }
+
+
+@app.post("/auth/register", status_code=201, tags=["Tenancy & Auth"])
+def auth_register(
+    body: RegisterRequest,
+    http_request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+) -> dict[str, Any]:
+    from nakshatra import auth_store as auth_store_mod
+
+    try:
+        user = auth_store_mod.default_auth_store.create_user(
+            body.email, body.password, name=body.name, tenant_id=tenant.tenant_id
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    token = create_access_token(user)
+    subject_key, tier = _subject_key_and_tier(http_request, tenant, user)
+    usage = auth_store_mod.default_auth_store.get_usage_status(subject_key, tier)  # type: ignore[arg-type]
+    return {"access_token": token, "user": user.model_dump(), "usage": usage.model_dump()}
+
+
+@app.post("/auth/login", tags=["Tenancy & Auth"])
+def auth_login(
+    body: LoginRequest,
+    http_request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+) -> dict[str, Any]:
+    from nakshatra import auth_store as auth_store_mod
+
+    user = auth_store_mod.default_auth_store.authenticate_password(
+        body.email, body.password, tenant_id=tenant.tenant_id
+    )
+    if user is None:
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    token = create_access_token(user)
+    subject_key, tier = _subject_key_and_tier(http_request, tenant, user)
+    usage = auth_store_mod.default_auth_store.get_usage_status(subject_key, tier)  # type: ignore[arg-type]
+    return {"access_token": token, "user": user.model_dump(), "usage": usage.model_dump()}
+
+
+@app.post("/auth/google", tags=["Tenancy & Auth"])
+def auth_google(
+    body: GoogleAuthRequest,
+    http_request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+) -> dict[str, Any]:
+    from nakshatra import auth_store as auth_store_mod
+
+    try:
+        claims = verify_google_id_token(body.id_token)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    user = auth_store_mod.default_auth_store.upsert_google_user(
+        email=claims["email"],
+        name=claims["name"],
+        google_sub=claims["sub"],
+        tenant_id=tenant.tenant_id,
+    )
+    token = create_access_token(user)
+    subject_key, tier = _subject_key_and_tier(http_request, tenant, user)
+    usage = auth_store_mod.default_auth_store.get_usage_status(subject_key, tier)  # type: ignore[arg-type]
+    return {"access_token": token, "user": user.model_dump(), "usage": usage.model_dump()}
+
+
+@app.get("/auth/me", tags=["Tenancy & Auth"])
+def auth_me(
+    http_request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    from nakshatra import auth_store as auth_store_mod
+
+    subject_key, tier = _subject_key_and_tier(http_request, tenant, user)
+    usage = auth_store_mod.default_auth_store.get_usage_status(subject_key, tier)  # type: ignore[arg-type]
+    return {
+        "user": user.model_dump() if user is not None else None,
+        "usage": usage.model_dump(),
+        "tenant": {
+            "tenant_id": tenant.tenant_id,
+            "display_name": tenant.config.display_name,
+        },
+    }
+
+
+@app.get("/usage/me", tags=["Tenancy & Auth"])
+def usage_me(
+    http_request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> UsageStatus:
+    from nakshatra import auth_store as auth_store_mod
+
+    subject_key, tier = _subject_key_and_tier(http_request, tenant, user)
+    return auth_store_mod.default_auth_store.get_usage_status(subject_key, tier)  # type: ignore[arg-type]
+
+
+class SaveChartRequest(BaseModel):
+    label: str
+    birth: dict[str, Any]
+
+
+@app.get("/auth/charts", tags=["Tenancy & Auth"])
+def list_user_charts(
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in required to view saved charts.")
+    from nakshatra import auth_store as auth_store_mod
+
+    charts = auth_store_mod.default_auth_store.list_saved_charts(
+        user.id, tenant_id=tenant.tenant_id
+    )
+    return {"charts": [c.model_dump() for c in charts]}
+
+
+@app.post("/auth/charts", status_code=201, tags=["Tenancy & Auth"])
+def create_user_chart(
+    body: SaveChartRequest,
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in required to save charts.")
+    from nakshatra import auth_store as auth_store_mod
+
+    rec = auth_store_mod.default_auth_store.save_chart(
+        user.id, body.label, body.birth, tenant_id=tenant.tenant_id
+    )
+    return rec.model_dump()
+
+
+@app.delete("/auth/charts/{chart_id}", tags=["Tenancy & Auth"])
+def delete_user_chart(
+    chart_id: str,
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in required.")
+    from nakshatra import auth_store as auth_store_mod
+
+    deleted = auth_store_mod.default_auth_store.delete_chart(
+        user.id, chart_id, tenant_id=tenant.tenant_id
+    )
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Saved chart not found.")
+    return {"success": True}
+
+
+@app.post("/billing/checkout", tags=["Tenancy & Auth"])
+def billing_checkout(
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in required before upgrading.")
+    stripe_key = os.environ.get("STRIPE_SECRET_KEY", "").strip()
+    price_id = os.environ.get("STRIPE_PRO_PRICE_ID", "").strip()
+    if not stripe_key or not price_id:
+        raise HTTPException(
+            status_code=501,
+            detail="Stripe checkout is not configured yet on this server.",
+        )
+    import httpx
+
+    success_url = os.environ.get("BILLING_SUCCESS_URL", "http://localhost:3000/?upgraded=1")
+    cancel_url = os.environ.get("BILLING_CANCEL_URL", "http://localhost:3000/?upgrade_cancelled=1")
+    resp = httpx.post(
+        "https://api.stripe.com/v1/checkout/sessions",
+        auth=(stripe_key, ""),
+        data={
+            "mode": "subscription",
+            "line_items[0][price]": price_id,
+            "line_items[0][quantity]": "1",
+            "customer_email": user.email,
+            "client_reference_id": f"{tenant.tenant_id}:{user.id}",
+            "success_url": success_url,
+            "cancel_url": cancel_url,
+        },
+        timeout=10.0,
+    )
+    if resp.status_code >= 400:
+        raise HTTPException(status_code=502, detail="Unable to create checkout session.")
+    return {"checkout_url": resp.json().get("url")}
+
+
 @app.post("/rag/ask", response_model=RAGAskResponse, tags=["RAG"])
 def rag_ask(
     request: RAGAskRequest,
+    http_request: Request,
     x_api_key: str | None = Header(None, alias="X-API-Key"),
     x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
 ) -> RAGAskResponse:
     """
     Answer a consultation question from the indexed corpus.
@@ -1669,6 +1960,7 @@ def rag_ask(
             status_code=400,
             detail="Invalid birth_context: " + "; ".join(birth_problems),
         )
+    _consume_ai_quota_or_429(http_request, tenant, user)
     try:
         birth_context = None
         missing_parts: list[str] = []
@@ -1683,6 +1975,7 @@ def rag_ask(
             request.session_id,
             chart_hash,
             [m.model_dump() for m in request.chat_history],
+            tenant_id=tenant.tenant_id,
         )
         t_start = time.perf_counter()
         answer, references = _rag_service.ask(
@@ -1708,6 +2001,7 @@ def rag_ask(
             chart_hash,
             request.question,
             answer.answer,
+            tenant_id=tenant.tenant_id,
         )
         meta: dict[str, Any] = {
             "index_dir": request.index_dir,
@@ -1733,8 +2027,11 @@ def rag_ask(
 @app.post("/rag/ask/stream", tags=["RAG"])
 async def rag_ask_stream(
     request: RAGAskRequest,
+    http_request: Request,
     x_api_key: str | None = Header(None, alias="X-API-Key"),
     x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
 ) -> StreamingResponse:
     """
     Stream consultation answer token-by-token via Server-Sent Events (SSE).
@@ -1749,6 +2046,7 @@ async def rag_ask_stream(
             status_code=400,
             detail="Invalid birth_context: " + "; ".join(birth_problems),
         )
+    _consume_ai_quota_or_429(http_request, tenant, user)
     birth_context = None
     if request.birth_context is not None:
         birth_context = request.birth_context
@@ -1762,6 +2060,7 @@ async def rag_ask_stream(
         request.session_id,
         chart_hash,
         [m.model_dump() for m in request.chat_history],
+        tenant_id=tenant.tenant_id,
     )
 
     async def event_generator() -> AsyncIterator[str]:
@@ -1828,6 +2127,7 @@ async def rag_ask_stream(
                 chart_hash,
                 request.question,
                 cleaned_answer,
+                tenant_id=tenant.tenant_id,
             )
             turn_stored = True
             citation_data = [
@@ -1872,6 +2172,7 @@ async def rag_ask_stream(
                     chart_hash,
                     request.question,
                     "".join(accumulated_tokens),
+                    tenant_id=tenant.tenant_id,
                 )
 
     return StreamingResponse(
@@ -1885,7 +2186,7 @@ async def rag_ask_stream(
     )
 
 
-def _explain_with_llm(prompt: str) -> str | None:
+def _explain_with_llm(prompt: str, birth_context: dict[str, Any] | None = None) -> str | None:
     """Ask the configured synthesizer to explain; None when unavailable.
 
     Used for Phase 7 explanations (remedy plan, muhurtha trade-offs,
@@ -1895,7 +2196,9 @@ def _explain_with_llm(prompt: str) -> str | None:
     """
     try:
         synth = _rag_service.synthesizer
-        ans = synth.synthesize(prompt, [], language="en", ui_mode="markdown")
+        ans = synth.synthesize(
+            prompt, [], birth_context=birth_context, language="en", ui_mode="markdown"
+        )
         text = (ans.answer or "").strip()
         if ans.model == "fallback" or len(text) < 40:
             return None
@@ -1928,7 +2231,10 @@ class MuhurthaFinderRequest(BaseModel):
 
 
 @app.post("/ai/alerts", tags=["AI Proactive"])
-async def ai_proactive_alerts(request: ProactiveAlertsRequest) -> dict[str, Any]:
+async def ai_proactive_alerts(
+    request: ProactiveAlertsRequest,
+    tenant: TenantContext = Depends(get_tenant_context),
+) -> dict[str, Any]:
     """Return engine-derived dasha and transit alerts for the active chart."""
     from nakshatra.ai.proactive import build_proactive_alerts
 
@@ -1940,23 +2246,35 @@ async def ai_proactive_alerts(request: ProactiveAlertsRequest) -> dict[str, Any]
         transits,
         session_id=request.session_id,
         chart_hash=chart_hash,
+        tenant_id=tenant.tenant_id,
     )
     data["chart_hash"] = chart_hash
     return {"success": True, "data": data}
 
 
 @app.post("/ai/alerts/acknowledge", tags=["AI Proactive"])
-async def ai_alerts_acknowledge(request: AlertsAcknowledgeRequest) -> dict[str, Any]:
+async def ai_alerts_acknowledge(
+    request: AlertsAcknowledgeRequest,
+    tenant: TenantContext = Depends(get_tenant_context),
+) -> dict[str, Any]:
     """Mark the current alert snapshot as seen (M9): future checks compare against it."""
     from nakshatra.ai.proactive import acknowledge_alerts
 
     return {
-        "success": acknowledge_alerts(request.session_id, request.chart_hash, request.snapshot),
+        "success": acknowledge_alerts(
+            request.session_id,
+            request.chart_hash,
+            request.snapshot,
+            tenant_id=tenant.tenant_id,
+        ),
     }
 
 
 @app.post("/ai/remedy-plan", tags=["AI Proactive"])
-async def ai_remedy_plan(request: RemedyPlanRequest) -> dict[str, Any]:
+async def ai_remedy_plan(
+    request: RemedyPlanRequest,
+    tenant: TenantContext = Depends(get_tenant_context),
+) -> dict[str, Any]:
     """Return a dated remedy plan anchored on the active Dasha calendar (M6).
 
     Saved per session when session_id is given; retrieve it later with
@@ -1972,21 +2290,23 @@ async def ai_remedy_plan(request: RemedyPlanRequest) -> dict[str, Any]:
     )
     if plan["steps"]:
         steps_text = "; ".join(
-            f"{s['planet']} (house {s['house']}): {s['action']} daily "
-            f"{s['start_date']} to {s['end_date']}"
+            f"{s['planet']} (house {s['house']}): {s['action']} | Seva: {s['seva']} | Avoid: {s['avoid']} ({s['start_date']} to {s['end_date']})"
             for s in plan["steps"]
         )
         llm_text = _explain_with_llm(
-            f"Explain this dated Vedic remedy plan in plain English in 2-4 sentences. "
-            f"The dates are fixed by the chart, do not change them. Steps: {steps_text}. "
-            f"Current dasha: {plan['active_dasha']}."
+            f"Explain ONLY these exact Lal Kitab remedy steps in 2-4 concise sentences for the user's chart. "
+            f"Do NOT invent extra remedies, do NOT contradict Seva items, do NOT change dates, and do NOT ask for birth date/time/location (the chart is already provided). "
+            f"Steps: {steps_text}. Current dasha: {plan['active_dasha']}.",
+            birth_context=chart.model_dump(),
         )
         if llm_text:
             plan["explanation"] = llm_text
             plan["explanation_source"] = "llm"
     if request.session_id:
         chart_hash = compute_chart_hash(chart.model_dump())
-        save_remedy_plan(request.session_id, chart_hash, plan)
+        save_remedy_plan(
+            request.session_id, chart_hash, plan, tenant_id=tenant.tenant_id
+        )
     return {"success": True, "data": plan}
 
 
@@ -2001,6 +2321,7 @@ async def ai_remedy_plan_saved(
     latitude: float = 0.0,
     longitude: float = 0.0,
     timezone: str = "UTC",
+    tenant: TenantContext = Depends(get_tenant_context),
 ) -> dict[str, Any]:
     """Return the remedy plan saved for this session and chart, if any."""
     from nakshatra.ai.proactive import get_remedy_plan
@@ -2019,7 +2340,7 @@ async def ai_remedy_plan_saved(
             }
         }
     )
-    plan = get_remedy_plan(session_id, chart_hash)
+    plan = get_remedy_plan(session_id, chart_hash, tenant_id=tenant.tenant_id)
     return {"success": plan is not None, "data": plan}
 
 

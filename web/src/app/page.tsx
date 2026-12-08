@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Sidebar } from "@/components/Sidebar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
-import { ObservatoryHero } from "@/components/ObservatoryHero";
+import { LagnaBoundaryBanner } from "@/components/LagnaBoundaryBanner";
 import { BirthForm } from "@/components/BirthForm";
 import { TodayWorkspace } from "@/components/TodayWorkspace";
 import { KundaliWorkspace } from "@/components/KundaliWorkspace";
@@ -267,12 +267,12 @@ export default function Home() {
       <main
         className="app-main fade-up"
         style={{
-          padding: "var(--space-5)",
+          padding: "var(--space-6)",
           maxWidth: "1440px",
           width: "100%",
           display: "flex",
           flexDirection: "column",
-          gap: "var(--space-4)",
+          gap: "var(--space-6)",
         }}
         key={route.workspace}
       >
@@ -282,15 +282,15 @@ export default function Home() {
           isEditing={showBirthEditor}
           onEditBirth={() => setShowBirthEditor((v) => !v)}
           onOpenCheena={handlePrintCheena}
+          onSelectChart={handleCalculateChart}
         />
 
-        {(route.workspace === "kundali" || !chartData) && (
-          <ObservatoryHero
-            chartData={chartData}
-            onEditBirth={() => setShowBirthEditor(true)}
-            onOpenConsult={() => handleWorkspaceChange("consult")}
-          />
-        )}
+        <LagnaBoundaryBanner
+          chartData={chartData}
+          birthData={birthData}
+          onTestBirthTime={handleCalculateChart}
+          onEditBirth={() => setShowBirthEditor(true)}
+        />
 
         {(showBirthEditor || !chartData) && (
           <BirthForm
@@ -308,49 +308,6 @@ export default function Home() {
             role="alert"
           >
             Failed to compute chart: {chartError}
-          </div>
-        )}
-
-        {!alertsDismissed && alerts.length > 0 && (
-          <div
-            className="card"
-            style={{
-              padding: "var(--space-3) var(--space-4)",
-              borderColor: "var(--gold-border)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "var(--space-3)",
-              flexWrap: "wrap",
-              fontSize: "var(--type-small)",
-            }}
-            role="region"
-            aria-label="Active period alerts"
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", flex: 1 }}>
-              {alerts.map((a) => (
-                <div key={a.kind} style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <strong style={{ color: "var(--gold-bright)" }}>{a.title}</strong>
-                  <span style={{ color: "var(--text-mid)" }}>{a.detail}</span>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="native-btn"
-              onClick={async () => {
-                try {
-                  const sid = localStorage.getItem("nakshatra_session_id") || undefined;
-                  if (sid && alertSnapshot) {
-                    await acknowledgeAlerts(sid, alertChartHash, alertSnapshot);
-                  }
-                } catch {}
-                setAlertsDismissed(true);
-              }}
-              style={{ padding: "2px 8px" }}
-            >
-              Dismiss
-            </button>
           </div>
         )}
 
