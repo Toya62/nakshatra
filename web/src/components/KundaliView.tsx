@@ -52,28 +52,15 @@ export const KundaliView: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", width: "100%", maxWidth: `${size}px` }}>
-      {/* Top Chart Toolbar: Style Toggle & Export Action */}
+      {/* Top Chart Toolbar: Export Actions */}
       <div
-        className="varga-strip"
         style={{
           display: "flex",
-          justifyContent: "space-between",
+          justifyContent: "flex-end",
           alignItems: "center",
-          gap: "var(--space-2)",
-          flexWrap: "wrap",
-          padding: "var(--space-2) var(--space-3)",
-          background: "var(--bg-card)",
-          border: "1px solid var(--border-card)",
-          borderRadius: "var(--radius-md)",
+          gap: "var(--space-1)",
         }}
       >
-        {/* Chart Format Label */}
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
-          <span style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-            ⟐ {lang === "ne" ? "उत्तर भारतीय कुण्डली" : "North Indian Kundali"}
-          </span>
-        </div>
-
         {/* Quick Export Actions */}
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
           <button
