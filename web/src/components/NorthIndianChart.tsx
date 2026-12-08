@@ -32,7 +32,7 @@ const GRAHA_STYLES: Record<string, GrahaStyle> = {
   Ve:  { abbr: "Ve",  glyph: "♀",  name: "Venus",     color: "var(--graha-venus, #f472b6)", bg: "rgba(244, 114, 182, 0.16)", border: "rgba(244, 114, 182, 0.45)" },
   Sa:  { abbr: "Sa",  glyph: "♄",  name: "Saturn",    color: "var(--graha-saturn, #818cf8)", bg: "rgba(129, 140, 248, 0.16)", border: "rgba(129, 140, 248, 0.45)" },
   Ra:  { abbr: "Ra",  glyph: "☊",  name: "Rahu",      color: "var(--graha-rahu, #c084fc)", bg: "rgba(192, 132, 252, 0.16)", border: "rgba(192, 132, 252, 0.45)" },
-  Ke:  { abbr: "Ke",  glyph: "☋",  name: "Ketu",      color: "var(--graha-ketu, #94a3b8)", bg: "rgba(148, 163, 184, 0.16)", border: "rgba(148, 163, 184, 0.45)" },
+  Ke:  { abbr: "Ke",  glyph: "☋",  name: "Ketu",      color: "var(--graha-ketu, #cbd5e1)", bg: "rgba(203, 213, 225, 0.16)", border: "rgba(203, 213, 225, 0.45)" },
 };
 
 const SIGN_NAMES_TO_NUM: Record<string, number> = {
@@ -77,6 +77,7 @@ interface PlanetBadgeData {
   isAsc?: boolean;
   isRetro?: boolean;
   degree?: string;
+  nakshatra?: string;
   dignity: DignityInfo;
 }
 
@@ -120,12 +121,15 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
 
         const pSign = vData[vName] || p.sign;
         const signNumLocal = SIGN_NAMES_TO_NUM[pSign] || 1;
+        const isNode = abbr === "Ra" || abbr === "Ke";
         if (signPlanets[pSign]) {
           signPlanets[pSign].push({
             key: abbr,
             label: abbr,
             name: p.name,
-            isRetro: p.retrograde,
+            isRetro: !isNode && p.retrograde,
+            degree: `${p.degree_in_sign.toFixed(1)}°`,
+            nakshatra: p.nakshatra,
             dignity: getGrahaDignity(p.name, signNumLocal),
           });
         }
@@ -145,13 +149,15 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
         else if (p.name === "Mars") abbr = "Ma";
 
         const signNumLocal = SIGN_NAMES_TO_NUM[p.sign] || 1;
+        const isNode = abbr === "Ra" || abbr === "Ke";
         if (signPlanets[p.sign]) {
           signPlanets[p.sign].push({
             key: abbr,
             label: abbr,
             name: p.name,
-            isRetro: p.retrograde,
+            isRetro: !isNode && p.retrograde,
             degree: `${p.degree_in_sign.toFixed(1)}°`,
+            nakshatra: p.nakshatra,
             dignity: getGrahaDignity(p.name, signNumLocal),
           });
         }
@@ -197,7 +203,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
     {
       house: 3,
       polygon: `0,0 0,${cy} 130,130`,
-      contentPos: { x: 45, y: 130 },
+      contentPos: { x: 52, y: 130 },
       signPos: { x: 108, y: 130 },
       type: "upachaya" as const,
     },
@@ -213,7 +219,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
     {
       house: 5,
       polygon: `0,${cy} 0,${h} 130,390`,
-      contentPos: { x: 45, y: 390 },
+      contentPos: { x: 52, y: 390 },
       signPos: { x: 108, y: 390 },
       type: "trikona" as const,
     },
@@ -245,7 +251,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
     {
       house: 9,
       polygon: `${w},${cy} ${w},${h} 390,390`,
-      contentPos: { x: 475, y: 390 },
+      contentPos: { x: 468, y: 390 },
       signPos: { x: 412, y: 390 },
       type: "trikona" as const,
     },
@@ -261,7 +267,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
     {
       house: 11,
       polygon: `${w},${cy} ${w},0 390,130`,
-      contentPos: { x: 475, y: 130 },
+      contentPos: { x: 468, y: 130 },
       signPos: { x: 412, y: 130 },
       type: "upachaya" as const,
     },
@@ -431,21 +437,35 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                 </text>
               </g>
 
-              {/* House 1 Single Apex Label: LAGNA 10.7° (D1) or LAGNA (D2-D60) */}
+              {/* House 1 Stacked Apex Label: LAGNA + degree below in wider part of diamond */}
               {ch.house === 1 && (
-                <text
-                  x={cx}
-                  y="34"
-                  textAnchor="middle"
-                  fill="var(--gold-vivid)"
-                  fontSize="11"
-                  fontWeight="700"
-                  fontFamily="var(--font-mono)"
-                  letterSpacing="1.4"
-                >
-                  {lang === "ne" ? "लग्न" : "LAGNA"}
-                  {vKey === "D1" ? ` ${num(`${chart.ascendant.degree_in_sign.toFixed(1)}°`)}` : ""}
-                </text>
+                <g pointerEvents="none">
+                  <text
+                    x={cx}
+                    y="45"
+                    textAnchor="middle"
+                    fill="var(--gold-vivid)"
+                    fontSize="10.5"
+                    fontWeight="700"
+                    fontFamily="var(--font-sans)"
+                    letterSpacing="1.6"
+                  >
+                    {lang === "ne" ? "लग्न" : "LAGNA"}
+                  </text>
+                  {vKey === "D1" && (
+                    <text
+                      x={cx}
+                      y="58"
+                      textAnchor="middle"
+                      fill="var(--text-mid)"
+                      fontSize="9.5"
+                      fontWeight="600"
+                      fontFamily="var(--font-mono)"
+                    >
+                      {num(`${chart.ascendant.degree_in_sign.toFixed(1)}°`)}
+                    </text>
+                  )}
+                </g>
               )}
 
               {/* Borderless Typographic Planet Tokens with Density Breakpoints */}
@@ -563,9 +583,29 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
               <span style={{ color: "var(--border-subtle)" }}>·</span>
               <span style={{ color: "var(--gold-vivid)", fontWeight: 600 }}>{lang === "ne" ? `स्वामी: ${t.planets.names[activeHouseData.lord as keyof typeof t.planets.names] || activeHouseData.lord}` : `Lord: ${activeHouseData.lord}`}</span>
               <span style={{ color: "var(--border-subtle)" }}>·</span>
-              <span style={{ color: "var(--text-mid)" }}>
+              <span style={{ color: "var(--text-mid)", display: "inline-flex", flexWrap: "wrap", gap: "8px" }}>
                 {activeHouseData.planets.length > 0
-                  ? activeHouseData.planets.map((p) => lang === "ne" ? (t.planets.names[p.name as keyof typeof t.planets.names] || p.name) : p.name).join(", ")
+                  ? activeHouseData.planets.map((p, idx) => {
+                      const style = GRAHA_STYLES[p.key];
+                      const pName = lang === "ne" ? (t.planets.names[p.name as keyof typeof t.planets.names] || p.name) : p.name;
+                      const degText = p.degree ? ` ${num(p.degree)}` : "";
+                      const retroText = p.isRetro ? " ℞" : "";
+                      const digSym = p.dignity?.symbol ? ` ${p.dignity.symbol}` : "";
+                      const nakAndDig = [p.nakshatra, p.dignity?.label || "Neutral"].filter(Boolean).join(" · ");
+                      return (
+                        <span key={idx} style={{ color: style?.color || "var(--text-high)", fontWeight: 600 }}>
+                          {style?.glyph} {pName}
+                          <span style={{ color: "var(--text-mid)", fontWeight: 500, fontFamily: "var(--font-mono)" }}>
+                            {degText}{retroText}{digSym}
+                          </span>
+                          {nakAndDig && (
+                            <span style={{ color: "var(--text-low)", fontWeight: 400 }}>
+                              {` (${nakAndDig})`}
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })
                   : (lang === "ne" ? "ग्रह छैन" : "No grahas")}
               </span>
             </div>
@@ -586,6 +626,19 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
             </span>
           </div>
         )}
+      </div>
+
+      {/* Symbol Legend Micro-Footer */}
+      <div
+        style={{
+          marginTop: "6px",
+          fontSize: "11px",
+          color: "var(--text-low)",
+          letterSpacing: "0.02em",
+          textAlign: "center",
+        }}
+      >
+        ★ Own · ↑ Exalted · ↓ Debilitated · ℞ Retro
       </div>
     </div>
   );

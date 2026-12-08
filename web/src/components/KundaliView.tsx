@@ -54,6 +54,7 @@ export const KundaliView: React.FC<Props> = ({
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", width: "100%", maxWidth: `${size}px` }}>
       {/* Top Chart Toolbar: Style Toggle & Export Action */}
       <div
+        className="varga-strip"
         style={{
           display: "flex",
           justifyContent: "space-between",
@@ -123,6 +124,7 @@ export const KundaliView: React.FC<Props> = ({
           stay visible; the previous horizontal scroll hid D30/D40/D45/D60
           behind an invisible scrollbar. */}
       <div
+        className="varga-strip"
         style={{
           display: "flex",
           alignItems: "center",

@@ -166,7 +166,7 @@ html[lang="ne"] {
   --graha-venus: #f472b6;
   --graha-saturn: #818cf8;
   --graha-rahu: #c084fc;
-  --graha-ketu: #94a3b8;
+  --graha-ketu: #cbd5e1;
 }
 
 /* ─── Light Mode Theme Tokens (Sacred Dawn Parchment & Sandalwood) ──────── */
@@ -1394,4 +1394,16 @@ button[aria-label*="OpenUI"] {
   outline: none;
   border-color: var(--gold-primary);
   box-shadow: 0 0 0 2px var(--gold-dim);
+}
+
+@media (max-width: 640px) {
+  .varga-strip {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .varga-strip::-webkit-scrollbar {
+    display: none;
+  }
 }
