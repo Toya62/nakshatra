@@ -293,7 +293,7 @@ export default function Home() {
           onEditBirth={() => setShowBirthEditor(true)}
         />
 
-        {!chartData && (
+        {route.workspace === "kundali" && (
           <ObservatoryHero
             chartData={chartData}
             onEditBirth={() => setShowBirthEditor(true)}
