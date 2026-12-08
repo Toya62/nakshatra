@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { BirthDataInput, TransitReport } from "@/lib/types";
 import { fetchTransits } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
@@ -87,11 +88,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
         </div>
       )}
 
-      {error && (
-        <div className="card" style={{ padding: "var(--space-4)", color: "var(--rose)", borderColor: "var(--rose)" }} role="alert">
-          {t.transits.loadError}: {error}
-        </div>
-      )}
+      {error && <ErrorRetryState message={error} onRetry={loadTransits} />}
 
       {report && !loading && (
         <>

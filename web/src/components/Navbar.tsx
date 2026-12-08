@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Activity, Crown, LogIn, LogOut, Menu, User, X } from "lucide-react";
+import { Activity, Calendar, Compass, Crown, Eye, Heart, LayoutGrid, LogIn, LogOut, Menu, User, X } from "lucide-react";
+import type { WorkspaceId } from "@/lib/workspaceRouting";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { NakshatraLogo } from "@/components/NakshatraLogo";
@@ -17,12 +18,29 @@ interface Props {
   onToggleMobile: () => void;
   onToggleSlim?: () => void;
   sidebarSlim?: boolean;
+  activeWorkspace?: WorkspaceId;
+  onWorkspaceChange?: (workspace: WorkspaceId) => void;
 }
+
+const TOP_NAV_ITEMS: Array<{
+  id: WorkspaceId;
+  labelEn: string;
+  labelNe: string;
+  icon: React.FC<{ size?: number }>;
+}> = [
+  { id: "kundali", labelEn: "Kundali", labelNe: "कुण्डली", icon: LayoutGrid },
+  { id: "timing", labelEn: "Dasha & Gochar", labelNe: "दशा र गोचर", icon: Compass },
+  { id: "milan", labelEn: "Match", labelNe: "मिलान", icon: Heart },
+  { id: "consult", labelEn: "Consult", labelNe: "परामर्श", icon: Eye },
+  { id: "today", labelEn: "Patro", labelNe: "पात्रो", icon: Calendar },
+];
 
 export const Navbar: React.FC<Props> = ({
   apiStatus,
   mobileMenuOpen,
   onToggleMobile,
+  activeWorkspace,
+  onWorkspaceChange,
 }) => {
   const { t, lang } = useLanguage();
   const isNe = lang === "ne";
@@ -116,6 +134,54 @@ export const Navbar: React.FC<Props> = ({
           </p>
         </div>
       </div>
+
+      {/* Center — Top Workspace Navigation */}
+      {onWorkspaceChange && (
+        <nav
+          aria-label="Primary workspaces"
+          className="desktop-only"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "4px",
+            background: "var(--bg-elevated)",
+            border: "1px solid var(--border-subtle)",
+            borderRadius: "var(--radius-md)",
+            padding: "3px",
+          }}
+        >
+          {TOP_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeWorkspace === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onWorkspaceChange(item.id)}
+                aria-current={active ? "page" : undefined}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "6px 12px",
+                  borderRadius: "calc(var(--radius-md) - 2px)",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: "var(--type-small)",
+                  fontWeight: active ? 600 : 500,
+                  background: active ? "var(--gold-primary)" : "transparent",
+                  color: active ? "#FFFFFF" : "var(--text-mid)",
+                  transition: "background 0.16s ease, color 0.16s ease",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <Icon size={14} />
+                <span>{isNe ? item.labelNe : item.labelEn}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
       {/* Right — Language Switch + Theme + Auth + Go Pro */}
       <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>

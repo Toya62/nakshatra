@@ -12,6 +12,8 @@ import { YogasView } from "@/components/YogasView";
 import { SpecialLagnasView } from "@/components/SpecialLagnasView";
 import { ChakraView } from "@/components/ChakraView";
 import { VarshaphalView } from "@/components/VarshaphalView";
+import { ShadbalaView } from "@/components/ShadbalaView";
+import { KpView } from "@/components/KpView";
 import { VARGA_NAMES } from "@/lib/varga";
 
 interface Props {
@@ -44,6 +46,8 @@ export const KundaliWorkspace: React.FC<Props> = ({
 
   const tabs: WorkspaceTabItem[] = [
     { id: "overview", label: isNe ? `${selectedVarga} + ${rightVarga} र ग्रह` : `${selectedVarga} + ${rightVarga} & Grahas` },
+    { id: "shadbala", label: isNe ? "षड्बल" : "Shadbala" },
+    { id: "kp", label: isNe ? "के.पी. (KP)" : "KP Sub-Lords" },
     { id: "ashtakavarga", label: isNe ? "अष्टकवर्ग" : "Ashtakavarga" },
     { id: "yogas", label: isNe ? "योगहरू" : "Yogas" },
     { id: "special-lagnas", label: isNe ? "विशेष लग्न" : "Special Lagnas" },
@@ -126,6 +130,10 @@ export const KundaliWorkspace: React.FC<Props> = ({
           <PlanetsTable chart={chartData} varga={selectedVarga} />
         </div>
       )}
+
+      {chartData && activeSub === "shadbala" && <ShadbalaView chart={chartData} />}
+
+      {chartData && activeSub === "kp" && <KpView chart={chartData} />}
 
       {chartData && activeSub === "ashtakavarga" && (
         <AshtakavargaView ashtakavarga={chartData.ashtakavarga} />

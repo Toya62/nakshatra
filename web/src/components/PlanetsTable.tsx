@@ -243,15 +243,33 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
 
                   {/* Motion */}
                   <td style={{ padding: "7px 6px", whiteSpace: "nowrap" }}>
-                    {b.name === "Ascendant" ? (
-                      <span style={{ color: "var(--text-low)" }}>—</span>
-                    ) : b.name === "Rahu" || b.name === "Ketu" ? (
-                      <span className="badge badge-gold">{lang === "ne" ? "सदैव वक्री" : "Always Retro"}</span>
-                    ) : b.retrograde ? (
-                      <span className="badge badge-rose">{lang === "ne" ? "℞ वक्री" : "℞ Retro"}</span>
-                    ) : (
-                      <span className="badge badge-emerald">{lang === "ne" ? "मार्गी" : "Direct"}</span>
-                    )}
+                    <div style={{ display: "inline-flex", alignItems: "center", gap: "4px", flexWrap: "wrap" }}>
+                      {b.name === "Ascendant" ? (
+                        <span style={{ color: "var(--text-low)" }}>—</span>
+                      ) : b.name === "Rahu" || b.name === "Ketu" ? (
+                        <span className="badge badge-gold">{lang === "ne" ? "सदैव वक्री" : "Always Retro"}</span>
+                      ) : b.retrograde ? (
+                        <span className="badge badge-rose">{lang === "ne" ? "℞ वक्री" : "℞ Retro"}</span>
+                      ) : (
+                        <span className="badge badge-emerald">{lang === "ne" ? "मार्गी" : "Direct"}</span>
+                      )}
+                      {(() => {
+                        const rawPlanet = !b.isAsc ? chart.planets.find((p) => p.name === b.name) : undefined;
+                        if (!rawPlanet?.combust) return null;
+                        return (
+                          <span
+                            className="badge badge-amber"
+                            title={
+                              typeof rawPlanet.combustion_orb_deg === "number"
+                                ? `Combust (${rawPlanet.combustion_orb_deg.toFixed(1)} deg from Sun)`
+                                : "Combust (Asta)"
+                            }
+                          >
+                            {lang === "ne" ? "अस्त" : "Combust"}
+                          </span>
+                        );
+                      })()}
+                    </div>
                   </td>
                 </tr>
               );

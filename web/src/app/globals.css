@@ -309,25 +309,19 @@ html.theme-transitioning *::after {
 .app-shell {
   display: grid;
   grid-template-rows: var(--header-h) 1fr;
-  grid-template-columns: var(--sidebar-w) 1fr;
+  grid-template-columns: 1fr;
   grid-template-areas:
-    "header header"
-    "sidebar main";
+    "header"
+    "main";
   min-height: 100vh;
   min-height: 100dvh;
   position: relative;
   z-index: 2;
-  transition: grid-template-columns 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.app-shell.sidebar-slim {
-  grid-template-columns: var(--sidebar-w-slim) 1fr;
 }
 
 .app-header  { grid-area: header; }
-.app-sidebar { grid-area: sidebar; }
 .app-main    { grid-area: main; overflow-y: auto; }
-.app-footer  { grid-column: 2 / -1; }
+.app-footer  { grid-column: 1 / -1; }
 
 @media (max-width: 768px) {
   .app-footer { grid-column: 1 / -1; }

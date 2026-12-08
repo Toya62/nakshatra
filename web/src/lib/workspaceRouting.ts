@@ -25,6 +25,8 @@ const LEGACY_HASH_MAP: Record<string, WorkspaceRoute> = {
   // Kundali & Cheena
   kundali: { workspace: "kundali", subTab: "overview" },
   chart: { workspace: "kundali", subTab: "overview" },
+  shadbala: { workspace: "kundali", subTab: "shadbala" },
+  kp: { workspace: "kundali", subTab: "kp" },
   ashtakavarga: { workspace: "kundali", subTab: "ashtakavarga" },
   yogas: { workspace: "kundali", subTab: "yogas" },
   "special-lagnas": { workspace: "kundali", subTab: "special-lagnas" },

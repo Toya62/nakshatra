@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { BirthDataInput, RemediesReport } from "@/lib/types";
@@ -25,6 +26,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
   const [report, setReport] = useState<RemediesReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [filter, setFilter] = useState<"all" | "high" | "moderate">("all");
   const [showPrecautions, setShowPrecautions] = useState(true);
   const [plan, setPlan] = useState<RemedyPlan | null>(null);
@@ -57,7 +59,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
     return () => {
       cancelled = true;
     };
-  }, [birth]);
+  }, [birth, retryNonce]);
 
   // Dated remedy plan (Phase 7, M6): saved plan first, otherwise generate one.
   useEffect(() => {
@@ -90,7 +92,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
     return () => {
       cancelled = true;
     };
-  }, [birth]);
+  }, [birth, retryNonce]);
 
   if (!birth) {
     return (
@@ -121,11 +123,10 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
   if (error || !report) {
     return (
       <div style={{ maxWidth: "var(--size-container)", margin: "0 auto", width: "100%", padding: "var(--space-6)" }}>
-        <div className="card" style={{ padding: "var(--space-6)", borderColor: "var(--rose)" }}>
-          <AlertTriangle size={24} color="var(--rose)" style={{ marginBottom: "var(--space-2)" }} />
-          <h3 style={{ color: "var(--rose)", fontSize: "var(--type-body)", fontWeight: 700 }}>{t.remedies.calculationError}</h3>
-          <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>{error || "Unable to compute remedies."}</p>
-        </div>
+        <ErrorRetryState
+          message={error || "Unable to compute remedies."}
+          onRetry={() => setRetryNonce((n) => n + 1)}
+        />
       </div>
     );
   }

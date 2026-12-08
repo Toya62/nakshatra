@@ -13,11 +13,10 @@ import { MilanWorkspace } from "@/components/MilanWorkspace";
 import { ConsultWorkspace } from "@/components/ConsultWorkspace";
 import { CheenaPrintView } from "@/components/CheenaPrintView";
 import { BottomNav } from "@/components/BottomNav";
-import { BirthDataInput, ChartData, getBirthKey } from "@/lib/types";
-import { fetchChart, checkApiHealth, acknowledgeAlerts, fetchProactiveAlertsFull, ProactiveAlert } from "@/lib/api";
-import { normalizeChartData } from "@/lib/chartData";
+import { BirthDataInput } from "@/lib/types";
+import { checkApiHealth, acknowledgeAlerts, fetchProactiveAlertsFull, ProactiveAlert } from "@/lib/api";
+import { useChart } from "@/context/ChartContext";
 import { Sparkles } from "lucide-react";
-import { getRandomBirthData, NEUTRAL_SSR_BIRTH_DATA, isPersonalDob } from "@/lib/randomBirth";
 import {
   WorkspaceId,
   WorkspaceRoute,
@@ -31,8 +30,6 @@ const VARGAS = [
   "D12", "D16", "D20", "D24", "D27", "D30", "D40", "D45", "D60",
 ];
 
-const DEFAULT_BIRTH_DATA: BirthDataInput = NEUTRAL_SSR_BIRTH_DATA;
-
 export default function Home() {
   const [route, setRoute] = useState<WorkspaceRoute>({
     workspace: "kundali",
@@ -45,10 +42,13 @@ export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showBirthEditor, setShowBirthEditor] = useState(false);
 
-  const [birthData, setBirthData] = useState<BirthDataInput>(DEFAULT_BIRTH_DATA);
-  const [chartData, setChartData] = useState<ChartData | null>(null);
-  const [loadingChart, setLoadingChart] = useState(false);
-  const [chartError, setChartError] = useState<string | null>(null);
+  const {
+    birthData,
+    chartData,
+    loadingChart,
+    chartError,
+    calculateChart,
+  } = useChart();
   const [printNotice, setPrintNotice] = useState<string | null>(null);
   const [alerts, setAlerts] = useState<ProactiveAlert[]>([]);
   const [alertsDismissed, setAlertsDismissed] = useState(false);
@@ -123,30 +123,9 @@ export default function Home() {
   };
 
   const handleCalculateChart = async (data: BirthDataInput) => {
-    const oldKey = getBirthKey(birthData);
-    const newKey = getBirthKey(data);
-    if (oldKey !== newKey) {
-      try {
-        localStorage.removeItem("nakshatra_consultation_messages");
-        localStorage.setItem("nakshatra_consult_chart_key", newKey);
-      } catch {}
-    }
-
-    setBirthData(data);
-    setLoadingChart(true);
-    setChartError(null);
-    try {
-      const chart = await fetchChart(data);
-      setChartData(chart);
+    const chart = await calculateChart(data);
+    if (chart) {
       setShowBirthEditor(false);
-      try {
-        localStorage.setItem("nakshatra_birth_data", JSON.stringify(data));
-        localStorage.setItem("nakshatra_chart_data", JSON.stringify(chart));
-      } catch {}
-    } catch (e: unknown) {
-      setChartError((e as Error).message);
-    } finally {
-      setLoadingChart(false);
     }
   };
 
@@ -184,48 +163,6 @@ export default function Home() {
       if (savedVarga && VARGAS.includes(savedVarga)) setSelectedVarga(savedVarga);
     } catch {}
 
-    let activeBirth = getRandomBirthData();
-    let hasValidSavedBirth = false;
-    try {
-      const savedBirth = localStorage.getItem("nakshatra_birth_data");
-      if (savedBirth) {
-        const parsedBirth = JSON.parse(savedBirth);
-        if (parsedBirth && parsedBirth.year && !isPersonalDob(parsedBirth)) {
-          activeBirth = parsedBirth;
-          hasValidSavedBirth = true;
-          setBirthData(parsedBirth);
-        } else {
-          localStorage.removeItem("nakshatra_birth_data");
-          localStorage.removeItem("nakshatra_chart_data");
-          setBirthData(activeBirth);
-        }
-      } else {
-        setBirthData(activeBirth);
-      }
-    } catch {
-      setBirthData(activeBirth);
-    }
-
-    let hasCachedChart = false;
-    if (hasValidSavedBirth) {
-      try {
-        const savedChart = localStorage.getItem("nakshatra_chart_data");
-        if (savedChart) {
-          const parsedChart = JSON.parse(savedChart);
-          if (parsedChart && parsedChart.planets && parsedChart.houses && !isPersonalDob(parsedChart.birth_data)) {
-            // Same normalization as fetchChart: a cached payload is the raw
-            // API shape (birth_data, ayanamsa string), not ChartData.
-            setChartData(normalizeChartData(parsedChart));
-            hasCachedChart = true;
-          }
-        }
-      } catch {}
-    }
-
-    if (!hasCachedChart) {
-      handleCalculateChart(activeBirth);
-    }
-
     return () => {
       window.removeEventListener("hashchange", onHashChange);
     };
@@ -251,17 +188,8 @@ export default function Home() {
         apiStatus={apiStatus}
         mobileMenuOpen={mobileMenuOpen}
         onToggleMobile={() => setMobileMenuOpen((v) => !v)}
-        onToggleSlim={handleToggleSlim}
-        sidebarSlim={sidebarSlim}
-      />
-
-      <Sidebar
         activeWorkspace={route.workspace}
         onWorkspaceChange={handleWorkspaceChange}
-        slim={sidebarSlim}
-        onToggleSlim={handleToggleSlim}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
       <main
@@ -270,6 +198,7 @@ export default function Home() {
           padding: "var(--space-6)",
           maxWidth: "1440px",
           width: "100%",
+          margin: "0 auto",
           display: "flex",
           flexDirection: "column",
           gap: "var(--space-6)",

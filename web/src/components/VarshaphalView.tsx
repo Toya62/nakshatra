@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { Sun, Award, ShieldAlert, Layers, Clock } from "lucide-react";
 import {
   BirthDataInput,
@@ -30,6 +31,7 @@ export const VarshaphalView: React.FC<Props> = ({ birth }: Props) => {
   const [report, setReport] = useState<VarshaphalReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [targetYear, setTargetYear] = useState(CURRENT_YEAR);
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export const VarshaphalView: React.FC<Props> = ({ birth }: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [birth, targetYear]);
+  }, [birth, targetYear, retryNonce]);
 
   if (!birth) {
     return (
@@ -108,11 +110,10 @@ export const VarshaphalView: React.FC<Props> = ({ birth }: Props) => {
   if (error || !report) {
     return (
       <div style={{ maxWidth: "var(--size-container)", margin: "0 auto", width: "100%", padding: "var(--space-6)" }}>
-        <div className="card" style={{ padding: "var(--space-6)", borderColor: "var(--rose)" }}>
-          <ShieldAlert size={24} color="var(--rose)" style={{ marginBottom: "var(--space-2)" }} />
-          <h3 style={{ color: "var(--rose)", fontSize: "var(--type-body)", fontWeight: 700 }}>{t.varshaphal.calculationError}</h3>
-          <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>{error || "Unable to compute annual horoscope."}</p>
-        </div>
+        <ErrorRetryState
+          message={error || "Unable to compute annual horoscope."}
+          onRetry={() => setRetryNonce((n) => n + 1)}
+        />
       </div>
     );
   }

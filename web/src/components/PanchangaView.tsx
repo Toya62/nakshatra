@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { PanchangaData } from "@/lib/types";
 import { fetchPanchanga } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
@@ -123,11 +124,7 @@ export const PanchangaView: React.FC<Props> = ({
         </div>
       )}
 
-      {error && (
-        <div className="card" style={{ padding: "var(--space-4)", color: "var(--rose)", borderColor: "var(--rose)" }} role="alert">
-          Failed to load Panchanga: {error}
-        </div>
-      )}
+      {error && <ErrorRetryState message={error} onRetry={loadPanchanga} />}
 
       {data && !loading && (
         <>

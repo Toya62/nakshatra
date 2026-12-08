@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { BirthDataInput, YogaResult } from "@/lib/types";
 import { fetchYogas } from "@/lib/api";
 import { Award, ChevronDown, ChevronUp } from "lucide-react";
@@ -106,6 +107,7 @@ export const YogasView: React.FC<Props> = ({ birth }) => {
   const [yogas, setYogas] = useState<YogaResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,7 +117,7 @@ export const YogasView: React.FC<Props> = ({ birth }) => {
       .catch((e: unknown) => { if (!cancelled) setError((e as Error).message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [birth]);
+  }, [birth, retryNonce]);
 
   return (
     <div className="card" style={{ padding: "var(--space-5)" }}>
@@ -155,9 +157,7 @@ export const YogasView: React.FC<Props> = ({ birth }) => {
 
       {/* Error */}
       {!loading && error && (
-        <p style={{ fontSize: "var(--type-label)", color: "var(--rose)" }}>
-          {t.yogas.loadError}: {error}
-        </p>
+        <ErrorRetryState message={error} onRetry={() => setRetryNonce((n) => n + 1)} />
       )}
 
       {/* Empty */}
