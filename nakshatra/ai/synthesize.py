@@ -700,9 +700,19 @@ class LLMSynthesizer(BaseSynthesizer):
             self._client = OpenAI(
                 api_key=api_key,
                 base_url=base_url,
-                timeout=30.0,
+                timeout=12.0,
+                max_retries=0,
             )
         return self._client
+
+    @staticmethod
+    def _is_connection_error(exc: Exception) -> bool:
+        name = type(exc).__name__.lower()
+        msg = str(exc).lower()
+        return any(
+            k in name or k in msg
+            for k in ("connection", "connecterror", "timeout", "timed out", "refused", "unreachable")
+        )
 
     def _openai_candidates(self) -> list[str]:
         candidates = [self.model]
@@ -717,11 +727,7 @@ class LLMSynthesizer(BaseSynthesizer):
         if base_url and "20128" in base_url:
             fallbacks = (
                 "ag/gemini-3.8-flash",
-                "gemini/gemini-3.8-flash",
                 "gemini/gemini-3.5-flash-lite",
-                "gemini/gemini-3-flash-preview",
-                "cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-                "nvidia/meta/llama-3.3-70b-instruct",
             )
         elif base_url:
             fallbacks = ("gemini/gemini-3.5-flash-lite", "gemini/gemini-3-flash-preview")
@@ -747,7 +753,7 @@ class LLMSynthesizer(BaseSynthesizer):
                     "temperature": 0.35,
                     "frequency_penalty": 0.3,
                     "presence_penalty": 0.2,
-                    "timeout": 30.0,
+                    "timeout": 12.0,
                     "max_tokens": max_tokens,
                 }
                 response = client.chat.completions.create(**kwargs)
@@ -755,6 +761,8 @@ class LLMSynthesizer(BaseSynthesizer):
                 return str(response.choices[0].message.content)
             except Exception as e:
                 last_err = e
+                if self._is_connection_error(e):
+                    break
                 continue
         if last_err:
             raise last_err
@@ -910,7 +918,7 @@ class LLMSynthesizer(BaseSynthesizer):
                     "frequency_penalty": 0.3,
                     "presence_penalty": 0.2,
                     "stream": True,
-                    "timeout": 30.0,
+                    "timeout": 12.0,
                     "max_tokens": max_tokens,
                 }
                 response = client.chat.completions.create(**kwargs)
@@ -929,6 +937,8 @@ class LLMSynthesizer(BaseSynthesizer):
                 if had_content:
                     raise
                 last_err = e
+                if self._is_connection_error(e):
+                    break
                 continue
         if last_err:
             raise last_err

@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
+import anyio
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -1645,7 +1646,7 @@ async def rag_ingest(
 
 
 @app.post("/rag/ask", response_model=RAGAskResponse, tags=["RAG"])
-async def rag_ask(
+def rag_ask(
     request: RAGAskRequest,
     x_api_key: str | None = Header(None, alias="X-API-Key"),
     x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
@@ -1767,15 +1768,18 @@ async def rag_ask_stream(
         t_start = time.perf_counter()
         accumulated_tokens: list[str] = []
         turn_stored = False
+        _stream_end = object()
         try:
-            stream, references, synthesizer = _rag_service.ask_stream(
-                request.question,
-                index_dir=request.index_dir,
-                top_k=request.top_k,
-                birth_context=birth_context,
-                language="en",
-                ui_mode=request.ui_mode,
-                chat_history=merged_history,
+            stream, references, synthesizer = await anyio.to_thread.run_sync(
+                lambda: _rag_service.ask_stream(
+                    request.question,
+                    index_dir=request.index_dir,
+                    top_k=request.top_k,
+                    birth_context=birth_context,
+                    language="en",
+                    ui_mode=request.ui_mode,
+                    chat_history=merged_history,
+                )
             )
             ref_data = [
                 {
@@ -1798,7 +1802,14 @@ async def rag_ask_stream(
             )
             yield f"data: {init_payload}\n\n"
 
-            for token in stream:
+            stream_iter = iter(stream)
+            while True:
+                token_or_end = await anyio.to_thread.run_sync(
+                    lambda: next(stream_iter, _stream_end)
+                )
+                if token_or_end is _stream_end:
+                    break
+                token = str(token_or_end)
                 accumulated_tokens.append(token)
                 token_payload = json.dumps({"type": "token", "token": token})
                 yield f"data: {token_payload}\n\n"
