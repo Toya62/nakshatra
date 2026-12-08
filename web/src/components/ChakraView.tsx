@@ -100,7 +100,7 @@ export const ChakraView: React.FC<Props> = ({ birth }: Props) => {
         <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
           <Clock size={32} color="var(--gold-vivid)" className="spin" style={{ margin: "0 auto var(--space-3)" }} />
           <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)", marginBottom: "var(--space-1)" }}>
-            Building Chakras…
+            Building Chakras...
           </h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
             Deriving tara, planetary relationships and the ghati wheel.
