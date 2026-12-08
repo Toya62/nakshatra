@@ -33,42 +33,42 @@ const WORKSPACES: {
 }[] = [
   {
     id: "today",
-    labelEn: "Today & Patro",
-    labelNe: "आज र पात्रो",
-    subEn: "Patro, Panchanga, Muhurta",
-    subNe: "पात्रो, पञ्चाङ्ग, मुहूर्त",
+    labelEn: "Today",
+    labelNe: "आजको पात्रो",
+    subEn: "",
+    subNe: "",
     Icon: Calendar,
   },
   {
     id: "kundali",
-    labelEn: "Kundali & Cheena",
-    labelNe: "कुण्डली र चिना",
-    subEn: "D1+D9, Vargas, Yogas, PDF",
-    subNe: "लग्न+नवांश, योग, चिना",
+    labelEn: "Kundali",
+    labelNe: "कुण्डली",
+    subEn: "",
+    subNe: "",
     Icon: KundaliIcon,
   },
   {
     id: "timing",
-    labelEn: "Dasha & Gochar",
+    labelEn: "Timeline",
     labelNe: "दशा र गोचर",
-    subEn: "Vimshottari, Yogini, Transits",
-    subNe: "दशा र हालको गोचर",
+    subEn: "",
+    subNe: "",
     Icon: DashaIcon,
   },
   {
     id: "milan",
-    labelEn: "Match & Doshas",
-    labelNe: "मिलान र दोष",
-    subEn: "Ashtakoota, Mangalik, Kalsarpa",
-    subNe: "गुण मिलान र दोष निवारण",
+    labelEn: "Match",
+    labelNe: "मिलान",
+    subEn: "",
+    subNe: "",
     Icon: MatchingIcon,
   },
   {
     id: "consult",
-    labelEn: "Consult & Upaya",
-    labelNe: "परामर्श र उपाय",
-    subEn: "AI Jyotishi, Remedies, Sapana",
-    subNe: "ज्योतिष परामर्श र उपाय",
+    labelEn: "Consult",
+    labelNe: "परामर्श",
+    subEn: "",
+    subNe: "",
     Icon: ConsultationIcon,
   },
 ];
@@ -152,23 +152,10 @@ export const Sidebar: React.FC<Props> = ({
           style={{
             display: "flex",
             alignItems: "center",
-            justifyContent: slim ? "center" : "space-between",
-            padding: "12px 14px 6px",
+            justifyContent: slim ? "center" : "flex-end",
+            padding: "10px 12px 4px",
           }}
         >
-          {!slim && (
-            <span
-              style={{
-                fontSize: "12px",
-                fontWeight: 700,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                color: "var(--text-low)",
-              }}
-            >
-              {isNe ? "कार्यक्षेत्र" : "Workspaces"}
-            </span>
-          )}
           <button
             type="button"
             onClick={onToggleSlim}
@@ -280,13 +267,8 @@ export const Sidebar: React.FC<Props> = ({
               >
                 <Icon size={18} strokeWidth={active ? 2.1 : 1.75} aria-hidden="true" style={{ flexShrink: 0 }} />
                 {!slim && (
-                  <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                    <span style={{ fontSize: "1.02rem", fontWeight: active ? 600 : 500, lineHeight: 1.25 }}>
-                      {label}
-                    </span>
-                    <span style={{ fontSize: "0.86rem", color: "var(--text-mid)", opacity: 0.9, lineHeight: 1.35, marginTop: "2px" }}>
-                      {sub}
-                    </span>
+                  <span style={{ fontSize: "0.96rem", fontWeight: active ? 600 : 500, lineHeight: 1.25 }}>
+                    {label}
                   </span>
                 )}
               </button>
