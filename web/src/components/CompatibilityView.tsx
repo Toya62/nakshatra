@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import {
   Heart,
   ShieldCheck,
@@ -324,9 +325,10 @@ Recommendation: ${report.recommendation}
       )}
 
       {error && (
-        <div className="card" style={{ padding: "var(--space-4)", color: "var(--accent-rose)", borderColor: "var(--accent-rose)" }}>
-          {error}
-        </div>
+        <ErrorRetryState
+          message={error}
+          onRetry={() => void handleCalculate({ preventDefault: () => {} } as React.FormEvent)}
+        />
       )}
 
       {/* Results Dashboard */}

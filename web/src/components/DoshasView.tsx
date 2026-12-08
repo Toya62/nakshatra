@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { ShieldAlert, CheckCircle2, Orbit, ArrowRight } from "lucide-react";
 import { BirthDataInput } from "@/lib/types";
 import { DoshaCenterReport, fetchDoshas } from "@/lib/api";
@@ -18,6 +19,7 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
   const [report, setReport] = useState<DoshaCenterReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     if (!birth) return;
@@ -37,7 +39,7 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
     return () => {
       active = false;
     };
-  }, [birth]);
+  }, [birth, retryNonce]);
 
   if (!birth) {
     return <EmptyState icon={ShieldAlert} title={t.doshas.title} description={t.doshas.subtitle} />;
@@ -68,11 +70,7 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
         </div>
       )}
 
-      {error && (
-        <div role="alert" style={{ padding: "var(--space-4)", border: "1px solid var(--rose)", borderRadius: "var(--radius-md)", color: "var(--rose)" }}>
-          {error}
-        </div>
-      )}
+      {error && <ErrorRetryState message={error} onRetry={() => setRetryNonce((n) => n + 1)} />}
 
       {report && !loading && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: "var(--space-5)" }}>

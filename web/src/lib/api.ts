@@ -1,3 +1,4 @@
+import { fetchJsonWithTimeout, formatFetchError } from "./api/client";
 import {
   BirthDataInput,
   BikramSambatDate,
@@ -152,19 +153,15 @@ export async function fetchTransits(
     body.transit_date = transitDate;
   }
 
-  const res = await fetch(`${baseUrl}/transits`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "Failed to calculate transits");
+  try {
+    const json = await fetchJsonWithTimeout<{ data: TransitReport }>(`${baseUrl}/transits`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "transits"));
   }
-
-  const json = await res.json();
-  return json.data;
 }
 
 export async function fetchPanchanga(
@@ -178,46 +175,38 @@ export async function fetchPanchanga(
   const [year, month, day] = dateStr.split("-").map(Number);
   const [hour, minute] = timeStr.split(":").map(Number);
 
-  const res = await fetch(`${baseUrl}/panchanga`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      year,
-      month,
-      day,
-      hour,
-      minute,
-      second: 0,
-      latitude,
-      longitude,
-      timezone,
-    }),
-  });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "Failed to calculate panchanga");
+  try {
+    const json = await fetchJsonWithTimeout<{ data: PanchangaData }>(`${baseUrl}/panchanga`, {
+      method: "POST",
+      body: JSON.stringify({
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second: 0,
+        latitude,
+        longitude,
+        timezone,
+      }),
+    });
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "panchanga"));
   }
-
-  const json = await res.json();
-  return json.data;
 }
 
 export async function fetchYogas(input: BirthDataInput): Promise<YogaResult[]> {
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/yogas`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "Failed to detect yogas");
+  try {
+    const json = await fetchJsonWithTimeout<{ data: YogaResult[] }>(`${baseUrl}/yogas`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "yogas"));
   }
-
-  const json = await res.json();
-  return json.data;
 }
 
 export async function askConsultation(
@@ -412,48 +401,46 @@ export async function fetchCompatibility(
   groomName?: string
 ): Promise<CompatibilityReport> {
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/match/compatibility`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      bride: {
-        year: bride.year,
-        month: bride.month,
-        day: bride.day,
-        hour: bride.hour,
-        minute: bride.minute,
-        second: bride.second ?? 0,
-        latitude: bride.latitude,
-        longitude: bride.longitude,
-        timezone: bride.timezone,
-        place_name: bride.place_name,
-        ayanamsa: bride.ayanamsa || "jhora_lahiri",
-        house_system: bride.house_system || "WholeSign",
-      },
-      groom: {
-        year: groom.year,
-        month: groom.month,
-        day: groom.day,
-        hour: groom.hour,
-        minute: groom.minute,
-        second: groom.second ?? 0,
-        latitude: groom.latitude,
-        longitude: groom.longitude,
-        timezone: groom.timezone,
-        place_name: groom.place_name,
-        ayanamsa: groom.ayanamsa || "jhora_lahiri",
-        house_system: groom.house_system || "WholeSign",
-      },
-      bride_name: brideName,
-      groom_name: groomName,
-    }),
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Failed to calculate compatibility: ${res.status} ${errText}`);
+  try {
+    const json = await fetchJsonWithTimeout<{ data: CompatibilityReport }>(`${baseUrl}/match/compatibility`, {
+      method: "POST",
+      body: JSON.stringify({
+        bride: {
+          year: bride.year,
+          month: bride.month,
+          day: bride.day,
+          hour: bride.hour,
+          minute: bride.minute,
+          second: bride.second ?? 0,
+          latitude: bride.latitude,
+          longitude: bride.longitude,
+          timezone: bride.timezone,
+          place_name: bride.place_name,
+          ayanamsa: bride.ayanamsa || "jhora_lahiri",
+          house_system: bride.house_system || "WholeSign",
+        },
+        groom: {
+          year: groom.year,
+          month: groom.month,
+          day: groom.day,
+          hour: groom.hour,
+          minute: groom.minute,
+          second: groom.second ?? 0,
+          latitude: groom.latitude,
+          longitude: groom.longitude,
+          timezone: groom.timezone,
+          place_name: groom.place_name,
+          ayanamsa: groom.ayanamsa || "jhora_lahiri",
+          house_system: groom.house_system || "WholeSign",
+        },
+        bride_name: brideName,
+        groom_name: groomName,
+      }),
+    });
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "compatibility"));
   }
-  const json = await res.json();
-  return json.data;
 }
 
 export async function fetchMuhurtha(input: BirthDataInput): Promise<MuhurthaReport> {
@@ -585,60 +572,58 @@ export async function fetchRemedies(
   includeTransits: boolean = true
 ): Promise<RemediesReport> {
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/remedies`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      year: input.year,
-      month: input.month,
-      day: input.day,
-      hour: input.hour,
-      minute: input.minute,
-      second: input.second || 0,
-      latitude: input.latitude,
-      longitude: input.longitude,
-      timezone: input.timezone,
-      place_name: input.place_name,
-      ayanamsa: input.ayanamsa || "jhora_lahiri",
-      house_system: input.house_system || "WholeSign",
-      include_transits: includeTransits,
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to calculate remedies: ${res.statusText}`);
+  try {
+    const json = await fetchJsonWithTimeout<{ data: RemediesReport }>(`${baseUrl}/remedies`, {
+      method: "POST",
+      body: JSON.stringify({
+        year: input.year,
+        month: input.month,
+        day: input.day,
+        hour: input.hour,
+        minute: input.minute,
+        second: input.second || 0,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        timezone: input.timezone,
+        place_name: input.place_name,
+        ayanamsa: input.ayanamsa || "jhora_lahiri",
+        house_system: input.house_system || "WholeSign",
+        include_transits: includeTransits,
+      }),
+    });
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "remedies"));
   }
-  const json = await res.json();
-  return json.data;
 }
 
 export async function fetchVarshaphal(
   input: VarshaphalInput
 ): Promise<VarshaphalReport> {
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/varshaphal`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      year: input.year,
-      month: input.month,
-      day: input.day,
-      hour: input.hour,
-      minute: input.minute,
-      second: input.second || 0,
-      latitude: input.latitude,
-      longitude: input.longitude,
-      timezone: input.timezone,
-      place_name: input.place_name,
-      target_year: input.target_year ?? null,
-      ayanamsa: input.ayanamsa || "jhora_lahiri",
-      house_system: input.house_system || "WholeSign",
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to calculate Varshaphal: ${res.statusText}`);
+  try {
+    const json = await fetchJsonWithTimeout<{ data: VarshaphalReport }>(`${baseUrl}/varshaphal`, {
+      method: "POST",
+      body: JSON.stringify({
+        year: input.year,
+        month: input.month,
+        day: input.day,
+        hour: input.hour,
+        minute: input.minute,
+        second: input.second || 0,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        timezone: input.timezone,
+        place_name: input.place_name,
+        target_year: input.target_year ?? null,
+        ayanamsa: input.ayanamsa || "jhora_lahiri",
+        house_system: input.house_system || "WholeSign",
+      }),
+    });
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "varshaphal"));
   }
-  const json = await res.json();
-  return json.data;
 }
 
 export async function fetchKalsarp(
@@ -674,29 +659,28 @@ export async function fetchSpecialLagnas(
   input: SpecialLagnasInput
 ): Promise<SpecialLagnasReport> {
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/special-lagnas`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      year: input.year,
-      month: input.month,
-      day: input.day,
-      hour: input.hour,
-      minute: input.minute,
-      second: input.second || 0,
-      latitude: input.latitude,
-      longitude: input.longitude,
-      timezone: input.timezone,
-      place_name: input.place_name,
-      ayanamsa: input.ayanamsa || "jhora_lahiri",
-      house_system: input.house_system || "WholeSign",
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to calculate special lagnas: ${res.statusText}`);
+  try {
+    const json = await fetchJsonWithTimeout<{ data: SpecialLagnasReport }>(`${baseUrl}/special-lagnas`, {
+      method: "POST",
+      body: JSON.stringify({
+        year: input.year,
+        month: input.month,
+        day: input.day,
+        hour: input.hour,
+        minute: input.minute,
+        second: input.second || 0,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        timezone: input.timezone,
+        place_name: input.place_name,
+        ayanamsa: input.ayanamsa || "jhora_lahiri",
+        house_system: input.house_system || "WholeSign",
+      }),
+    });
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "special lagnas"));
   }
-  const json = await res.json();
-  return json.data;
 }
 
 export async function fetchChakra(
@@ -847,29 +831,28 @@ export async function fetchDoshas(
   input: BirthDataInput
 ): Promise<DoshaCenterReport> {
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/doshas`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      year: input.year,
-      month: input.month,
-      day: input.day,
-      hour: input.hour,
-      minute: input.minute,
-      second: input.second || 0,
-      latitude: input.latitude,
-      longitude: input.longitude,
-      timezone: input.timezone,
-      place_name: input.place_name,
-      ayanamsa: input.ayanamsa || "jhora_lahiri",
-      house_system: input.house_system || "WholeSign",
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch dosha analysis: ${res.statusText}`);
+  try {
+    const json = await fetchJsonWithTimeout<{ data: DoshaCenterReport }>(`${baseUrl}/doshas`, {
+      method: "POST",
+      body: JSON.stringify({
+        year: input.year,
+        month: input.month,
+        day: input.day,
+        hour: input.hour,
+        minute: input.minute,
+        second: input.second || 0,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        timezone: input.timezone,
+        place_name: input.place_name,
+        ayanamsa: input.ayanamsa || "jhora_lahiri",
+        house_system: input.house_system || "WholeSign",
+      }),
+    });
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "dosha analysis"));
   }
-  const json = await res.json();
-  return json.data;
 }
 
 export interface SapanaEntry {
