@@ -40,30 +40,55 @@ export function windowDashaPeriods(
   return out;
 }
 
+// A current-period pointer repeats the whole subs tree that already lives
+// under mahadashas. Drop it from the export copy only; the input is untouched.
+function stripSubs(period: DashaPeriod | undefined): DashaPeriod | undefined {
+  if (!period) return undefined;
+  const copy: DashaPeriod = { ...period };
+  delete copy.subs;
+  return copy;
+}
+
+const CURRENT_POINTERS = ["current_md", "current_ad", "current_pd", "current_sd"] as const;
+
 function windowVimshottari(dashas: VimshottariData): VimshottariData {
-  return {
+  const out: VimshottariData = {
     ...dashas,
     mahadashas: windowDashaPeriods(dashas.mahadashas),
   };
+  for (const ptr of CURRENT_POINTERS) {
+    const p = dashas[ptr];
+    if (p) out[ptr] = stripSubs(p);
+  }
+  return out;
 }
 
+// Window every dasha system in the extended report, whichever key it sits
+// under (yogini, tribhagi_balanced, tribhagi_unbalanced, ...). The key
+// names come from the backend endpoint, so they are matched by shape
+// (an object with a mahadashas array), never by a hardcoded list.
 function windowExtendedDashas(extended: unknown | null | undefined): unknown | null {
   if (!extended || typeof extended !== "object") return extended ?? null;
   const out: Record<string, unknown> = { ...(extended as Record<string, unknown>) };
-  for (const key of ["yogini", "tribhagi"]) {
-    const system = (extended as Record<string, unknown>)[key];
-    if (
-      system &&
-      typeof system === "object" &&
-      Array.isArray((system as Record<string, unknown>).mahadashas)
-    ) {
-      out[key] = {
-        ...(system as Record<string, unknown>),
-        mahadashas: windowDashaPeriods(
-          (system as Record<string, unknown>).mahadashas as DashaPeriod[]
-        ),
-      };
+  for (const [key, system] of Object.entries(extended as Record<string, unknown>)) {
+    if (!system || typeof system !== "object") continue;
+    const sys = system as Record<string, unknown>;
+    const next: Record<string, unknown> = { ...sys };
+    let changed = false;
+    if (Array.isArray(sys.mahadashas)) {
+      next.mahadashas = windowDashaPeriods(sys.mahadashas as DashaPeriod[]);
+      changed = true;
     }
+    for (const ptr of CURRENT_POINTERS) {
+      const p = sys[ptr];
+      if (p && typeof p === "object") {
+        const copy = { ...(p as Record<string, unknown>) };
+        delete copy.subs;
+        next[ptr] = copy;
+        changed = true;
+      }
+    }
+    if (changed) out[key] = next;
   }
   return out;
 }
