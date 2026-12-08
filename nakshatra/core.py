@@ -686,7 +686,20 @@ def _format_datetime(dt: Datetime) -> str:
     return pydt.strftime("%Y-%m-%d %H:%M:%S")
 
 
-def _active_period(period: vdasha.DashaPeriod | None) -> DashaPeriod | None:
+def _period_contains_mdt(period: vdasha.DashaPeriod, reference_mdt: Datetime | None) -> bool:
+    """True if the reference datetime falls inside the mayaastrolib period (half-open).
+
+    Same containment rule as ``vdasha._find_active``: start <= target < end.
+    """
+    if reference_mdt is None:
+        return False
+    target = reference_mdt.to_pydatetime()
+    return period.start.to_pydatetime() <= target < period.end.to_pydatetime()
+
+
+def _active_period(
+    period: vdasha.DashaPeriod | None, reference_mdt: Datetime | None = None
+) -> DashaPeriod | None:
     """Convert an optionally-None DashaPeriod, including its subdivisions.
 
     The subdivisions matter: the Timeline view defaults to the current
@@ -696,7 +709,7 @@ def _active_period(period: vdasha.DashaPeriod | None) -> DashaPeriod | None:
     """
     if period is None:
         return None
-    return _convert_dasha_period(period, include_subs=True)
+    return _convert_dasha_period(period, include_subs=True, reference_mdt=reference_mdt)
 
 
 # Vimshottari lord cycle in order, with classical year lengths (total 120).
@@ -722,7 +735,9 @@ def _sookshma_dashas(pd: vdasha.DashaPeriod) -> list[DashaPeriod]:
     """Subdivide a Pratyantardasha (level 3) into Sookshma dashas (level 4).
 
     Standard Vimshottari proportions: the 9 lords cycle in order starting
-    from the PD lord, each taking years/120 of the PD's duration.
+    from the PD lord, each taking years/120 of the PD's duration. The last
+    Sookshma end is pinned exactly to the parent PD's end: float drift in
+    the accumulated spans would otherwise make it differ by seconds.
     """
     start_dt = pd.start.to_pydatetime()
     total_days = pd.end.jd - pd.start.jd
@@ -735,7 +750,7 @@ def _sookshma_dashas(pd: vdasha.DashaPeriod) -> list[DashaPeriod]:
     for offset in range(9):
         lord, years = _VIMSHOTTARI_LORD_YEARS[(start_idx + offset) % 9]
         span_days = total_days * (years / _VIMSHOTTARI_TOTAL_YEARS)
-        end_dt = cursor + timedelta(days=span_days)
+        end_dt = pd.end.to_pydatetime() if offset == 8 else cursor + timedelta(days=span_days)
         models.append(
             DashaPeriod(
                 lord=_NODE_DISPLAY.get(lord, lord),
@@ -826,15 +841,26 @@ def _chalit_house(longitude: float, cusp_longitudes: list[float], fallback: int 
     return fallback
 
 
-def _convert_dasha_period(period: vdasha.DashaPeriod, include_subs: bool = True) -> DashaPeriod:
-    """Convert mayaastrolib DashaPeriod to Pydantic model with nested subdivisions."""
+def _convert_dasha_period(
+    period: vdasha.DashaPeriod,
+    include_subs: bool = True,
+    reference_mdt: Datetime | None = None,
+) -> DashaPeriod:
+    """Convert mayaastrolib DashaPeriod to Pydantic model with nested subdivisions.
+
+    Sookshma dashas (level 4) are built ONLY under the Pratyantardasha
+    containing ``reference_mdt``: building them under every PD adds about
+    7,300 period objects to the tree for no benefit, since only the current
+    PD's SDs are ever read.
+    """
     subs_models = None
     if include_subs and period.level == 1:
         # Antardashas
         ads = vdasha.antardashas(period)
         subs_models = []
         for ad in ads:
-            # Pratyantardashas, each subdivided into Sookshma dashas (level 4)
+            # Pratyantardashas; only the one containing the reference
+            # datetime carries its Sookshma dashas (level 4).
             pds = vdasha.pratyantar_dashas(ad)
             pd_models = []
             for pd in pds:
@@ -850,7 +876,9 @@ def _convert_dasha_period(period: vdasha.DashaPeriod, include_subs: bool = True)
                         end=_format_datetime(pd.end),
                         level=3,
                         duration_years=pd_dur,
-                        subs=_sookshma_dashas(pd),
+                        subs=_sookshma_dashas(pd)
+                        if _period_contains_mdt(pd, reference_mdt)
+                        else None,
                     )
                 )
             has_jd = hasattr(ad.start, "jd") and hasattr(ad.end, "jd")
@@ -867,7 +895,8 @@ def _convert_dasha_period(period: vdasha.DashaPeriod, include_subs: bool = True)
             )
     elif include_subs and period.level == 2:
         # Pratyantardashas of an Antardasha (used for current_ad, whose
-        # subdivisions the Timeline's PD panel renders).
+        # subdivisions the Timeline's PD panel renders). Only the PD
+        # containing the reference datetime carries its Sookshma dashas.
         pds = vdasha.pratyantar_dashas(period)
         subs_models = []
         for pd in pds:
@@ -883,9 +912,17 @@ def _convert_dasha_period(period: vdasha.DashaPeriod, include_subs: bool = True)
                     end=_format_datetime(pd.end),
                     level=3,
                     duration_years=pd_dur,
-                    subs=_sookshma_dashas(pd),
+                    subs=_sookshma_dashas(pd)
+                    if _period_contains_mdt(pd, reference_mdt)
+                    else None,
                 )
             )
+    elif include_subs and period.level == 3:
+        # A level-3 period is only ever converted for the current
+        # Pratyantardasha (via _active_period), so it always carries its
+        # Sookshma dashas. This is the object current_pd points to, and
+        # what the current_sd pointer below reads.
+        subs_models = _sookshma_dashas(period)
 
     has_jd = hasattr(period.start, "jd") and hasattr(period.end, "jd")
     dur = round((period.end.jd - period.start.jd) / 365.25, 3) if has_jd else None
@@ -1345,15 +1382,23 @@ def calculate_chart(
                 prs = vdasha.pratyantar_dashas(current_ad)
                 current_pratyantar = vdasha._find_active(prs, target_mdt)
 
-        md_models = [_convert_dasha_period(md, include_subs=True) for md in sequence]
-        current_md_model = _active_period(current_md)
-        current_ad_model = _active_period(current_ad)
-        current_pd_model = _active_period(current_pratyantar)
+        md_models = [
+            _convert_dasha_period(md, include_subs=True, reference_mdt=target_mdt)
+            for md in sequence
+        ]
+        current_md_model = _active_period(current_md, reference_mdt=target_mdt)
+        current_ad_model = _active_period(current_ad, reference_mdt=target_mdt)
+        current_pd_model = _active_period(current_pratyantar, reference_mdt=target_mdt)
         current_sd_model = None
         if current_pd_model is not None and current_pd_model.subs:
-            now_str = _format_datetime(target_mdt)
+            # Compare datetime objects, not formatted strings: the SD
+            # start/end strings are naive wall-clock times in the birth
+            # timezone, so the target is compared naive too.
+            now_naive = target_mdt.to_pydatetime().replace(tzinfo=None)
             for sd in current_pd_model.subs:
-                if sd.start <= now_str < sd.end:
+                sd_start = datetime.strptime(sd.start, "%Y-%m-%d %H:%M:%S")
+                sd_end = datetime.strptime(sd.end, "%Y-%m-%d %H:%M:%S")
+                if sd_start <= now_naive < sd_end:
                     current_sd_model = sd
                     break
 
