@@ -75,7 +75,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     authorization=request.headers.get("authorization"),
                 )
                 tenant_id = t_ctx.tenant_id
-                rpm_limit = t_ctx.config.rpm_limit
+                # The global disable (RATE_LIMIT_PER_MINUTE=0, used by the
+                # test suite) wins over the tenant config. Without this the
+                # tenant default of 60 rpm silently re-enables limiting
+                # even when the global limit is disabled.
+                if self.rpm > 0:
+                    rpm_limit = t_ctx.config.rpm_limit
             except Exception:
                 tenant_id = (request.headers.get("x-tenant-id") or "default").strip() or "default"
 
