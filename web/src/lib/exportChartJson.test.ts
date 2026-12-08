@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildFormattedChartExport } from "./exportChartJson.ts";
-import type { ChartData } from "./types.ts";
+import { buildFormattedChartExport, windowDashaPeriods } from "./exportChartJson.ts";
+import type { ChartData, VimshottariData } from "./types.ts";
 
 test("buildFormattedChartExport organizes core and extended Jyotish sections cleanly", () => {
   const sampleChart: ChartData = {
@@ -119,4 +119,143 @@ test("buildFormattedChartExport organizes core and extended Jyotish sections cle
   assert.deepEqual(out.ashtakavarga?.kakshya, {
     Sun: [{ sign: "Aries", kakshyas: [{ lord: "Mars", bindus: 1 }] }],
   });
+});
+
+test("buildFormattedChartExport windows the dasha trees to 2018-2035", () => {
+  const dashas: VimshottariData = {
+    birth_nakshatra: "Shravana",
+    birth_nakshatra_lord: "Moon",
+    balance_lord: "Moon",
+    balance_years: 9.3,
+    mahadashas: [
+      // Entirely before the window: dropped.
+      {
+        lord: "Ketu",
+        start: "1997-05-22 04:53:00",
+        end: "2004-05-22 04:53:00",
+        subs: [
+          { lord: "Ketu", start: "1997-05-22 04:53:00", end: "1997-10-22 04:53:00" },
+        ],
+      },
+      // Overlaps the window: kept, with only overlapping subs.
+      {
+        lord: "Mercury",
+        start: "2016-09-22 04:53:00",
+        end: "2033-09-22 04:53:00",
+        subs: [
+          { lord: "Saturn", start: "2016-09-22 04:53:00", end: "2017-09-22 04:53:00" },
+          { lord: "Mercury", start: "2017-09-22 04:53:00", end: "2019-09-22 04:53:00" },
+          { lord: "Ketu", start: "2019-09-22 04:53:00", end: "2020-09-22 04:53:00" },
+        ],
+      },
+      // Entirely after the window: dropped.
+      { lord: "Venus", start: "2040-09-22 04:53:00", end: "2060-09-22 04:53:00", subs: [] },
+    ],
+    current_md: { lord: "Mercury", start: "2016-09-22 04:53:00", end: "2033-09-22 04:53:00" },
+  };
+
+  const chart: ChartData = {
+    birth: {
+      year: 1997,
+      month: 5,
+      day: 22,
+      hour: 4,
+      minute: 53,
+      second: 0,
+      latitude: 27.7,
+      longitude: 83.48,
+      timezone: "Asia/Kathmandu",
+      place_name: "Palpa, Nepal",
+      house_system: "WholeSign",
+    },
+    ayanamsa: { name: "jhora_lahiri", value: "23.72" },
+    ascendant: {
+      longitude: 15.0,
+      sign: "Aries",
+      degree_in_sign: 15.0,
+      nakshatra: "Bharani",
+      pada: 1,
+      nakshatra_lord: "Venus",
+    },
+    rahu: {
+      name: "Rahu",
+      sign: "Leo",
+      degree_in_sign: 10.0,
+      nakshatra: "Magha",
+      pada: 4,
+      house: 5,
+      longitude: 130.0,
+      latitude: 0,
+      speed: -0.05,
+      nakshatra_lord: "Ketu",
+      retrograde: true,
+    },
+    ketu: {
+      name: "Ketu",
+      sign: "Aquarius",
+      degree_in_sign: 10.0,
+      nakshatra: "Shatabhisha",
+      pada: 2,
+      house: 11,
+      longitude: 310.0,
+      latitude: 0,
+      speed: -0.05,
+      nakshatra_lord: "Rahu",
+      retrograde: true,
+    },
+    planets: [],
+    houses: [],
+    vedic_aspects: [],
+    dashas,
+  };
+
+  const out = buildFormattedChartExport(chart, {
+    extendedDashas: {
+      yogini: {
+        system: "Yogini",
+        mahadashas: [
+          { lord: "Mangala", start: "1997-05-22 04:53:00", end: "2001-05-22 04:53:00" },
+          { lord: "Pingala", start: "2030-05-22 04:53:00", end: "2036-05-22 04:53:00" },
+        ],
+      },
+      tribhagi: {
+        system: "Tribhagi",
+        mahadashas: [
+          { lord: "Sun", start: "2050-01-01 00:00:00", end: "2060-01-01 00:00:00" },
+        ],
+      },
+    },
+  });
+
+  // Window marker is declared so the consumer knows the tree is partial.
+  assert.deepEqual(out.dashas.dasha_window, { start: "2018-01-01", end: "2035-12-31" });
+
+  // Vimshottari: only the Mercury MD survives, with only its overlapping subs.
+  const vim = out.dashas.vimshottari as VimshottariData;
+  assert.equal(vim.mahadashas.length, 1);
+  assert.equal(vim.mahadashas[0].lord, "Mercury");
+  assert.deepEqual(
+    vim.mahadashas[0].subs?.map((s) => s.lord),
+    ["Mercury", "Ketu"]
+  );
+  // Current-period pointers are preserved, not windowed away.
+  assert.equal(vim.current_md?.lord, "Mercury");
+  // The input chart is not mutated.
+  assert.equal(dashas.mahadashas.length, 3);
+  assert.equal(dashas.mahadashas[1].subs?.length, 3);
+
+  // Extended: Yogini keeps only the overlapping MD, Tribhagi keeps none.
+  const extended = out.dashas.extended as {
+    yogini: { mahadashas: Array<{ lord: string }> };
+    tribhagi: { mahadashas: Array<{ lord: string }> };
+  };
+  assert.deepEqual(
+    extended.yogini.mahadashas.map((m) => m.lord),
+    ["Pingala"]
+  );
+  assert.deepEqual(extended.tribhagi.mahadashas, []);
+
+  // windowDashaPeriods tolerates missing input.
+  assert.deepEqual(windowDashaPeriods(null), []);
+  assert.deepEqual(windowDashaPeriods(undefined), []);
 });
