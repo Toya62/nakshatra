@@ -35,10 +35,10 @@ html[lang="ne"] {
   --type-section: 1.3rem;   /* 20.8px - sidebar labels, major section headings */
   --type-heading: 1.2rem;   /* 19.2px - card headings */
   --type-body:    1.0625rem;/* 17.0px - body copy */
-  --type-label:   0.94rem;  /* 15.0px - field labels, buttons, chips, captions */
+  --type-label:   0.96rem;  /* 15.4px - field labels, buttons, chips, captions */
   --type-data:    1.0rem;   /* 16.0px - degrees, coordinates, numbers */
-  --type-small:   0.94rem;  /* 15.0px - secondary notes, card descriptions */
-  --type-micro:   0.85rem;  /* 13.6px - timestamps, metadata, pill tags */
+  --type-small:   0.96rem;  /* 15.4px - secondary notes, card descriptions */
+  --type-micro:   0.88rem;  /* 14.1px - timestamps, metadata, pill tags */
 
   /* Surfaces — Swiss Observatory Precision Slate */
   --bg-void:       #070b14;
@@ -74,8 +74,8 @@ html[lang="ne"] {
 
   /* Text — tuned for optical contrast without harsh white glare */
   --text-high:   #f8fafc;
-  --text-mid:    #94a3b8;
-  --text-low:    #64748b;
+  --text-mid:    #cbd5e1;
+  --text-low:    #94a3b8;
 
   /* Aliases for strict visual typography consistency across all views */
   --text-main:   var(--text-high);
@@ -1094,8 +1094,8 @@ button:focus-visible {
   }
 
   .chip {
-    font-size: 11px !important;
-    padding: 3px 7px !important;
+    font-size: 12.5px !important;
+    padding: 4px 8px !important;
   }
 }
 
@@ -1250,6 +1250,10 @@ button:focus-visible {
   gap: var(--space-4);
 }
 
+.dual-chart-grid > * {
+  min-width: 0;
+}
+
 @media (max-width: 1024px) {
   .dual-chart-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1316,7 +1320,7 @@ button[aria-label*="OpenUI"] {
     border: none;
     color: var(--text-low);
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     padding: 4px 2px;
     cursor: pointer;
@@ -1397,6 +1401,13 @@ button[aria-label*="OpenUI"] {
 }
 
 @media (max-width: 640px) {
+  .app-header {
+    padding: 0 10px !important;
+    gap: 6px !important;
+  }
+  .navbar-tagline {
+    display: none;
+  }
   .varga-strip {
     flex-wrap: nowrap !important;
     overflow-x: auto;

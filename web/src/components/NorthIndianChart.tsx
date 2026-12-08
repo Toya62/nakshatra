@@ -445,20 +445,20 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                     y="45"
                     textAnchor="middle"
                     fill="var(--gold-vivid)"
-                    fontSize="10.5"
+                    fontSize="12"
                     fontWeight="700"
                     fontFamily="var(--font-sans)"
-                    letterSpacing="1.6"
+                    letterSpacing="1.4"
                   >
                     {lang === "ne" ? "लग्न" : "LAGNA"}
                   </text>
                   {vKey === "D1" && (
                     <text
                       x={cx}
-                      y="58"
+                      y="60"
                       textAnchor="middle"
                       fill="var(--text-mid)"
-                      fontSize="9.5"
+                      fontSize="11"
                       fontWeight="600"
                       fontFamily="var(--font-mono)"
                     >
@@ -477,9 +477,9 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                   const isDiamond = [1, 4, 7, 10].includes(ch.house);
                   const useTwoCol = n >= 3;
                   const showDegree = vKey === "D1" && n <= 2;
-                  const fontSize = n >= 5 ? 11.5 : useTwoCol ? 12 : (vKey === "D1" ? 12.5 : 14);
-                  const stepY = n >= 5 ? 15 : useTwoCol ? 18 : 22;
-                  const colOffsetX = isDiamond ? 36 : 28;
+                  const fontSize = n >= 5 ? 12.5 : useTwoCol ? 13 : (vKey === "D1" ? 13.5 : 15);
+                  const stepY = n >= 5 ? 16 : useTwoCol ? 19 : 23;
+                  const colOffsetX = isDiamond ? 38 : 30;
                   const half = Math.ceil(n / 2);
 
                   return planets.map((p, pIdx) => {
@@ -511,14 +511,14 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                         )}
                         <tspan fill={style.color}>{labelText}</tspan>
                         {p.isRetro && (
-                          <tspan fill="var(--amber)" fontSize={fontSize - 2} fontWeight="800">
+                          <tspan fill="var(--amber)" fontSize={fontSize - 1.5} fontWeight="800">
                             {" ℞"}
                           </tspan>
                         )}
                         {p.dignity?.symbol && (
                           <tspan
                             fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
-                            fontSize={fontSize - 2}
+                            fontSize={fontSize - 1.5}
                             fontWeight="800"
                           >
                             {` ${p.dignity.symbol}`}
@@ -527,7 +527,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                         {showDegree && p.degree && (
                           <tspan
                             fill="var(--text-mid)"
-                            fontSize={fontSize - 2.5}
+                            fontSize={fontSize - 2}
                             fontWeight="500"
                             fontFamily="var(--font-mono)"
                           >
@@ -635,8 +635,8 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
       <div
         style={{
           marginTop: "6px",
-          fontSize: "11px",
-          color: "var(--text-low)",
+          fontSize: "12.5px",
+          color: "var(--text-mid)",
           letterSpacing: "0.02em",
           textAlign: "center",
         }}

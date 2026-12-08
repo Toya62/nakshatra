@@ -645,7 +645,7 @@ export const ConsultationView: React.FC<Props> = ({
             onClick={() => handleSend(q)}
             disabled={loading}
             className="chip"
-            style={{ fontSize: "var(--type-micro)", flexShrink: 0 }}
+            style={{ fontSize: "var(--type-micro)", whiteSpace: "normal", textAlign: "left", lineHeight: 1.35 }}
             aria-label={`Ask question: ${q}`}
           >
             {q}

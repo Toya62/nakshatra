@@ -102,11 +102,12 @@ export const Navbar: React.FC<Props> = ({
             )}
           </div>
           <p
+            className="navbar-tagline"
             style={{
-              fontSize: "10.5px",
+              fontSize: "12px",
               fontWeight: 600,
               color: "var(--text-low)",
-              letterSpacing: "0.14em",
+              letterSpacing: "0.1em",
               marginTop: "3px",
               textTransform: "uppercase",
             }}
@@ -117,7 +118,7 @@ export const Navbar: React.FC<Props> = ({
       </div>
 
       {/* Right — Language Switch + Theme + Auth + Go Pro */}
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
         <LanguageToggle />
         <ThemeToggle />
         <div style={{ width: "1px", height: "18px", background: "var(--gold-border)", margin: "0 2px" }} aria-hidden="true" />
