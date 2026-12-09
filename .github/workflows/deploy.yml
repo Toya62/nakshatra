@@ -29,3 +29,14 @@ jobs:
             docker rm -f nakshatra-backend nakshatra-frontend nakshatra-caddy 2>/dev/null || true
             docker compose up -d --build --remove-orphans
             docker image prune -f
+            echo "Waiting for backend health..."
+            for i in $(seq 1 15); do
+              if docker exec nakshatra-backend curl -sf http://127.0.0.1:8000/health >/dev/null 2>&1; then
+                echo "Backend healthy!"
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "Backend health check failed!"
+            docker compose logs --tail=50 nakshatra-backend
+            exit 1
