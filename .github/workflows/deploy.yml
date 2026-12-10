@@ -31,12 +31,12 @@ jobs:
             docker image prune -f
             echo "Waiting for backend health..."
             for i in $(seq 1 15); do
-              if docker exec nakshatra-backend curl -sf http://127.0.0.1:8000/health >/dev/null 2>&1; then
+              if docker exec nakshatra-backend python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')" >/dev/null 2>&1; then
                 echo "Backend healthy!"
                 exit 0
               fi
               sleep 2
             done
             echo "Backend health check failed!"
-            docker compose logs --tail=50 nakshatra-backend
+            docker compose logs --tail=50 backend
             exit 1
