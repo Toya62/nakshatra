@@ -1903,16 +1903,41 @@ def billing_checkout(
 ) -> dict[str, Any]:
     if user is None:
         raise HTTPException(status_code=401, detail="Sign in required before upgrading.")
+    import httpx
+
+    success_url = os.environ.get("BILLING_SUCCESS_URL", "http://localhost:3000/?upgraded=1")
+    dodo_key = os.environ.get("DODO_PAYMENTS_API_KEY", "").strip()
+    dodo_product_id = os.environ.get("DODO_PRODUCT_ID", "").strip()
+    if dodo_key and dodo_product_id:
+        dodo_env = os.environ.get("DODO_PAYMENTS_ENVIRONMENT", "test_mode").strip()
+        dodo_base = (
+            "https://live.dodopayments.com"
+            if dodo_env == "live_mode"
+            else "https://test.dodopayments.com"
+        )
+        resp = httpx.post(
+            f"{dodo_base}/checkouts",
+            headers={"Authorization": f"Bearer {dodo_key}"},
+            json={
+                "product_cart": [{"product_id": dodo_product_id, "quantity": 1}],
+                "customer": {"email": user.email},
+                "metadata": {"tenant_id": tenant.tenant_id, "user_id": str(user.id)},
+                "return_url": success_url,
+            },
+            timeout=10.0,
+        )
+        if resp.status_code >= 400:
+            raise HTTPException(status_code=502, detail="Unable to create Dodo checkout session.")
+        return {"checkout_url": resp.json().get("checkout_url")}
+
     stripe_key = os.environ.get("STRIPE_SECRET_KEY", "").strip()
     price_id = os.environ.get("STRIPE_PRO_PRICE_ID", "").strip()
     if not stripe_key or not price_id:
         raise HTTPException(
             status_code=501,
-            detail="Stripe checkout is not configured yet on this server.",
+            detail="Billing checkout is not configured yet on this server.",
         )
-    import httpx
 
-    success_url = os.environ.get("BILLING_SUCCESS_URL", "http://localhost:3000/?upgraded=1")
     cancel_url = os.environ.get("BILLING_CANCEL_URL", "http://localhost:3000/?upgrade_cancelled=1")
     resp = httpx.post(
         "https://api.stripe.com/v1/checkout/sessions",
@@ -1931,6 +1956,33 @@ def billing_checkout(
     if resp.status_code >= 400:
         raise HTTPException(status_code=502, detail="Unable to create checkout session.")
     return {"checkout_url": resp.json().get("url")}
+
+
+@app.post("/billing/dodo-webhook", tags=["Tenancy & Auth"])
+async def billing_dodo_webhook(request: Request) -> dict[str, bool]:
+    webhook_key = os.environ.get("DODO_PAYMENTS_WEBHOOK_KEY", "").strip()
+    if not webhook_key:
+        raise HTTPException(status_code=501, detail="Dodo webhook key is not configured.")
+    raw_body = await request.body()
+    try:
+        from standardwebhooks.webhooks import Webhook
+
+        wh = Webhook(webhook_key)
+        event = wh.verify(raw_body.decode("utf-8"), dict(request.headers))
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=501,
+            detail="standardwebhooks package is required to verify Dodo webhooks.",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail="Invalid Dodo webhook signature.") from exc
+
+    event_type = event.get("type") if isinstance(event, dict) else None
+    if event_type in ("payment.succeeded", "subscription.active"):
+        import logging
+
+        logging.getLogger(__name__).info("Dodo webhook %s verified", event_type)
+    return {"received": True}
 
 
 @app.post("/rag/ask", response_model=RAGAskResponse, tags=["RAG"])
