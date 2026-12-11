@@ -93,6 +93,13 @@ function windowExtendedDashas(extended: unknown | null | undefined): unknown | n
   return out;
 }
 
+function stripKakshya(ashtakavarga: ChartData["ashtakavarga"]): ChartData["ashtakavarga"] | null {
+  if (!ashtakavarga) return null;
+  const copy = { ...ashtakavarga } as Record<string, unknown>;
+  delete copy.kakshya;
+  return copy as unknown as ChartData["ashtakavarga"];
+}
+
 export function buildFormattedChartExport(
   chart: ChartData,
   extended: ExtendedExportSections = {}
@@ -131,7 +138,7 @@ export function buildFormattedChartExport(
       },
       extended: windowExtendedDashas(extended.extendedDashas),
     },
-    ashtakavarga: chart.ashtakavarga ?? null,
+    ashtakavarga: stripKakshya(chart.ashtakavarga),
     sav: chart.ashtakavarga?.sarvashtakavarga ?? null,
     doshas: extended.doshas ?? null,
     specialLagnas: extended.specialLagnas ?? null,

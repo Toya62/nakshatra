@@ -116,9 +116,8 @@ test("buildFormattedChartExport organizes core and extended Jyotish sections cle
   assert.deepEqual(out.kp, { sub_lord: "Venus" });
   assert.deepEqual(out.bhava_chalit, { houses: [] });
   assert.deepEqual(out.lal_kitab, { remedies: [] });
-  assert.deepEqual(out.ashtakavarga?.kakshya, {
-    Sun: [{ sign: "Aries", kakshyas: [{ lord: "Mars", bindus: 1 }] }],
-  });
+  assert.equal((out.ashtakavarga as Record<string, unknown>)?.kakshya, undefined);
+  assert.ok(Array.isArray(out.sav));
 });
 
 test("buildFormattedChartExport windows the dasha trees to 2018-2035", () => {
