@@ -136,7 +136,7 @@ SupportedLanguage = Literal["en", "ne"]
 # MAX_OUTPUT_TOKENS (default 4096); the Google calls use the same values via
 # types.GenerateContentConfig. The Google API has no frequency/presence
 # penalty parameters, so none are set here.
-GOOGLE_TEMPERATURE = 0.35
+GOOGLE_TEMPERATURE = 0.2
 GOOGLE_PRIMARY_MODEL = "gemini-3.8-flash"
 # Google rotation list: primary first, then the flash-preview fallback
 # already used as a router fallback ("gemini/gemini-3-flash-preview" in the
@@ -295,6 +295,94 @@ def _apply_prompt_token_budget(prompt: str) -> str:
     return "\n".join(lines)
 
 
+_DOMAIN_VARGAS: dict[str, tuple[str, ...]] = {
+    "career": ("D1", "D10"),
+    "marriage": ("D1", "D9"),
+    "relationship": ("D1", "D9"),
+    "health": ("D1", "D6", "D30"),
+    "wealth": ("D1", "D2", "D11"),
+    "abroad": ("D1", "D4"),
+    "education": ("D1", "D24"),
+    "children": ("D1", "D7"),
+}
+
+
+def build_chart_facts(
+    birth_context: dict[str, Any],
+    domain: str = "general",
+    today: str | None = None,
+) -> dict[str, Any]:
+    """Build a compact, pre-computed CHART_FACTS dict (~800-1200 tokens) for zero-hallucination synthesis."""
+    from datetime import date as _date
+
+    today_str = today or _date.today().isoformat()
+    asc = birth_context.get("ascendant") or {}
+    asc_deg = asc.get("degree_in_sign")
+    cusp_warning = None
+    if isinstance(asc_deg, (int, float)) and (asc_deg < 1.5 or asc_deg > 28.5):
+        cusp_warning = f"WARNING: Ascendant at {asc_deg:.2f} deg is within 1.5 deg of sign cusp"
+
+    planets = birth_context.get("planets") or []
+    shadbala = birth_context.get("shadbala") or {}
+    planet_houses = {p.get("name"): p.get("house") for p in planets if isinstance(p, dict)}
+
+    # Active timing across Vimshottari, Yogini, Tribhagi
+    dashas = birth_context.get("dashas") or {}
+    active_timing: dict[str, Any] = {"date": today_str}
+    active_lords: list[str] = []
+    for sys_key, sys_obj in (
+        ("vimshottari", dashas),
+        ("yogini", ((dashas.get("extended") or {}).get("yogini")) if isinstance(dashas.get("extended"), dict) else None),
+        ("tribhagi_balanced", ((dashas.get("extended") or {}).get("tribhagi_balanced")) if isinstance(dashas.get("extended"), dict) else None),
+    ):
+        if isinstance(sys_obj, dict) and (sys_obj.get("current_md") or sys_obj.get("current_ad")):
+            md = sys_obj.get("current_md") or {}
+            ad = sys_obj.get("current_ad") or {}
+            pd = sys_obj.get("current_pd") or {}
+            active_timing[sys_key] = (
+                f"{md.get('lord', '?')} MD / {ad.get('lord', '?')} AD / {pd.get('lord', '?')} PD "
+                f"(PD ends {str(pd.get('end', '?'))[:10]})"
+            )
+            for lvl in (md, ad, pd):
+                lord = lvl.get("lord")
+                if lord and lord not in active_lords:
+                    active_lords.append(lord)
+
+    # Deterministic net_timing_verdict
+    friction_count = 0
+    for lord in active_lords:
+        h = planet_houses.get(lord)
+        sb = shadbala.get(lord) if isinstance(shadbala, dict) else None
+        if h in (6, 8, 12) or (isinstance(sb, dict) and sb.get("sufficient") is False):
+            friction_count += 1
+    if active_lords:
+        ratio = friction_count / len(active_lords)
+        verdict = "HIGH_FRICTION" if ratio >= 0.6 else ("MIXED" if ratio >= 0.3 else "FAVORABLE")
+    else:
+        verdict = "MIXED"
+    active_timing["net_timing_verdict"] = verdict
+
+    # Domain-sliced Vargas
+    dom_key = (domain or "general").lower().strip()
+    allowed_vargas = _DOMAIN_VARGAS.get(dom_key, ("D1", "D9", "D10"))
+    raw_vargas = birth_context.get("vargas") or {}
+    varga_slice = {k: raw_vargas[k] for k in allowed_vargas if k in raw_vargas}
+
+    # Missing blocks disclosure
+    missing_blocks = [
+        k for k in ("ashtakavarga", "transits", "kp", "doshas", "yogas") if not birth_context.get(k)
+    ]
+
+    return {
+        "question_domain": dom_key,
+        "lagna": f"{asc.get('sign', '?')} {asc_deg:.2f} deg" if isinstance(asc_deg, (int, float)) else asc.get("sign", "?"),
+        **({"cusp_warning": cusp_warning} if cusp_warning else {}),
+        "active_timing": active_timing,
+        "vargas": varga_slice,
+        "missing_blocks": missing_blocks,
+    }
+
+
 def build_prompt(
     question: str,
     results: list[SearchResult],
@@ -328,6 +416,8 @@ def build_prompt(
             f"Houses: {house_sys} | Engine: Swiss Ephemeris]"
         )
         compact_ctx = _compact_birth_context(birth_context)
+        chart_facts = build_chart_facts(birth_context, domain=intent.value)
+        lines.append(f"CHART_FACTS (PRE-COMPUTED, DO NOT RECALCULATE): {json.dumps(chart_facts, ensure_ascii=False)}")
         lines.append(f"Birth chart context: {json.dumps(compact_ctx)}")
         # Muhurtha lines only for timing questions (Event Prediction intent):
         # they describe the query moment, not the birth moment.
@@ -877,7 +967,7 @@ class LLMSynthesizer(BaseSynthesizer):
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": prompt},
                     ],
-                    "temperature": 0.35,
+                    "temperature": 0.2,
                     "frequency_penalty": 0.3,
                     "presence_penalty": 0.2,
                     "timeout": cand_timeout,
@@ -1048,7 +1138,7 @@ class LLMSynthesizer(BaseSynthesizer):
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": prompt},
                     ],
-                    "temperature": 0.35,
+                    "temperature": 0.2,
                     "frequency_penalty": 0.3,
                     "presence_penalty": 0.2,
                     "stream": True,
