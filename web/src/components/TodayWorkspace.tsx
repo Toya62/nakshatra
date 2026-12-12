@@ -36,7 +36,7 @@ export const TodayWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <div style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+      <div className="workspace-tabs-bar" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
         <WorkspaceTabs
           tabs={tabs}
           activeTab={activeSub}
@@ -46,11 +46,18 @@ export const TodayWorkspace: React.FC<Props> = ({
       </div>
 
       {activeSub === "patro" && (
-        <CalendarView
-          defaultLat={birthData.latitude}
-          defaultLon={birthData.longitude}
-          defaultTz={birthData.timezone}
-        />
+        <div className="today-bento-grid">
+          <CalendarView
+            defaultLat={birthData.latitude}
+            defaultLon={birthData.longitude}
+            defaultTz={birthData.timezone}
+          />
+          <PanchangaView
+            defaultLat={birthData.latitude}
+            defaultLon={birthData.longitude}
+            defaultTz={birthData.timezone}
+          />
+        </div>
       )}
 
       {activeSub === "panchanga" && (

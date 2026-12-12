@@ -1371,12 +1371,29 @@ button[aria-label*="OpenUI"] {
   transform: scale(0.97);
 }
 
+.today-bento-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .today-bento-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .mobile-bottom-nav,
 .mobile-subtab-picker {
   display: none;
 }
 
 @media (max-width: 768px) {
+  .workspace-tabs-bar {
+    border-bottom: none !important;
+  }
+
   html,
   body {
     overflow-x: hidden;
@@ -1596,7 +1613,20 @@ button[aria-label*="OpenUI"] {
   .app-header,
   .app-sidebar,
   .sidebar-backdrop,
-  .mobile-bottom-nav,
+  .today-bento-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .today-bento-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mobile-bottom-nav,
   .no-print {
     display: none !important;
   }
