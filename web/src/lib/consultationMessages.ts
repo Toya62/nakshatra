@@ -62,7 +62,10 @@ export function applyConsultDone(
   if (last && last.role === "assistant") {
     updated[updated.length - 1] = {
       ...last,
-      text: doneData.cleaned_answer ?? last.text,
+      text:
+        doneData.cleaned_answer && doneData.cleaned_answer.trim().length > 0
+          ? doneData.cleaned_answer
+          : last.text,
       citations: doneData.citations,
       validation: doneData.validation ?? null,
       model: doneData.model || last.model,

@@ -849,7 +849,8 @@ def validate_answer(
             for s in _sentences(result.cleaned_answer)
             if _normalize_sentence(s) not in bad_date_sentences
         ]
-        result.cleaned_answer = " ".join(kept).strip()
+        if kept:
+            result.cleaned_answer = " ".join(kept).strip()
 
     if result.claims_checked:
         result.date_placement_match_rate = (
