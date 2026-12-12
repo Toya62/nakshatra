@@ -1339,8 +1339,19 @@ button[aria-label*="OpenUI"] {
 
 .card,
 .card-gold {
+  border-radius: 16px;
+  padding: 20px;
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 180ms ease;
   animation: fadeInUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.active-native-bar {
+  border-radius: 16px;
+  padding: 16px 20px;
+}
+
+.markdown-chat-body {
+  line-height: 1.65;
 }
 
 .card:hover {
