@@ -1322,11 +1322,180 @@ button[aria-label*="OpenUI"] {
 }
 
 /* ─── Mobile Bottom Navigation Bar ───────────────────────────────────────── */
-.mobile-bottom-nav {
+.navbar-primary-nav {
+  display: flex;
+}
+
+.mobile-bottom-nav,
+.mobile-subtab-picker {
   display: none;
 }
 
 @media (max-width: 768px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  .app-header {
+    padding: 0 12px !important;
+    gap: 6px !important;
+  }
+
+  .app-header h1 {
+    font-size: 1rem !important;
+    letter-spacing: 0.06em !important;
+  }
+
+  .navbar-tagline {
+    display: none !important;
+  }
+
+  .app-header > div:last-child {
+    gap: 5px !important;
+  }
+
+  .app-header .native-btn {
+    padding: 4px 7px;
+    font-size: 0.75rem;
+  }
+
+  .app-header .btn-primary {
+    padding: 4px 8px !important;
+    font-size: 0.6875rem !important;
+  }
+
+  .navbar-primary-nav {
+    display: none;
+  }
+
+  .active-native-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+
+  .active-native-actions .native-btn {
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 6px;
+    font-size: 0.75rem;
+    border-radius: 10px;
+    background: var(--bg-elevated, rgba(255, 255, 255, 0.04));
+  }
+
+  .active-native-actions .native-btn-accent {
+    grid-column: 1 / -1;
+    min-height: 42px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.1));
+    border-color: var(--gold-vivid);
+    box-shadow: 0 2px 12px rgba(212, 175, 55, 0.15);
+  }
+
+  .workspace-tabs--dense {
+    display: none;
+  }
+
+  .workspace-tabs--compact {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 4px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    width: 100%;
+  }
+
+  .workspace-tabs--compact .workspace-tab {
+    justify-content: center;
+    min-height: 34px;
+    padding: 6px 8px;
+    font-size: 0.8125rem;
+    border-bottom: none;
+    border-radius: 7px;
+    text-align: center;
+  }
+
+  .workspace-tabs--compact .workspace-tab.active {
+    background: var(--bg-elevated, rgba(212, 175, 55, 0.14));
+    color: var(--gold-bright);
+  }
+
+  .mobile-subtab-picker {
+    display: block;
+    position: relative;
+    width: 100%;
+  }
+
+  .mobile-subtab-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    color: var(--gold-bright);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .mobile-subtab-chevron {
+    transition: transform 150ms ease;
+    color: var(--text-mid);
+  }
+
+  .mobile-subtab-chevron.open {
+    transform: rotate(180deg);
+  }
+
+  .mobile-subtab-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 120;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    padding: 8px;
+    background: var(--bg-base);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+
+  .mobile-subtab-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 10px 12px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--text-mid);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mobile-subtab-option.active {
+    background: rgba(212, 175, 55, 0.12);
+    border-color: rgba(212, 175, 55, 0.3);
+    color: var(--gold-bright);
+    font-weight: 600;
+  }
   .app-main {
     padding-bottom: calc(78px + var(--safe-bottom)) !important;
   }

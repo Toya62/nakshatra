@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { ChevronDown, Check } from "lucide-react";
 
 export interface WorkspaceTabItem {
   id: string;
@@ -21,6 +22,29 @@ export const WorkspaceTabs: React.FC<Props> = React.memo(({
   ariaLabel = "Workspace sections",
 }) => {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const pickerRef = useRef<HTMLDivElement | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  const isDense = tabs.length > 3;
+  const activeItem = tabs.find((t) => t.id === activeTab) ?? tabs[0];
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPickerOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [pickerOpen]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
     if (tabs.length === 0) return;
@@ -37,33 +61,77 @@ export const WorkspaceTabs: React.FC<Props> = React.memo(({
   };
 
   return (
-    <div
-      className="workspace-tabs"
-      role="tablist"
-      aria-orientation="horizontal"
-      aria-label={ariaLabel}
-    >
-      {tabs.map((tab, idx) => {
-        const active = tab.id === activeTab;
-        return (
+    <>
+      <div
+        className={`workspace-tabs${isDense ? " workspace-tabs--dense" : " workspace-tabs--compact"}`}
+        role="tablist"
+        aria-orientation="horizontal"
+        aria-label={ariaLabel}
+      >
+        {tabs.map((tab, idx) => {
+          const active = tab.id === activeTab;
+          return (
+            <button
+              key={tab.id}
+              ref={(el) => {
+                tabRefs.current[idx] = el;
+              }}
+              type="button"
+              role="tab"
+              tabIndex={active ? 0 : -1}
+              aria-selected={active}
+              onClick={() => onChange(tab.id)}
+              onKeyDown={(e) => handleKeyDown(e, idx)}
+              className={`workspace-tab${active ? " active" : ""}`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {isDense && activeItem && (
+        <div className="mobile-subtab-picker" ref={pickerRef}>
           <button
-            key={tab.id}
-            ref={(el) => {
-              tabRefs.current[idx] = el;
-            }}
             type="button"
-            role="tab"
-            tabIndex={active ? 0 : -1}
-            aria-selected={active}
-            onClick={() => onChange(tab.id)}
-            onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`workspace-tab${active ? " active" : ""}`}
+            className="mobile-subtab-trigger"
+            aria-expanded={pickerOpen}
+            aria-haspopup="listbox"
+            onClick={() => setPickerOpen((prev) => !prev)}
           >
-            {tab.label}
+            <span className="mobile-subtab-trigger-label">{activeItem.label}</span>
+            <ChevronDown
+              size={16}
+              className={`mobile-subtab-chevron${pickerOpen ? " open" : ""}`}
+              aria-hidden="true"
+            />
           </button>
-        );
-      })}
-    </div>
+          {pickerOpen && (
+            <div className="mobile-subtab-menu" role="listbox" aria-label={ariaLabel}>
+              {tabs.map((tab) => {
+                const active = tab.id === activeTab;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    className={`mobile-subtab-option${active ? " active" : ""}`}
+                    onClick={() => {
+                      onChange(tab.id);
+                      setPickerOpen(false);
+                    }}
+                  >
+                    <span>{tab.label}</span>
+                    {active && <Check size={14} aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </>
   );
 });
 

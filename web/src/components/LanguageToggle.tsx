@@ -13,12 +13,12 @@ export const LanguageToggle: React.FC = () => {
       style={{
         display: "inline-flex",
         alignItems: "center",
-        padding: "3px",
-        height: "34px",
-        borderRadius: "var(--radius-md)",
+        padding: "2px",
+        height: "28px",
+        borderRadius: "999px",
         background: "var(--bg-subtle)",
         border: "1px solid var(--border-subtle)",
-        gap: "2px",
+        gap: "1px",
         userSelect: "none",
       }}
     >
@@ -29,11 +29,11 @@ export const LanguageToggle: React.FC = () => {
         title="English"
         style={{
           height: "22px",
-          padding: "0 7px",
-          borderRadius: "calc(var(--radius-md) - 3px)",
+          padding: "0 6px",
+          borderRadius: "999px",
           border: "none",
           cursor: "pointer",
-          fontSize: "11px",
+          fontSize: "10px",
           fontWeight: lang === "en" ? 700 : 500,
           letterSpacing: "0.04em",
           background: lang === "en" ? "var(--gold-primary)" : "transparent",
@@ -50,11 +50,11 @@ export const LanguageToggle: React.FC = () => {
         title="नेपाली (Nepali)"
         style={{
           height: "22px",
-          padding: "0 7px",
-          borderRadius: "calc(var(--radius-md) - 3px)",
+          padding: "0 6px",
+          borderRadius: "999px",
           border: "none",
           cursor: "pointer",
-          fontSize: "11px",
+          fontSize: "10px",
           fontWeight: lang === "ne" ? 700 : 500,
           letterSpacing: "0.04em",
           background: lang === "ne" ? "var(--gold-primary)" : "transparent",

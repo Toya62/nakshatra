@@ -101,9 +101,8 @@ export const Navbar: React.FC<Props> = ({
       {onWorkspaceChange && (
         <nav
           aria-label="Primary workspaces"
-          className="desktop-only"
+          className="navbar-primary-nav"
           style={{
-            display: "flex",
             alignItems: "center",
             gap: "4px",
             background: "var(--bg-elevated)",
