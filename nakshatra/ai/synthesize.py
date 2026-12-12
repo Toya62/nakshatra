@@ -316,8 +316,10 @@ def build_chart_facts(
     from datetime import date as _date
 
     today_str = today or _date.today().isoformat()
-    asc = birth_context.get("ascendant") or {}
+    asc_raw = birth_context.get("ascendant")
+    asc = asc_raw if isinstance(asc_raw, dict) else {}
     asc_deg = asc.get("degree_in_sign")
+    asc_sign = asc.get("sign") or (str(asc_raw) if isinstance(asc_raw, str) and asc_raw else "?")
     cusp_warning = None
     if isinstance(asc_deg, (int, float)) and (asc_deg < 1.5 or asc_deg > 28.5):
         cusp_warning = f"WARNING: Ascendant at {asc_deg:.2f} deg is within 1.5 deg of sign cusp"
@@ -375,7 +377,7 @@ def build_chart_facts(
 
     return {
         "question_domain": dom_key,
-        "lagna": f"{asc.get('sign', '?')} {asc_deg:.2f} deg" if isinstance(asc_deg, (int, float)) else asc.get("sign", "?"),
+        "lagna": f"{asc_sign} {asc_deg:.2f} deg" if isinstance(asc_deg, (int, float)) else asc_sign,
         **({"cusp_warning": cusp_warning} if cusp_warning else {}),
         "active_timing": active_timing,
         "vargas": varga_slice,
