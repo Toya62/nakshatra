@@ -13,7 +13,16 @@ import {
   type AINotice,
   type ProactiveAlert,
 } from "@/lib/api";
-import { applyConsultDone, applyConsultInit, applyConsultNotice, applyConsultToken } from "@/lib/consultationMessages";
+import {
+  applyConsultDone,
+  applyConsultInit,
+  applyConsultNotice,
+  applyConsultToken,
+  citationLocation,
+  citationReferenceNumbers,
+  friendlyModelName,
+} from "@/lib/consultationMessages";
+import { extractOpenUIText, isOpenUIResponse } from "@/lib/openui/schemas";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatUsageLabel } from "@/lib/authHelpers";
@@ -65,12 +74,42 @@ const SAMPLE_QUESTIONS = [
 ];
 
 const INITIAL_TEXT =
-  "Namaste. I am your Mero Nakshatra Vedic Consultant, grounded in classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question in Nepali or English. Answers come in English.";
+  "Namaste. I am your Mero Nakshatra Vedic Consultant, grounded in classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question in Nepali or English. Answers follow the page language.";
 
-const INITIAL_MESSAGE: Message = {
-  role: "assistant",
-  text: INITIAL_TEXT,
-};
+const INITIAL_TEXT_NE =
+  "नमस्ते। म मेरो नक्षत्रको वैदिक ज्योतिषीय परामर्शदाता हुँ, जो बृहत् पराशर होरा शास्त्र, फलदीपिका र सारावली जस्ता शास्त्रीय ग्रन्थमा आधारित छ। अंग्रेजी वा नेपालीमा जुनसुकै ज्योतिषीय प्रश्न सोध्नुहोस्। उत्तर तपाईंले छानेको भाषामा आउँछ।";
+
+const THINKING_STAGES_EN = [
+  "Reading your chart...",
+  "Searching the scriptures...",
+  "Composing your answer...",
+];
+
+const THINKING_STAGES_NE = [
+  "तपाईंको कुण्डली पढ्दैछु...",
+  "शास्त्रीय ग्रन्थ खोज्दैछु...",
+  "उत्तर लेख्दैछु...",
+];
+
+function isGreetingMessage(text: string): boolean {
+  return text === INITIAL_TEXT || text === INITIAL_TEXT_NE;
+}
+
+const CHART_FLAG_KINDS = new Set([
+  "placement_mismatch",
+  "date_mismatch",
+  "date_unverifiable",
+  "yoga_mismatch",
+  "sade_sati_mismatch",
+]);
+
+// There is no source check. Only chart consistency corrections are shown to readers.
+function hasChartCorrection(validation: ValidationResult | null | undefined): boolean {
+  if (!validation) return false;
+  return validation.flags.some(
+    (flag) => typeof flag === "object" && CHART_FLAG_KINDS.has(flag.kind)
+  );
+}
 
 function newMessageId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
@@ -267,8 +306,8 @@ const ConsultComposer: React.FC<ComposerProps> = ({
       </div>
       <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", lineHeight: 1.5 }}>
         {isNe
-          ? "नेपाली वा अंग्रेजीमा सोध्नुहोस्। उत्तर अंग्रेजीमा आउँछ। ज्योतिषीय मार्गदर्शन आत्मचिन्तनका लागि हो; यो चिकित्सकीय, कानुनी वा आर्थिक सल्लाह होइन।"
-          : "Ask in Nepali or English. Answers come in English. Astrological guidance is for reflection; it is not medical, legal, or financial advice."}
+          ? "आफ्नो छानिएको भाषामा सोध्नुहोस् (नेपाली वा अंग्रेजी)। उत्तर तपाईंले छानेको भाषामा आउँछ। ज्योतिषीय मार्गदर्शन आत्मचिन्तनका लागि हो; यो चिकित्सकीय, कानुनी वा आर्थिक सल्लाह होइन।"
+          : "Ask in your selected language (English or Nepali). Answers follow the page language. Astrological guidance is for reflection; it is not medical, legal, or financial advice."}
       </div>
     </form>
   );
@@ -280,9 +319,13 @@ export const ConsultationView: React.FC<Props> = ({
   onInitialQuestionConsumed,
 }) => {
   const { t, lang } = useLanguage();
+  const isNe = lang === "ne";
   const currentChartKey = getBirthKey(birth);
-  const initialText = INITIAL_TEXT;
-  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: INITIAL_TEXT }]);
+  const isNeRef = useRef(isNe);
+  useEffect(() => {
+    isNeRef.current = isNe;
+  }, [isNe]);
+  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: isNe ? INITIAL_TEXT_NE : INITIAL_TEXT }]);
   const [composerResetKey, setComposerResetKey] = useState(0);
   const [includeChart, setIncludeChart] = useState(Boolean(birth));
   const [uiMode, setUiMode] = useState<"openui" | "markdown">("openui");
@@ -302,11 +345,7 @@ export const ConsultationView: React.FC<Props> = ({
 
   // Gemini-style thinking indicator: rotating stage text + elapsed seconds
   // while the first token is pending, and "Thought for Xs" once done.
-  const THINKING_STAGES = [
-    "Reading your chart...",
-    "Searching the scriptures...",
-    "Composing your answer...",
-  ];
+  const THINKING_STAGES = isNe ? THINKING_STAGES_NE : THINKING_STAGES_EN;
   const [thinkingSeconds, setThinkingSeconds] = useState(0);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [feedbackSavedIdx, setFeedbackSavedIdx] = useState<number | null>(null);
@@ -340,7 +379,17 @@ export const ConsultationView: React.FC<Props> = ({
   const [predictLoading, setPredictLoading] = useState(false);
   const [predictionsError, setPredictionsError] = useState<string | null>(null);
   const [predictionReloadKey, setPredictionReloadKey] = useState(0);
-  const isNe = lang === "ne";
+
+  // The greeting follows the selected page language until the chat starts.
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].role === "assistant" && isGreetingMessage(prev[0].text)) {
+        const nextText = isNe ? INITIAL_TEXT_NE : INITIAL_TEXT;
+        if (prev[0].text !== nextText) return [{ ...prev[0], text: nextText }];
+      }
+      return prev;
+    });
+  }, [isNe]);
 
   useEffect(() => {
     setSelectedDomain(null);
@@ -458,7 +507,9 @@ export const ConsultationView: React.FC<Props> = ({
         // Chart changed: reset consultation chat and remove previous messages
         localStorage.removeItem("nakshatra_consultation_messages");
         localStorage.setItem("nakshatra_consult_chart_key", currentChartKey);
-        setMessages([INITIAL_MESSAGE]);
+        setMessages([
+          { role: "assistant", text: isNeRef.current ? INITIAL_TEXT_NE : INITIAL_TEXT },
+        ]);
         setComposerResetKey((n) => n + 1);
         setError(null);
         setSelectedDomain(null);
@@ -483,7 +534,7 @@ export const ConsultationView: React.FC<Props> = ({
   // Persist messages to localStorage when streaming finishes
   useEffect(() => {
     if (!isHydratedRef.current) return;
-    const isOnlyInitial = messages.length === 1 && messages[0].text === INITIAL_MESSAGE.text;
+    const isOnlyInitial = messages.length === 1 && isGreetingMessage(messages[0].text);
     const hasStreaming = messages.some((m) => m.isStreaming);
     if (!hasStreaming) {
       if (isOnlyInitial) {
@@ -506,7 +557,7 @@ export const ConsultationView: React.FC<Props> = ({
     }
     stopThinking();
     setLoading(false);
-    setMessages([INITIAL_MESSAGE]);
+    setMessages([{ role: "assistant", text: isNe ? INITIAL_TEXT_NE : INITIAL_TEXT }]);
     setComposerResetKey((n) => n + 1);
     setError(null);
     try {
@@ -565,7 +616,7 @@ export const ConsultationView: React.FC<Props> = ({
     });
   };
 
-  const handleSend = async (questionText?: string) => {
+  const handleSend = async (questionText?: string, historyBase?: Message[]) => {
     const q = (questionText || "").trim();
     if (!q || loading) return;
 
@@ -575,14 +626,22 @@ export const ConsultationView: React.FC<Props> = ({
     setShowScrollBottom(false);
     startThinking();
 
-    // Build chat history from previous messages (exclude initial welcome, last 10 exchanges)
-    const chatHistory = messages
-      .filter((m) => m.text && m.text !== initialText)
+    const baseMessages = historyBase ?? messages;
+    // Build chat history from previous messages (exclude initial welcome, last 10 exchanges).
+    // OpenUI answers go back as plain text so raw program code never enters the prompt.
+    const chatHistory = baseMessages
+      .filter((m) => m.text && !isGreetingMessage(m.text))
       .slice(-10)
-      .map((m) => ({ role: m.role, content: m.text }));
+      .map((m) => ({
+        role: m.role,
+        content:
+          m.role === "assistant" && isOpenUIResponse(m.text)
+            ? extractOpenUIText(m.text)
+            : m.text,
+      }));
 
     setMessages((prev) => [
-      ...prev,
+      ...(historyBase ?? prev),
       { id: newMessageId(), role: "user", text: q },
       { id: newMessageId(), role: "assistant", text: "", isStreaming: true },
     ]);
@@ -591,8 +650,8 @@ export const ConsultationView: React.FC<Props> = ({
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
-    // Give up after 2 minutes instead of hanging forever when the backend is dead.
-    const timeoutSignal = AbortSignal.timeout(120000);
+    // Give up after 3 minutes instead of hanging forever when the backend is dead.
+    const timeoutSignal = AbortSignal.timeout(180000);
     const combinedSignal = AbortSignal.any([controller.signal, timeoutSignal]);
 
     const appendError = (errMsg: string) => {
@@ -605,7 +664,7 @@ export const ConsultationView: React.FC<Props> = ({
         if (last && last.role === "assistant") {
           const isOffline = /failed to fetch|networkerror|load failed|network request failed|connection refused/i.test(errMsg);
           const errorHelp = timeoutSignal.aborted
-            ? `\n\n**Consultation Timed Out**\n\nThe AI service did not answer within 2 minutes. This is not a live reading. No complete answer was generated. Please retry.`
+            ? `\n\n**Consultation Timed Out**\n\nThe AI service did not answer within 3 minutes. This is not a live reading. No complete answer was generated. Please retry.`
             : isOffline
             ? `\n\n**Backend Unreachable**\n\nThe AI service could not be reached. This is not a live reading. No complete answer was generated. Check your connection and retry.`
             : `\n\n**Consultation Error**: ${errMsg}`;
@@ -701,6 +760,21 @@ export const ConsultationView: React.FC<Props> = ({
   useEffect(() => {
     loadingRef.current = loading;
   }, [loading]);
+  const handleRegenerate = () => {
+    if (loading) return;
+    let lastUserIdx = -1;
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === "user") {
+        lastUserIdx = i;
+        break;
+      }
+    }
+    if (lastUserIdx < 0) return;
+    const question = messages[lastUserIdx].text;
+    const historyBase = messages.slice(0, lastUserIdx);
+    void handleSend(question, historyBase);
+  };
+
   const handleFollowUp = useCallback((followUp: string) => {
     if (!loadingRef.current) handleSendRef.current(followUp);
   }, []);
@@ -731,13 +805,18 @@ export const ConsultationView: React.FC<Props> = ({
 
   const hasUserQuestion = messages.some((m) => m.role === "user");
   const completedAssistants = messages.filter(
-    (m) => m.role === "assistant" && !m.isStreaming && m.text.trim().length > 0
+    (m) =>
+      m.role === "assistant" &&
+      !m.isStreaming &&
+      m.text.trim().length > 0 &&
+      !isGreetingMessage(m.text)
   );
-  // The first completed assistant message is the greeting; the panel appears
-  // once there is a real answer to cite.
+  // The greeting has no sources; the panel appears once there is a real answer to cite.
   const latestAssistant =
-    completedAssistants.length > 1 ? completedAssistants[completedAssistants.length - 1] : null;
+    completedAssistants.length > 0 ? completedAssistants[completedAssistants.length - 1] : null;
   const latestCitations = latestAssistant?.citations ?? [];
+  const latestReferenceNumbers = latestAssistant ? citationReferenceNumbers(latestAssistant) : [];
+  const inspectingRefNumbers = inspectingMessage ? citationReferenceNumbers(inspectingMessage) : [];
   const seenAlertSignatures = new Set(alertState?.seen ?? []);
   const newAlertCount = alerts.reduce(
     (count, alert) => (seenAlertSignatures.has(alertSignature(alert)) ? count : count + 1),
@@ -838,9 +917,9 @@ export const ConsultationView: React.FC<Props> = ({
           <Languages size={13} aria-hidden="true" />
           <span>
             {isNe ? (
-              <><strong>भाषा:</strong> नेपाली वा अंग्रेजीमा सोध्नुहोस्। उत्तर अंग्रेजीमा आउँछ।</>
+              <><strong>भाषा:</strong> उत्तर तपाईंले छानेको भाषामा आउँछ: नेपाली वा अंग्रेजी।</>
             ) : (
-              <><strong>Language:</strong> Ask in Nepali or English. Answers come in English.</>
+              <><strong>Language:</strong> Answers follow the page language: English or Nepali.</>
             )}
           </span>
         </span>
@@ -1349,7 +1428,7 @@ export const ConsultationView: React.FC<Props> = ({
           // Tall enough to fill the viewport instead of leaving half the
           // page blank below a short conversation.
           minHeight: "min(52vh, 520px)",
-          maxHeight: "min(60vh, 620px)",
+          maxHeight: "min(66vh, 680px)",
           overflowY: "auto",
           padding: "var(--space-5)",
           display: "flex",
@@ -1428,7 +1507,7 @@ export const ConsultationView: React.FC<Props> = ({
                   <div style={{ whiteSpace: "pre-wrap" }}>{m.text}</div>
                 ) : (
                   <div className="markdown-chat-body">
-                    {m.text ? (
+                    {m.text && !(m.isStreaming && isOpenUIResponse(m.text)) ? (
                       <OpenUIMessageRenderer
                         text={m.text}
                         isStreaming={Boolean(m.isStreaming)}
@@ -1436,31 +1515,40 @@ export const ConsultationView: React.FC<Props> = ({
                       />
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-                        {m.isStreaming ? (
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--text-mid)", fontSize: "var(--type-body)" }}>
-                            <span
-                              style={{
-                                width: "8px",
-                                height: "8px",
-                                borderRadius: "50%",
-                                backgroundColor: "var(--gold-vivid)",
-                                flexShrink: 0,
-                                animation: "shimmer 1.5s infinite linear",
-                              }}
-                              aria-hidden="true"
-                            />
-                            <span role="status">{THINKING_STAGES[Math.floor(thinkingSeconds / 4) % THINKING_STAGES.length]}</span>
-                            <span aria-hidden="true" style={{ color: "var(--text-low)", fontSize: "var(--type-micro)" }}>{thinkingSeconds}s</span>
-                          </div>
+                        {m.isStreaming || !m.text ? (
+                          <>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--text-mid)", fontSize: "var(--type-body)" }}>
+                              <span
+                                style={{
+                                  width: "8px",
+                                  height: "8px",
+                                  borderRadius: "50%",
+                                  backgroundColor: "var(--gold-vivid)",
+                                  flexShrink: 0,
+                                  animation: "shimmer 1.5s infinite linear",
+                                }}
+                                aria-hidden="true"
+                              />
+                              <span role="status">{THINKING_STAGES[Math.floor(thinkingSeconds / 4) % THINKING_STAGES.length]}</span>
+                              <span aria-hidden="true" style={{ color: "var(--text-low)", fontSize: "var(--type-micro)" }}>{thinkingSeconds}s</span>
+                            </div>
+                            {m.isStreaming && thinkingSeconds >= 12 && (
+                              <div className="consult-wait-hint" role="note">
+                                {isNe
+                                  ? "साझा निःशुल्क AI व्यस्त हुँदा उत्तर २ देखि ३ मिनेटसम्म लाग्न सक्छ। कृपया यो पृष्ठ खुला राख्नुहोस्।"
+                                  : "The shared free AI can take 2 to 3 minutes when busy. Please keep this page open."}
+                              </div>
+                            )}
+                            <div className="skeleton" style={{ height: "14px", width: "70%" }} />
+                            <div className="skeleton" style={{ height: "14px", width: "90%" }} />
+                            <div className="skeleton" style={{ height: "14px", width: "40%" }} />
+                          </>
                         ) : (
                           <span role="status" style={{ color: "var(--text-low)", fontSize: "var(--type-body)" }}>Thinking...</span>
                         )}
-                        <div className="skeleton" style={{ height: "14px", width: "70%" }} />
-                        <div className="skeleton" style={{ height: "14px", width: "90%" }} />
-                        <div className="skeleton" style={{ height: "14px", width: "40%" }} />
                       </div>
                     )}
-                    {m.isStreaming && m.text && (
+                    {m.isStreaming && m.text && !isOpenUIResponse(m.text) && (
                       <span
                         style={{
                           display: "inline-block",
@@ -1489,10 +1577,7 @@ export const ConsultationView: React.FC<Props> = ({
                     }
                     isNe={isNe}
                     canRetry={idx === messages.length - 1 && !loading}
-                    onRetry={() => {
-                      const lastUserMsg = [...messages].reverse().find((msg) => msg.role === "user");
-                      if (lastUserMsg && !loading) handleSend(lastUserMsg.text);
-                    }}
+                    onRetry={handleRegenerate}
                   />
                 )}
 
@@ -1508,23 +1593,30 @@ export const ConsultationView: React.FC<Props> = ({
                     role="group"
                     aria-label={isNe ? "उद्धृत शास्त्रीय स्रोतहरू" : "Cited scriptural sources"}
                   >
-                    {m.citations.map((c, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setInspectingMessage(m)}
-                        className="badge badge-gold"
-                        style={{ fontSize: "var(--type-micro)", cursor: "pointer" }}
-                        aria-label={isNe ? `स्रोत हेर्नुहोस्: ${c.work}` : `Show source ${c.work}`}
-                      >
-                        [{idx + 1}] {c.work}{c.chapter ? `, Ch. ${c.chapter}` : ""}{c.verse ? `, v. ${c.verse}` : ""}
-                      </button>
-                    ))}
+                    {(() => {
+                      const refNumbers = citationReferenceNumbers(m);
+                      return m.citations.map((c, idx) => {
+                        const refNo = refNumbers[idx] ?? idx + 1;
+                        const loc = citationLocation(c, isNe);
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setInspectingMessage(m)}
+                            className="badge badge-gold"
+                            style={{ fontSize: "var(--type-micro)", cursor: "pointer" }}
+                            aria-label={isNe ? `स्रोत हेर्नुहोस्: ${c.work}` : `Show source ${refNo}: ${c.work}`}
+                          >
+                            [{refNo}] {c.work}{loc ? `, ${loc}` : ""}
+                          </button>
+                        );
+                      });
+                    })()}
                   </div>
                 )}
 
                 {/* Assistant footer with Explainable "Why" Button (not on the greeting) */}
-                {!isUser && m.text && !m.isStreaming && !(idx === 0 && m.text === INITIAL_TEXT) && (
+                {!isUser && m.text && !m.isStreaming && !(idx === 0 && isGreetingMessage(m.text)) && (
                   <div
                     style={{
                       marginTop: "var(--space-3)",
@@ -1537,10 +1629,10 @@ export const ConsultationView: React.FC<Props> = ({
                       gap: "var(--space-2)",
                     }}
                   >
-                    <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
+                    <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }} title={m.model || undefined}>
                       {m.model && m.model !== "fallback" ? (
                         <>
-                          {isNe ? "मोडेल" : "Model"}: {m.model} | {isNe ? "स्वीस एफिमरिस आधारित" : "Swiss Ephemeris grounded"}
+                          {isNe ? "मोडेल" : "Model"}: {friendlyModelName(m.model) || m.model} | {isNe ? "स्वीस एफिमरिस आधारित" : "Swiss Ephemeris grounded"}
                         </>
                       ) : (
                         <>{isNe ? "शास्त्रीय नमुना उत्तर (AI उपलब्ध छैन)" : "Classical template answer (AI unavailable)"}</>
@@ -1552,7 +1644,8 @@ export const ConsultationView: React.FC<Props> = ({
                         type="button"
                         onClick={() => {
                           if (navigator.clipboard) {
-                            navigator.clipboard.writeText(m.text).catch(() => {});
+                            const readable = isOpenUIResponse(m.text) ? extractOpenUIText(m.text) : m.text;
+                            navigator.clipboard.writeText(readable).catch(() => {});
                           }
                           setCopiedIdx(idx);
                           setTimeout(() => setCopiedIdx((cur) => (cur === idx ? null : cur)), 1500);
@@ -1576,10 +1669,7 @@ export const ConsultationView: React.FC<Props> = ({
                       {idx === messages.length - 1 && (
                         <button
                           type="button"
-                          onClick={() => {
-                            const lastUserMsg = [...messages].reverse().find((msg) => msg.role === "user");
-                            if (lastUserMsg && !loading) handleSend(lastUserMsg.text);
-                          }}
+                          onClick={handleRegenerate}
                           className="chip"
                           style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "var(--type-micro)", padding: "3px 8px" }}
                           aria-label={isNe ? "उत्तर पुनः तयार गर्नुहोस्" : "Regenerate answer"}
@@ -1639,12 +1729,7 @@ export const ConsultationView: React.FC<Props> = ({
                   <div style={{ marginTop: "var(--space-3)", paddingTop: "var(--space-2)", borderTop: "1px solid var(--border-subtle)" }}>
                     <button
                       type="button"
-                      onClick={() => {
-                        const lastUserMsg = [...messages].reverse().find((msg) => msg.role === "user");
-                        if (lastUserMsg) {
-                          handleSend(lastUserMsg.text);
-                        }
-                      }}
+                      onClick={handleRegenerate}
                       className="chip active"
                       style={{
                         cursor: "pointer",
@@ -1785,25 +1870,26 @@ export const ConsultationView: React.FC<Props> = ({
                     </p>
                   ) : (
                     <ol className="consult-sources-list">
-                      {latestCitations.map((c, i) => (
-                        <li key={`${c.work}-${c.chapter}-${c.verse}-${i}`}>
-                          <div className="consult-source-ref">
-                            <strong>[{i + 1}] {c.work}</strong>
-                            <span>
-                              {isNe ? "अध्याय" : "Ch."} {c.chapter || "-"} ·{" "}
-                              {isNe ? "श्लोक" : "v."} {c.verse || "-"}
-                            </span>
-                          </div>
-                          {c.text && <p className="consult-source-text">{c.text}</p>}
-                        </li>
-                      ))}
+                      {latestCitations.map((c, i) => {
+                        const refNo = latestReferenceNumbers[i] ?? i + 1;
+                        const loc = citationLocation(c, isNe);
+                        return (
+                          <li key={`${c.work}-${c.chapter}-${c.verse}-${i}`}>
+                            <div className="consult-source-ref">
+                              <strong>[{refNo}] {c.work}</strong>
+                              <span>{loc || (isNe ? "शास्त्रीय सन्दर्भ" : "Classical reference")}</span>
+                            </div>
+                            {c.text && <p className="consult-source-text">{c.text}</p>}
+                          </li>
+                        );
+                      })}
                     </ol>
                   )}
-                  {latestAssistant.validation && !latestAssistant.validation.valid && (
+                  {hasChartCorrection(latestAssistant.validation) && (
                     <p className="consult-sources-warn">
                       {isNe
-                        ? "केही उद्धरण स्रोत जाँचमा मिलेन र हटाइयो। उत्तर प्रयोग गर्नु अघि उद्धृत स्रोतहरू हेर्नुहोस्।"
-                        : "Some citations did not pass the source check and were removed. Check the cited sources before you rely on this answer."}
+                        ? "कुण्डलीसँग नमिल्ने केही कथन जाँचमा सुधारिएको छ।"
+                        : "Some statements were checked against your chart and corrected."}
                     </p>
                   )}
                   {latestCitations.length > 0 && (
@@ -1864,7 +1950,7 @@ export const ConsultationView: React.FC<Props> = ({
                 </h3>
                 <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px", fontFamily: "var(--font-mono)" }}>
                   {inspectingMessage.model && inspectingMessage.model !== "fallback"
-                    ? `${isNe ? "मोडेल" : "Model"}: ${inspectingMessage.model}`
+                    ? `${isNe ? "मोडेल" : "Model"}: ${friendlyModelName(inspectingMessage.model) || inspectingMessage.model}`
                     : isNe ? "शास्त्रीय नमुना उत्तर" : "Classical template answer"}
                 </p>
               </div>
@@ -1878,18 +1964,15 @@ export const ConsultationView: React.FC<Props> = ({
               </button>
             </div>
 
-            {inspectingMessage.validation && (
+            {hasChartCorrection(inspectingMessage.validation) && (
               <div style={{ marginBottom: "var(--space-4)", padding: "var(--space-3)", borderRadius: "var(--radius-sm)", background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}>
-                <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: inspectingMessage.validation.valid ? "var(--emerald)" : "var(--amber)", marginBottom: "4px" }}>
-                  {isNe ? "स्रोत जाँच: " : "Source check: "}
-                  {inspectingMessage.validation.valid
-                    ? (isNe ? "सबै उद्धरण मिले" : "All citations matched retrieved texts")
-                    : (isNe ? "केही उद्धरण हटाइयो" : "Some citations were removed")}
+                <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: "var(--amber)", marginBottom: "4px" }}>
+                  {isNe ? "उत्तर जाँच: कुण्डली अनुरूप सुधार गरियो" : "Answer check: chart corrections applied"}
                 </div>
                 <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
-                  {inspectingMessage.validation.valid
-                    ? (isNe ? "उत्तरमा उल्लेख गरिएका श्लोकहरू प्राप्त पाठसँग मिल्छन्।" : "Verses cited in the answer match the retrieved source texts.")
-                    : (isNe ? "जाँचमा नमिलेका उद्धरण हटाइएका छन्। बाँकी स्रोतहरू ध्यानपूर्वक हेर्नुहोस्।" : "Citations that did not match the retrieved texts were removed. Review the remaining sources carefully.")}
+                  {isNe
+                    ? "कुण्डलीसँग नमिल्ने कथनहरू सच्याइएका वा हटाइएका छन्।"
+                    : "Statements that did not match your birth chart were corrected or removed."}
                 </div>
               </div>
             )}
@@ -1899,39 +1982,45 @@ export const ConsultationView: React.FC<Props> = ({
             </div>
             {(inspectingMessage.citations && inspectingMessage.citations.length > 0) ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-                {inspectingMessage.citations.map((c, i) => (
+                {inspectingMessage.citations.map((c, i) => {
+                  const loc = citationLocation(c, isNe);
+                  return (
                   <div key={i} style={{ background: "var(--bg-subtle)", border: "1px solid var(--gold-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3) var(--space-4)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-1)", flexWrap: "wrap", gap: "var(--space-2)" }}>
                       <span style={{ fontWeight: 600, color: "var(--gold-vivid)", fontSize: "var(--type-body)" }}>
-                        [{i + 1}] {c.work}
+                        [{inspectingRefNumbers[i] ?? i + 1}] {c.work}
                       </span>
                       <span className="badge badge-cyan">
-                        {isNe ? "अध्याय" : "Chapter"} {c.chapter || "N/A"}, {isNe ? "श्लोक" : "Verse"} {c.verse || "N/A"}
+                        {loc || (isNe ? "सन्दर्भ" : "Reference")}
                       </span>
                     </div>
                     <div style={{ fontSize: "var(--type-label)", color: "var(--text-high)", fontStyle: "italic", lineHeight: 1.6 }}>
                       {c.text}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (inspectingMessage.references && inspectingMessage.references.length > 0) ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-                {inspectingMessage.references.map((r, i) => (
+                {inspectingMessage.references.map((r, i) => {
+                  const loc = citationLocation(r, isNe);
+                  return (
                   <div key={i} style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", padding: "var(--space-3) var(--space-4)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-1)", flexWrap: "wrap", gap: "var(--space-2)" }}>
                       <span style={{ fontWeight: 600, color: "var(--gold-vivid)", fontSize: "var(--type-body)" }}>
                         [{i + 1}] {r.work}
                       </span>
                       <span className="badge badge-cyan">
-                        {isNe ? "अध्याय" : "Chapter"} {r.chapter || "N/A"}, {isNe ? "श्लोक" : "Verse"} {r.verse || "N/A"}
+                        {loc || (isNe ? "सन्दर्भ" : "Reference")}
                       </span>
                     </div>
                     <div style={{ fontSize: "var(--type-label)", color: "var(--text-high)", fontStyle: "italic", lineHeight: 1.6 }}>
                       {r.text}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div style={{ color: "var(--text-mid)", fontSize: "var(--type-body)" }}>

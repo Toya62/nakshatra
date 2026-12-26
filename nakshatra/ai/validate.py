@@ -23,19 +23,19 @@ Design notes
   period, a "X Yoga is present/absent" statement, or a Sade Sati
   statement. Unattributed dates must still fall inside *some* known
   dasha range (or be a transit-window event date / the birth date).
-* A citation is supported when the cited chunk shares a distinctive
-  astrological term with the citing sentence (planet / sign /
-  nakshatra / yoga / house number) or at least 30% of the sentence's
-  content words. Sentences with fewer than 4 content words are too
-  generic to judge and count as supported. This is the same rule the
-  golden eval (``tests/test_ai_eval.py``) implements independently as
-  its scoring instrument.
+* Citations are traceable references, not a source check. Every in-range
+  ``[n]`` marker is kept and resolved against the retrieved references.
+  Only invented markers outside the retrieved set are dropped. This is the
+  pattern used by production AI astrology apps: retrieve curated passages
+  and show them, without an automated claim-to-source audit.
+  ``chunk_supports_sentence`` stays available as an optional metric for
+  evals but no longer removes text.
 * The validator flags wrong house/sign/yoga/Sade Sati claims but leaves
   them in the text. Invented dates are different: a sentence that fails a
   date check is *removed* from ``cleaned_answer`` (M4) so an invented
   2099 Mahadasha window can never reach the user verbatim; the removed
-  dates are recorded on ``ValidationResult.dates_removed``. Unsupported or
-  out-of-range citation markers are *dropped* from the text.
+  dates are recorded on ``ValidationResult.dates_removed``. Out-of-range
+  citation markers are *dropped* from the text. In-range citations are kept.
 * The fallback synthesizer is deliberately NOT validated: it quotes
   classical verses verbatim, and verse text is not a claim about the
   seeker's chart. Validation is wired into ``LLMSynthesizer.synthesize``
@@ -130,7 +130,7 @@ class ValidationFlag(BaseModel):
     kind: str = Field(description=(
         "placement_mismatch | date_mismatch | date_unverifiable | "
         "yoga_mismatch | sade_sati_mismatch | citation_out_of_range | "
-        "citation_unsupported"))
+        "format_error"))
     message: str
     detail: str = ""
 
@@ -329,6 +329,33 @@ def _find_all(pattern: str, sentence: str) -> list[tuple[int, str]]:
     return [(m.start(), m.group(0)) for m in re.finditer(pattern, sentence)]
 
 
+_SIGN_BEFORE_LAGNA_RE = re.compile(
+    r"\b(?:" + "|".join(SIGNS) + r")\s*$", re.IGNORECASE
+)
+_LAGNA_PLACEMENT_AFTER_RE = re.compile(
+    r"^\s*[:,]?\s*(?:is|in|at|sign|falls|lies|placed|sits|occupies|rises|rising)\b",
+    re.IGNORECASE,
+)
+_SIGN_AFTER_LAGNA_RE = re.compile(
+    r"^\s*[:,]\s*(?:the\s+)?(?:sign\s+)?(?:" + "|".join(SIGNS) + r")\b",
+    re.IGNORECASE,
+)
+
+
+def _lagna_is_placement(sentence: str, start: int, end: int) -> bool:
+    """True only when Lagna/Ascendant is used as a placement subject.
+
+    "Virgo ascendant" and "Lagna is in Leo" are ascendant claims. "Lagna lord",
+    "lord of Lagna" and "Acts as Lagna and 10th lord" name a house or role, so
+    they must not be read as a claim that the Ascendant sits in a house.
+    """
+    after = sentence[end:end + 28]
+    before = sentence[max(0, start - 28):start]
+    if _LAGNA_PLACEMENT_AFTER_RE.match(after) or _SIGN_AFTER_LAGNA_RE.match(after):
+        return True
+    return bool(_SIGN_BEFORE_LAGNA_RE.search(before))
+
+
 def _planet_mentions(sentence: str) -> list[tuple[int, str]]:
     """(position, canonical planet name) for every planet mention."""
     mentions: list[tuple[int, str]] = []
@@ -344,10 +371,20 @@ def _planet_mentions(sentence: str) -> list[tuple[int, str]]:
             mentions.append((idx, planet))
             start = idx + len(dev)
     # Lagna / Ascendant as a pseudo-planet (sign claim only, house is 1).
-    for m in re.finditer(r"\b(?:Lagna|Ascendant)\b", sentence):
-        mentions.append((m.start(), "Lagna"))
+    # Case-insensitive so "Virgo ascendant" in lowercase prose still owns
+    # the sign instead of attaching it to the next planet mentioned.
+    for m in re.finditer(r"\b(?:Lagna|Ascendant)\b", sentence, re.IGNORECASE):
+        if _lagna_is_placement(sentence, m.start(), m.end()):
+            mentions.append((m.start(), "Lagna"))
     mentions.sort()
     return mentions
+
+
+_TRANSIT_SENTENCE_RE = re.compile(
+    r"\b(?:transit|transits|transiting|transited|gochar|gochara|enters|entering"
+    r"|passes through|passing through)\b",
+    re.IGNORECASE,
+)
 
 
 def _sign_mentions(sentence: str) -> list[tuple[int, str]]:
@@ -416,6 +453,11 @@ def _check_placements(answer: str, facts: _ChartFacts,
     for sentence in _sentences(answer):
         planets = _planet_mentions(sentence)
         if not planets:
+            continue
+        # Transit/Gochar statements describe the moving sky, not natal
+        # placements. Checking them against natal positions deleted valid
+        # sentences such as "Jupiter transits Cancer in January 2027".
+        if _TRANSIT_SENTENCE_RE.search(sentence):
             continue
         houses = [(m.start(), int(m.group(1) or m.group(2)))
                   for m in _HOUSE_RE.finditer(sentence)]
@@ -792,7 +834,12 @@ def failed_claim_sentence_keys(flags: list[ValidationFlag]) -> set[str]:
 def _validate_citations(answer: str, results: list[SearchResult],
                         flags: list[ValidationFlag],
                         result: ValidationResult) -> str:
-    """Drop out-of-range / unsupported [n] markers; return cleaned text."""
+    """Drop invented out-of-range [n] markers; keep in-range references.
+
+    There is no automated source check. A citation that points to a
+    retrieved reference is kept as-is. Only markers outside the retrieved
+    set (typically invented by the model) are removed from the text.
+    """
     markers = sorted({int(m) for m in re.findall(r"\[(\d+)\]", answer or "")})
     dropped: set[int] = set()
     for number in markers:
@@ -805,21 +852,8 @@ def _validate_citations(answer: str, results: list[SearchResult],
                 detail="",
             ))
             continue
-        sentence = ""
-        for s in _sentences(answer):
-            if f"[{number}]" in s:
-                sentence = s
-                break
-        if chunk_supports_sentence(results[number - 1].chunk.text, sentence):
-            result.citations_kept.append(number)
-            result.citations_supported += 1
-        else:
-            dropped.add(number)
-            flags.append(ValidationFlag(
-                kind="citation_unsupported",
-                message=f"Citation [{number}] does not support the claim it is attached to",
-                detail=sentence,
-            ))
+        result.citations_kept.append(number)
+        result.citations_supported += 1
     result.citations_dropped = sorted(dropped)
     if not dropped:
         return answer
@@ -862,9 +896,9 @@ def validate_answer(
     Returns
     -------
     ValidationResult with flags for mismatched placements/dates/yogas/
-    Sade Sati and for out-of-range/unsupported citations, plus
-    ``cleaned_answer`` with dropped citation markers removed and with
-    sentences that failed a date check removed (see M4).
+    Sade Sati and for out-of-range citations, plus ``cleaned_answer`` with
+    out-of-range markers removed and sentences that failed a date check
+    removed (see M4). In-range citations are always kept.
     """
     refs = citations if citations is not None else (results or [])
     flags: list[ValidationFlag] = []

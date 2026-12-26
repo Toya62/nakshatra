@@ -55,8 +55,10 @@ export const OpenUIMessageRenderer: React.FC<Props> = React.memo(function OpenUI
   isStreaming = false,
   onFollowUp,
 }: Props) {
+  const openui = isOpenUIResponse(text);
+  const normalized = openui ? normalizeOpenUIResponse(text) : text;
   const markdownFallback = (
-    <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+    <ReactMarkdown remarkPlugins={[remarkGfm]}>{normalized}</ReactMarkdown>
   );
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -68,8 +70,20 @@ export const OpenUIMessageRenderer: React.FC<Props> = React.memo(function OpenUI
     }
   };
 
-  if (!isOpenUIResponse(text)) {
+  if (!openui) {
     return <div className="markdown-chat-body">{markdownFallback}</div>;
+  }
+
+  // Cards appear in one piece when the stream finishes. Rendering a partial
+  // OpenUI program would flash raw code or half-built cards.
+  if (isStreaming) {
+    return (
+      <div className="markdown-chat-body" aria-hidden="true">
+        <div className="skeleton" style={{ height: "14px", width: "55%" }} />
+        <div className="skeleton" style={{ height: "14px", width: "88%", marginTop: "8px" }} />
+        <div className="skeleton" style={{ height: "14px", width: "42%", marginTop: "8px" }} />
+      </div>
+    );
   }
 
   return (
@@ -77,7 +91,7 @@ export const OpenUIMessageRenderer: React.FC<Props> = React.memo(function OpenUI
       <OpenUIErrorBoundary fallback={markdownFallback} resetKey={`${isStreaming}:${text}`}>
         <Renderer
           library={nakshatraOpenUILibrary}
-          response={normalizeOpenUIResponse(text)}
+          response={normalized}
           isStreaming={isStreaming}
         />
       </OpenUIErrorBoundary>

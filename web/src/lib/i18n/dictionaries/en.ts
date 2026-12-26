@@ -626,7 +626,7 @@ export const en: TranslationSchema = {
   consultation: {
     title: "AI Vedic Astrologer Consultation",
     subtitle: "Direct Scriptural Synthesis via Swiss Ephemeris Grounding",
-    inputPlaceholder: "Ask a question about your horoscope, career, marriage, or transits (answers are in English)...",
+    inputPlaceholder: "Ask about your chart, career, marriage, or timing (answers follow the page language)...",
     sendBtn: "Consult",
     stopBtn: "Stop",
     thinking: "Analyzing Planetary Alignments...",

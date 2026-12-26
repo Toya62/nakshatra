@@ -20,6 +20,78 @@ export interface ConsultationMessage {
   notice?: ConsultationNotice;
 }
 
+interface CitationLike {
+  work: string;
+  chapter?: string | null;
+  verse?: string | null;
+  text?: string;
+}
+
+function normalizeWorkName(work: string): string {
+  return (work || "").replace(/\s*\(app compilation\)\s*$/i, "").trim().toLowerCase();
+}
+
+/**
+ * Original reference numbers for the kept citations. Inline markers in the
+ * answer use the retrieved reference numbers (for example [3], [4]); when
+ * validation drops a citation, the sources list must keep those numbers
+ * instead of renumbering from 1.
+ */
+export function citationReferenceNumbers(message: {
+  citations?: CitationLike[];
+  references?: CitationLike[];
+}): number[] {
+  const citations = message.citations || [];
+  const refs = message.references || [];
+  return citations.map((citation, index) => {
+    const id = normalizeWorkName(citation.work);
+    const ch = (citation.chapter || "").trim();
+    const vs = (citation.verse || "").trim();
+    const exact = refs.findIndex(
+      (ref) =>
+        normalizeWorkName(ref.work) === id &&
+        (ref.chapter || "").trim() === ch &&
+        (ref.verse || "").trim() === vs &&
+        (citation.text === undefined || ref.text === citation.text)
+    );
+    if (exact >= 0) return exact + 1;
+    const loose = refs.findIndex(
+      (ref) =>
+        normalizeWorkName(ref.work) === id &&
+        (ref.chapter || "").trim() === ch &&
+        (ref.verse || "").trim() === vs
+    );
+    return loose >= 0 ? loose + 1 : index + 1;
+  });
+}
+
+/** Readable location line for a citation; never prints placeholders like "Ch. -". */
+export function citationLocation(citation: CitationLike, isNe: boolean = false): string {
+  const chapter = (citation.chapter || "").trim();
+  const verse = (citation.verse || "").trim();
+  const parts: string[] = [];
+  if (chapter && chapter !== "-" && chapter.toUpperCase() !== "N/A") {
+    parts.push(isNe ? `अध्याय ${chapter}` : `Ch. ${chapter}`);
+  }
+  if (verse && verse !== "-" && verse.toUpperCase() !== "N/A") {
+    parts.push(isNe ? `श्लोक ${verse}` : `v. ${verse}`);
+  }
+  return parts.join(" · ");
+}
+
+/** Friendly model label for the answer footer (raw ids stay in the tooltip). */
+export function friendlyModelName(model: string | null | undefined): string {
+  const raw = (model || "").trim();
+  if (!raw || raw === "fallback") return "";
+  const base = raw.includes("/") ? raw.split("/").pop() || raw : raw;
+  if (/^gpt-/i.test(base)) return "GPT-" + base.slice(4);
+  return base
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.toLowerCase().charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
 function updateLastAssistant(
   messages: ConsultationMessage[],
   patch: Partial<ConsultationMessage>

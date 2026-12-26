@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:i18n": "node --experimental-strip-types src/lib/i18n/formatters.test.ts && node --experimental-strip-types src/lib/i18n/parity.test.ts",
-    "test:lib": "node --experimental-strip-types src/lib/bsDate.test.ts && node --experimental-strip-types src/lib/varga.test.ts && node --experimental-strip-types src/lib/consultationMessages.test.ts && node --experimental-strip-types src/lib/proxyIp.test.ts && node --experimental-strip-types src/lib/chartData.test.ts && node --experimental-strip-types src/lib/dashaTree.test.ts && node --experimental-strip-types src/lib/chartExport.test.ts && node --experimental-strip-types src/lib/chart/layout.test.ts && node --experimental-strip-types src/lib/workspaceRouting.test.ts"
+    "test:lib": "node --experimental-strip-types src/lib/bsDate.test.ts && node --experimental-strip-types src/lib/varga.test.ts && node --experimental-strip-types src/lib/consultationMessages.test.ts && node --experimental-strip-types src/lib/openui/openui.test.ts && node --experimental-strip-types src/lib/proxyIp.test.ts && node --experimental-strip-types src/lib/chartData.test.ts && node --experimental-strip-types src/lib/dashaTree.test.ts && node --experimental-strip-types src/lib/chartExport.test.ts && node --experimental-strip-types src/lib/chart/layout.test.ts && node --experimental-strip-types src/lib/workspaceRouting.test.ts"
   },
   "dependencies": {
     "@openuidev/react-lang": "^1.2.1",

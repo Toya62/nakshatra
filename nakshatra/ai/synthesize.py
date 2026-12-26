@@ -66,6 +66,7 @@ from nakshatra.ai.prompts import (  # noqa: F401
 )
 from nakshatra.ai.retrieval import SearchResult
 from nakshatra.ai.validate import (
+    ValidationFlag,
     ValidationResult,
     failed_claim_sentence_keys,
     sentence_key,
@@ -750,6 +751,8 @@ def validate_stream_output(
     ui_mode: UiMode = "markdown",
     *,
     fallback_all: bool = False,
+    question: str = "",
+    language: SupportedLanguage = "en",
 ) -> tuple[str, list[Citation], ValidationResult]:
     """Validate assembled stream output identically to LLMSynthesizer.synthesize."""
     if ui_mode == "openui":
@@ -771,6 +774,29 @@ def validate_stream_output(
                 fallback_all=fallback_all,
             )
             return cleaned_program, citations, validation
+        # Interrupted or malformed OpenUI program: never return raw OpenUI
+        # code to the client. Show a deterministic reading from the chart and
+        # references the model already received.
+        fb_text = build_openui_fallback(
+            question or "Consultation",
+            results,
+            birth_context=birth_context,
+            language=language,
+            notice="The answer was interrupted before it finished. Showing a short summary. Please retry.",
+        )
+        validation = ValidationResult(
+            valid=False,
+            flags=[
+                ValidationFlag(
+                    kind="format_error",
+                    message="OpenUI answer was incomplete or malformed",
+                    detail="",
+                )
+            ],
+            cleaned_answer=fb_text,
+        )
+        citations = _resolve_citations(fb_text, results, [], fallback_all=True)
+        return fb_text, citations, validation
     clean_answer = _clean_answer_text(full_text)
     validation = validate_answer(clean_answer, birth_context, results)
     citations = _resolve_citations(

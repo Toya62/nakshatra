@@ -80,7 +80,7 @@ const GrahaCardView: React.FC<ComponentRenderProps<z.infer<typeof GrahaCardProps
             </span>
           )}
         </div>
-        {props.dignity && (
+        {props.dignity?.trim() && (
           <span
             {...bindSource?.("dignity")}
             style={{
@@ -116,21 +116,23 @@ const GrahaCardView: React.FC<ComponentRenderProps<z.infer<typeof GrahaCardProps
         <span {...bindSource?.("house")}>
           {isNe ? "भाव" : "House"}: <strong style={{ color: "var(--gold-bright)" }}>{num(props.house)}</strong>
         </span>
-        {props.degree && (
+        {props.degree?.trim() && (
           <span {...bindSource?.("degree")} style={{ fontFamily: "var(--font-mono)", fontSize: "var(--type-micro)" }}>
             {num(props.degree)}
           </span>
         )}
-        {props.nakshatra && (
+        {props.nakshatra?.trim() && (
           <span {...bindSource?.("nakshatra")}>
             {isNe ? "नक्षत्र" : "Nakshatra"}: <strong style={{ color: "var(--cyan-vivid)" }}>{props.nakshatra}</strong>
           </span>
         )}
       </div>
 
-      <p {...bindSource?.("note")} style={{ margin: 0, fontSize: "var(--type-small)", lineHeight: 1.6, color: "var(--text-mid)" }}>
-        {props.note}
-      </p>
+      {props.note?.trim() && (
+        <p {...bindSource?.("note")} style={{ margin: 0, fontSize: "var(--type-small)", lineHeight: 1.6, color: "var(--text-mid)" }}>
+          {props.note}
+        </p>
+      )}
     </div>
   );
 };
@@ -176,7 +178,7 @@ const DashaTimelineView: React.FC<ComponentRenderProps<z.infer<typeof DashaTimel
           </span>
         </div>
         <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--type-micro)", color: "var(--text-mid)", fontVariantNumeric: "tabular-nums" }}>
-          <span {...bindSource?.("startDate")}>{num(props.startDate)}</span> {" -> "} <span {...bindSource?.("endDate")}>{num(props.endDate)}</span>
+          <span {...bindSource?.("startDate")}>{num(props.startDate)}</span> {" to "} <span {...bindSource?.("endDate")}>{num(props.endDate)}</span>
         </span>
       </div>
 
@@ -247,24 +249,26 @@ export const YogaBadge = defineComponent({
               {props.name}
             </span>
           </div>
-          <span
-            {...bindSource?.("category")}
-            style={{
-              fontSize: "var(--type-micro)",
-              padding: "1px 8px",
-              borderRadius: "var(--radius-pill)",
-              background: styleMap.bg,
-              color: styleMap.color,
-              fontWeight: 600,
-            }}
-          >
-            {props.category}
-          </span>
+          {props.category?.trim() && (
+            <span
+              {...bindSource?.("category")}
+              style={{
+                fontSize: "var(--type-micro)",
+                padding: "1px 8px",
+                borderRadius: "var(--radius-pill)",
+                background: styleMap.bg,
+                color: styleMap.color,
+                fontWeight: 600,
+              }}
+            >
+              {props.category}
+            </span>
+          )}
         </div>
         <p {...bindSource?.("effect")} style={{ margin: 0, fontSize: "var(--type-small)", lineHeight: 1.55, color: "var(--text-mid)" }}>
           {props.effect}
         </p>
-        {props.source && (
+        {props.source?.trim() && (
           <span {...bindSource?.("source")} style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontStyle: "italic" }}>
             {props.source}
           </span>
@@ -299,23 +303,25 @@ export const RemedyCard = defineComponent({
               {props.title}
             </span>
           </div>
-          <span
-            {...bindSource?.("category")}
-            style={{
-              fontSize: "var(--type-micro)",
-              padding: "2px 8px",
-              borderRadius: "var(--radius-pill)",
-              background: "var(--gold-dim)",
-              color: "var(--gold-vivid)",
-              border: "1px solid var(--gold-border)",
-              fontWeight: 600,
-            }}
-          >
-            {props.category}
-          </span>
+          {props.category?.trim() && (
+            <span
+              {...bindSource?.("category")}
+              style={{
+                fontSize: "var(--type-micro)",
+                padding: "2px 8px",
+                borderRadius: "var(--radius-pill)",
+                background: "var(--gold-dim)",
+                color: "var(--gold-vivid)",
+                border: "1px solid var(--gold-border)",
+                fontWeight: 600,
+              }}
+            >
+              {props.category}
+            </span>
+          )}
         </div>
 
-        {props.mantra && (
+        {props.mantra?.trim() && (
           <div
             {...bindSource?.("mantra")}
             style={{
@@ -483,9 +489,11 @@ export const SectionBlock = defineComponent({
         >
           {props.heading.replace(/^#{1,6}\s*/, "")}
         </h3>
-        <p {...bindSource?.("prose")} style={{ margin: 0, fontSize: "var(--type-body)", lineHeight: 1.65, color: "var(--text-high)", whiteSpace: "pre-line" }}>
-          {props.prose}
-        </p>
+        {props.prose?.trim() && (
+          <p {...bindSource?.("prose")} style={{ margin: 0, fontSize: "var(--type-body)", lineHeight: 1.65, color: "var(--text-high)", whiteSpace: "pre-line" }}>
+            {props.prose}
+          </p>
+        )}
         {props.items && props.items.length > 0 && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "var(--space-3)" }}>
             {renderNode(props.items)}
@@ -501,6 +509,7 @@ export const FollowUpChip = defineComponent({
   description: "Clickable follow-up consultation question suggestion for the seeker.",
   props: FollowUpChipProps,
   component: ({ props, bindSource }) => {
+    if (!props.question?.trim()) return null;
     return (
       <button
         {...bindSource?.()}
@@ -590,9 +599,11 @@ const VedicReadingView: React.FC<ComponentRenderProps<z.infer<typeof VedicReadin
             </span>
           )}
         </div>
-        <p {...bindSource?.("summary")} style={{ margin: 0, fontSize: "var(--type-body)", lineHeight: 1.6, color: "var(--text-high)" }}>
-          {props.summary}
-        </p>
+        {props.summary?.trim() && (
+          <p {...bindSource?.("summary")} style={{ margin: 0, fontSize: "var(--type-body)", lineHeight: 1.6, color: "var(--text-high)" }}>
+            {props.summary}
+          </p>
+        )}
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>

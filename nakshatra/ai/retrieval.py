@@ -851,11 +851,17 @@ class HybridRetriever:
         intent_value: str,
         max_results: int,
     ) -> list[tuple[int, SearchResult]]:
-        """Retrieve up to max_results rules that state the native's placements."""
+        """Retrieve up to max_results clean rules for the native's placements."""
         if max_results <= 0 or not house_map or not isinstance(birth_context, dict):
             return []
         _houses, featured = _QUESTION_FACTORS.get(intent_value, ((), ()))
         targets: list[str] = []
+        # Topic karakas first, then the running dasha lords: a career question
+        # is better grounded in the 10th-house karaka rules than in an
+        # arbitrary rule for the current dasha lord.
+        for planet in featured:
+            if planet not in targets:
+                targets.append(planet)
         dashas = birth_context.get("dashas")
         if isinstance(dashas, dict):
             for key in ("current_md", "current_ad"):
@@ -864,9 +870,6 @@ class HybridRetriever:
                     lord = _PLANET_CANON.get(str(period.get("lord", "")).lower())
                     if lord and lord not in targets:
                         targets.append(lord)
-        for planet in featured:
-            if planet not in targets:
-                targets.append(planet)
         picks: list[tuple[int, SearchResult]] = []
         seen: set[int] = set()
         for planet in targets:
@@ -876,7 +879,7 @@ class HybridRetriever:
             scores = self._bm25.scores(f"{planet} in the {_ordinal(house)} house")
             if scores.size == 0:
                 break
-            for raw_index in np.argsort(-scores)[:30]:
+            for raw_index in np.argsort(-scores):
                 idx = int(raw_index)
                 if scores[idx] <= 0:
                     break
@@ -889,9 +892,36 @@ class HybridRetriever:
                     continue
                 if (planet, house) not in _rule_house_claims(chunk.text):
                     continue
+                if not _is_clean_placement_rule(chunk.text, planet, house):
+                    continue
                 seen.add(idx)
                 picks.append((idx, SearchResult(chunk=chunk, score=float(scores[idx]))))
                 break
             if len(picks) >= max_results:
                 break
         return picks
+
+
+def _is_clean_placement_rule(text: str, planet: str, house: int) -> bool:
+    """True when the chunk states one clear, positive rule for (planet, house).
+
+    A bare substring match picked conditional curse passages and palmistry
+    tables that happen to say "Rahu is in the 5th house" or "Moon will be in
+    the 4th house". A clean rule starts its sentence with the planet and its
+    house ("Jupiter in the 10th House ...") and does not hinge on a
+    condition or a negation.
+    """
+    # A focused rule chunk states one or two placements. Compendium chunks
+    # that list all twelve houses (one rule per house) are too broad to inject
+    # as a chart-specific reference even when one line matches.
+    if len(set(_rule_house_claims(text))) > 2:
+        return False
+    ordinal = _ordinal(house)
+    heads = rf"(?:the\s+)?{re.escape(planet)}\s+(?:is\s+)?in\s+(?:the\s+)?(?:house\s+)?(?:{house}|{ordinal})\b"
+    head_re = re.compile(rf"^{heads}", re.IGNORECASE)
+    neg_re = re.compile(r"\b(?:no|not|never|curse|if|unless)\b", re.IGNORECASE)
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text or ""):
+        s = sentence.strip()
+        if head_re.match(s) and not neg_re.search(s[:140]):
+            return True
+    return False

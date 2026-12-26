@@ -16,6 +16,7 @@ import hmac
 import json
 import logging
 import os
+import queue
 import secrets
 import tempfile
 import threading
@@ -1893,6 +1894,14 @@ def _subject_key_and_tier(
     return f"{tenant.tenant_id}:guest:{_client_ip_from_request(http_request)}", "guest"
 
 
+def _stream_keepalive_sec() -> float:
+    """Seconds between SSE keepalive comments while waiting for the next token."""
+    try:
+        return max(0.01, float(os.environ.get("AI_STREAM_KEEPALIVE_SEC", "15")))
+    except ValueError:
+        return 15.0
+
+
 def _free_user_ip_daily_limit() -> int:
     """Per-IP daily AI cap for free signed-in accounts (blocks account farming)."""
     raw = os.environ.get("FREE_USER_IP_DAILY_LIMIT", str(_DEFAULT_FREE_USER_IP_DAILY_LIMIT))
@@ -2896,14 +2905,36 @@ async def rag_ask_stream(
             )
             yield f"data: {init_payload}\n\n"
 
-            stream_iter = iter(stream)
+            # Pump the blocking LLM iterator on a worker thread so the SSE
+            # response can send keepalive comments while the free shared AI
+            # is still thinking. Without this, a slow first token can hit the
+            # proxy idle timeout and the browser sees a dropped connection.
+            keepalive_sec = _stream_keepalive_sec()
+            token_queue: queue.Queue[tuple[str, Any]] = queue.Queue()
+
+            def _pump_stream(iterator: Any = iter(stream)) -> None:
+                try:
+                    for item in iterator:
+                        token_queue.put(("token", str(item)))
+                except BaseException as exc:  # re-raised in the event loop
+                    token_queue.put(("error", exc))
+                finally:
+                    token_queue.put(("end", None))
+
+            threading.Thread(target=_pump_stream, daemon=True).start()
             while True:
-                token_or_end = await anyio.to_thread.run_sync(
-                    lambda: next(stream_iter, _stream_end)
-                )
-                if token_or_end is _stream_end:
+                try:
+                    kind, payload = await anyio.to_thread.run_sync(
+                        token_queue.get, True, keepalive_sec
+                    )
+                except queue.Empty:
+                    yield ": keepalive\n\n"
+                    continue
+                if kind == "end":
                     break
-                token = str(token_or_end)
+                if kind == "error":
+                    raise payload
+                token = str(payload)
                 accumulated_tokens.append(token)
                 token_payload = json.dumps({"type": "token", "token": token})
                 yield f"data: {token_payload}\n\n"
@@ -2924,6 +2955,8 @@ async def rag_ask_stream(
                 # Only the deterministic fallback is a reference list; an LLM
                 # answer with no [n] markers cites nothing.
                 fallback_all=(final_model == "fallback"),
+                question=request.question,
+                language=request.language,
             )
             default_session_memory.append_turn(
                 request.session_id,

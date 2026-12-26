@@ -1325,7 +1325,7 @@ html[data-restore="pending"] .app-restore-skeleton {
   }
   .consult-thread {
     min-height: 160px !important;
-    max-height: 46vh !important;
+    max-height: 58vh !important;
     padding: var(--space-4) !important;
   }
 }

@@ -8,6 +8,9 @@ import {
   applyConsultInit,
   applyConsultNotice,
   applyConsultToken,
+  citationLocation,
+  citationReferenceNumbers,
+  friendlyModelName,
   type ConsultationMessage,
 } from "./consultationMessages.ts";
 
@@ -84,6 +87,37 @@ test("onNotice stores the AI-unavailable notice and onDone keeps it", () => {
   const done = applyConsultDone(notified, { citations: [], model: "fallback" });
   assert.equal(done[1].notice?.code, "ai_unavailable");
   assert.equal(done[1].isStreaming, false);
+});
+
+test("kept citations keep their original reference numbers after validation drops one", () => {
+  const refs = [
+    { work: "BPHS", chapter: "82", verse: "9-16", text: "A" },
+    { work: "Lal Kitab", chapter: "12", verse: "2", text: "B" },
+    { work: "Phaladeepika", chapter: "11", verse: "5", text: "C" },
+    { work: "Vedic Classical Rules", chapter: "1", verse: "10", text: "D" },
+  ];
+  const message = {
+    citations: [
+      { work: "BPHS", chapter: "82", verse: "9-16", text: "A" },
+      { work: "Phaladeepika", chapter: "11", verse: "5", text: "C" },
+      { work: "Vedic Classical Rules (app compilation)", chapter: "1", verse: "10", text: "D" },
+    ],
+    references: refs,
+  };
+  assert.deepEqual(citationReferenceNumbers(message), [1, 3, 4]);
+});
+
+test("citationLocation omits empty chapter and verse placeholders", () => {
+  assert.equal(citationLocation({ work: "X", chapter: "-", verse: "8" }), "v. 8");
+  assert.equal(citationLocation({ work: "X", chapter: "11", verse: "5" }), "Ch. 11 · v. 5");
+  assert.equal(citationLocation({ work: "X", chapter: "", verse: "1-2" }, true), "श्लोक 1-2");
+  assert.equal(citationLocation({ work: "X", chapter: "N/A", verse: "-" }), "");
+});
+
+test("friendlyModelName formats provider ids for the answer footer", () => {
+  assert.equal(friendlyModelName("gemini/gemini-3.5-flash-lite"), "Gemini 3.5 Flash Lite");
+  assert.equal(friendlyModelName("gpt-4o-mini"), "GPT-4o-mini");
+  assert.equal(friendlyModelName("fallback"), "");
 });
 
 test("onDone keeps streamed text when no cleaned answer is provided", () => {

@@ -35,7 +35,10 @@ Rules:
 - Escape double quotes inside strings as `\\"`. Keep strings single-line or use `\\n` for line breaks.
 - Ground every GrahaCard, DashaTimeline, and YogaBadge strictly in the provided chart context and numbered References. Do NOT emit inline ScriptureQuote blocks; cite references inline with `[n]` markers instead (compact citation pills are rendered automatically below the reading).
 - Voice & Depth (CRITICAL): Speak like an experienced, empathetic human Jyotishi sitting across from the seeker, not a terse form-filler. Make `VedicReading.summary` a warm, clear 2–3 sentence personal takeaway. Make every `SectionBlock.prose` 3–5 rich, flowing sentences explaining how the D1 placement, D9 Navamsha, active Dasha, and current Gochar connect to real-life lived experience, inner psychology, and practical action. Do NOT include `###` markdown hashes in `SectionBlock` headings. Do not use em dashes, smart quotes, emojis, or decorative symbols in any text field.
-- Include 1-3 `FollowUpChip` items at the end of `root`'s sections array.
+- Include 1-3 `FollowUpChip` items at the end of `root`'s sections array. Every `FollowUpChip` question must be a complete, non-empty sentence.
+- Never pass an empty string as an argument. Use `null` for optional fields you do not know, and omit optional arguments when they do not apply. Never leave `category`, `note`, `source`, or `question` blank.
+- When a sentence describes a transit (Gochar), say `transit` or `transits` explicitly so it is read as a transit and not as a natal placement.
+- Always finish the program: define every identifier you reference and close every parenthesis.
 """
 
 
@@ -112,19 +115,30 @@ def extract_openui_text(program: str) -> str | None:
     cleaned = strip_openui_fences(program)
     if not is_valid_openui_program(cleaned):
         return None
+    statement_re = re.compile(r"^\s*\w+\s*=\s*(\w+)\s*\(")
     parts: list[str] = []
-    for match in _STRING_LITERAL_RE.finditer(cleaned):
-        raw_literal = f'"{match.group(1)}"'
-        try:
-            decoded = json.loads(raw_literal)
-        except json.JSONDecodeError:
-            decoded = match.group(1).replace('\\"', '"').replace("\\n", "\n")
-        val = str(decoded).strip()
-        if not val:
+    for line in cleaned.splitlines():
+        match_stmt = statement_re.match(line)
+        component = match_stmt.group(1) if match_stmt else ""
+        if component == "FollowUpChip":
+            # Suggested follow-up questions are not chart claims.
             continue
-        if val[-1] not in ".!?।":
-            val = f"{val}."
-        parts.append(val)
+        for pos, match in enumerate(_STRING_LITERAL_RE.finditer(line)):
+            if component == "YogaBadge" and pos == 1:
+                # The category label ("Raja Yoga", "Dosha") classifies the
+                # badge; it is not a claim that the yoga is present.
+                continue
+            raw_literal = f'"{match.group(1)}"'
+            try:
+                decoded = json.loads(raw_literal)
+            except json.JSONDecodeError:
+                decoded = match.group(1).replace('\\"', '"').replace("\\n", "\n")
+            val = str(decoded).strip()
+            if not val:
+                continue
+            if val[-1] not in ".!?।":
+                val = f"{val}."
+            parts.append(val)
     if not parts:
         return None
     return "\n".join(parts)
@@ -185,7 +199,36 @@ def strip_bad_sentences_from_openui(
             return match.group(0)
         return json.dumps(" ".join(kept).strip(), ensure_ascii=False)
 
-    return _STRING_LITERAL_RE.sub(_clean_literal, program)
+    followup_re = re.compile(r"^\s*\w+\s*=\s*FollowUpChip\s*\(")
+    cleaned_lines = [
+        line if followup_re.match(line) else _STRING_LITERAL_RE.sub(_clean_literal, line)
+        for line in program.splitlines()
+    ]
+    return drop_empty_followups("\n".join(cleaned_lines))
+
+
+def drop_empty_followups(program: str) -> str:
+    """Remove empty FollowUpChip statements and their references in root.
+
+    A cleaned note may become empty and is hidden by the UI; an empty
+    follow-up chip would render as a blank button, so drop it completely.
+    """
+    empty_ids: set[str] = set()
+    kept_lines: list[str] = []
+    assign_re = re.compile(r"^\s*(\w+)\s*=\s*FollowUpChip\s*\(\s*(?:''|\"\")\s*\)\s*$")
+    for line in program.splitlines():
+        match = assign_re.match(line)
+        if match:
+            empty_ids.add(match.group(1))
+            continue
+        kept_lines.append(line)
+    if not empty_ids:
+        return program
+    cleaned = "\n".join(kept_lines)
+    for ident in empty_ids:
+        cleaned = re.sub(rf"\b{re.escape(ident)}\b\s*,\s*", "", cleaned)
+        cleaned = re.sub(rf",\s*\b{re.escape(ident)}\b", "", cleaned)
+    return cleaned
 
 
 def build_openui_fallback(

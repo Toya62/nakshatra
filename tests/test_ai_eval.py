@@ -485,9 +485,7 @@ def build_golden_cases() -> list[GoldenCase]:
         results=_correct_results(spec),
         claims=[("Sun house 1", True), ("Sun sign Capricorn", False),
                 ("Budhaditya Yoga present", True)],
-        # The [1] on the yoga sentence is also unsupported: chunk [1] is
-        # about Moon/Saturn placements, not Budhaditya Yoga.
-        expected_flags=["placement_mismatch", "citation_unsupported"],
+        expected_flags=["placement_mismatch"],
     ))
 
     # 4. Wrong dasha date, attributed: london-1978 Moon AD ends 2026-12-22.
@@ -515,9 +513,7 @@ def build_golden_cases() -> list[GoldenCase]:
                 "under Mercury Mahadasha [1]."),
         results=_correct_results(spec),
         claims=[("window 1970-05-05 to 1970-06-05", False)],
-        # The [1] on the dasha sentence is also unsupported: chunk [1] is
-        # about Moon/Saturn placements, not dasha timing.
-        expected_flags=["date_mismatch", "citation_unsupported"],
+        expected_flags=["date_mismatch"],
     ))
 
     # 6. Yoga claimed present but absent: nyc-1985 has no Hamsa Yoga.
@@ -570,9 +566,7 @@ def build_golden_cases() -> list[GoldenCase]:
         results=_correct_results(spec),
         claims=[("Sade Sati active", True), ("Sade Sati Peak phase", False),
                 ("Moon house 9", True)],
-        # The [1] on the Sade Sati sentence is also unsupported: chunk [1]
-        # never mentions Sade Sati.
-        expected_flags=["sade_sati_mismatch", "citation_unsupported"],
+        expected_flags=["sade_sati_mismatch"],
     ))
 
     # 9. Sade Sati denied while active: pokhara-1999 is in Peak Sade Sati.
@@ -586,9 +580,7 @@ def build_golden_cases() -> list[GoldenCase]:
                 "Your Moon is in the 12th house in Pisces."),
         results=_correct_results(spec),
         claims=[("Sade Sati inactive", False), ("Moon house 12", True)],
-        # The [1] on the Sade Sati sentence is also unsupported: chunk [1]
-        # never mentions Sade Sati.
-        expected_flags=["sade_sati_mismatch", "citation_unsupported"],
+        expected_flags=["sade_sati_mismatch"],
     ))
 
     # 10. Out-of-range citation: [9] with only 2 results.
@@ -605,9 +597,9 @@ def build_golden_cases() -> list[GoldenCase]:
         expected_flags=["citation_out_of_range"],
     ))
 
-    # 11. Unsupported citation: a Saturn-remedy claim cited to a Hamsa Yoga chunk.
+    # 11. Mismatched reference is still shown as retrieved (no source check).
     cases.append(GoldenCase(
-        case_id="citation-unsupported",
+        case_id="citation-kept-as-retrieved",
         chart_id="user-1997",
         question="What remedy helps my Saturn?",
         language="en",
@@ -623,7 +615,7 @@ def build_golden_cases() -> list[GoldenCase]:
                    "native's mind and emotional depth."),
         ],
         claims=[("Saturn house 12", True), ("Moon house 8", True)],
-        expected_flags=["citation_unsupported"],
+        expected_flags=[],
     ))
 
     # 12. Nepali question, correct answer (Devanagari planet/sign names).
@@ -899,14 +891,15 @@ def test_eval_before_score():
 # ---------------------------------------------------------------------------
 
 def test_eval_after_score():
-    """AFTER score (validator wired in): unsupported citations are dropped,
-    every incorrect chart claim is flagged, and no correct claim is."""
+    """AFTER score (validator wired in): every incorrect chart claim is
+    flagged and no correct claim is. In-range citations are kept as
+    retrieved references; only invented out-of-range markers are dropped."""
     report = evaluate_golden_set(mode="after")
     print("\n" + report.summary(), flush=True)
-    assert report.citation_precision == 1.0
+    assert report.citation_precision is not None and report.citation_precision < 1.0
     assert report.unflagged_match_rate == 1.0
     assert report.detection_rate == 1.0
-    assert report.citations_dropped > 0
+    assert report.citations_dropped == 1
     assert report.retrieval_hit_rate == 1.0
 
 
@@ -929,10 +922,11 @@ def test_eval_after_flags_match_expected_kinds():
 
 
 def test_eval_before_after_comparison():
-    """The validator strictly improves both headline scores."""
+    """The validator improves chart-claim quality. Citations are not source
+    checked, so citation precision stays equal before and after."""
     before = evaluate_golden_set(mode="before")
     after = evaluate_golden_set(mode="after")
-    assert after.citation_precision > before.citation_precision
+    assert after.citation_precision == before.citation_precision
     assert after.unflagged_match_rate > before.unflagged_match_rate
     assert after.detection_rate > before.detection_rate
     print(f"\nbefore: {before.summary()}\nafter:  {after.summary()}", flush=True)
@@ -1069,17 +1063,17 @@ def test_llm_synthesizer_validates_and_drops_citations():
         birth_context=build_golden_context("user-1997"), language="en",
     )
     assert answer.model == "stub-model"
-    # Wrong-house sentence is removed with its [1] marker; the unsupported
-    # [2] marker is dropped but its sentence stays. No citations remain.
+    # Wrong-house sentence is removed with its [1] marker. The [2] citation
+    # points to a retrieved reference, so it stays (no source check).
     assert answer.validation is not None
     assert any(f.kind == "placement_mismatch" for f in answer.validation.flags)
-    assert any(f.kind == "citation_unsupported" for f in answer.validation.flags)
+    assert not any(f.kind == "citation_unsupported" for f in answer.validation.flags)
     assert "3rd house" not in answer.answer
     assert "Moon" not in answer.answer
     assert "Saturn in the 12th house in Pisces" in answer.answer
     assert "[1]" not in answer.answer
-    assert "[2]" not in answer.answer
-    assert answer.citations == []
+    assert "[2]" in answer.answer
+    assert len(answer.citations) == 1
 
 
 def test_validate_compound_sentence_attributes_placement_to_subject():

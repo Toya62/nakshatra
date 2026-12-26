@@ -1022,6 +1022,70 @@ button:focus-visible {
   margin: 1rem 0;
 }
 
+.markdown-chat-body {
+  overflow-wrap: anywhere;
+}
+
+.markdown-chat-body > :first-child {
+  margin-top: 0;
+}
+
+.markdown-chat-body a {
+  color: var(--gold-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.markdown-chat-body pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 10px 12px;
+  margin: 0.7rem 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-void);
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  line-height: 1.5;
+}
+
+.markdown-chat-body pre code {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.markdown-chat-body table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0.7rem 0;
+  border-collapse: collapse;
+  font-size: var(--type-small);
+}
+
+.markdown-chat-body th,
+.markdown-chat-body td {
+  padding: 6px 10px;
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.markdown-chat-body th {
+  color: var(--gold-bright);
+  background: var(--bg-subtle);
+  font-weight: 600;
+}
+
+.markdown-chat-body li > p {
+  margin-bottom: 0.35rem;
+}
+
+.markdown-chat-body li::marker {
+  color: var(--gold-vivid);
+}
+
 /* ─── Mobile / Desktop display utilities ─────────────────────────────────── */
 .mobile-only {
   display: none !important;
